@@ -890,6 +890,20 @@ function isPullRequestText(text, keepsLines) {
 }
 
 /**
+ * Asserts that cut, a cut title text or commit subject, holds no backtick,
+ * has at most room code points, and is the words of text with every
+ * backtick dropped, in order, its last word kept whole or cut short.
+ */
+function assertBacktickFreeCut(text, cut, room) {
+  const plainWords = main.cleanTitleText(text.replace(/`/gu, '')).split(' ');
+  const cutWords = cut.split(' ');
+  assert.ok(!cut.includes('`'), JSON.stringify(cut));
+  assert.ok(Array.from(cut).length <= room, JSON.stringify(cut));
+  assert.deepEqual(cutWords.slice(0, -1), plainWords.slice(0, cutWords.length - 1), JSON.stringify(cut));
+  assert.ok(plainWords[cutWords.length - 1].startsWith(cutWords.at(-1)), JSON.stringify(cut));
+}
+
+/**
  * Reads text the CommonMark way for backtick fenced code blocks: an opening
  * line of three or more backticks after at most three spaces, closed by a
  * line of at least as many backticks after at most three spaces and then
@@ -5817,18 +5831,58 @@ const ROW_TESTS = {
       ['an unclosed brace', 'Add the cache layer:', ' {reads, writes ', 'Add the cache layer'],
       ['a nested opener inside a closed pair', 'Add (the cache [layer]) for reads', ' (and [writes ', 'Add (the cache [layer]) for reads'],
       ['a closed inner bracket inside an unclosed outer one', 'Add the cache layer', ' (reads [and] writes ', 'Add the cache layer'],
-      ['a closer that does not match the inner opener', 'Add the cache', ' (reads [and) writes ', 'Add the cache'],
-      ['an unclosed code span', 'Add the cache layer', ' `reads and writes ', 'Add the cache layer'],
-      ['an unclosed code span inside a closed pair', 'Add (the `cache` layer) for reads', ' (and `writes ', 'Add (the `cache` layer) for reads'],
-      ['an unclosed code span holding a bracket and its closer', 'Add the cache', ' `reads (and) writes ', 'Add the cache'],
-      ['a closed code span whose bracket stays open', 'Add `f(x` for reads', ' `reads ', 'Add `f(x` for reads'],
-      ['a bracket whose closer sits inside a code span', 'Add the cache layer', ' (reads `)` writes ', 'Add the cache layer']
+      ['a closer that does not match the inner opener', 'Add the cache', ' (reads [and) writes ', 'Add the cache']
     ]) {
       test(`a cut over the cap lands before ${label}`, () => {
         const title = main.buildPullRequestTitle(makePlan({ title: head + tail + 'word '.repeat(60) }));
         assert.equal(title, 'feat: ' + kept);
       });
     }
+    for (const [label, head, tail, kept] of [
+      ['an unclosed code span and keeps its words', 'Add the cache layer', ' `reads and writes ', 'Add the cache layer reads and writes ' + 'word '.repeat(41) + 'word'],
+      ['a code span inside a closed pair and lands before the unclosed parenthesis', 'Add (the `cache` layer) for reads', ' (and `writes ', 'Add (the cache layer) for reads'],
+      ['an unclosed code span holding a bracket and its closer and keeps the closed pair', 'Add the cache', ' `reads (and) writes ', 'Add the cache reads (and) writes ' + 'word '.repeat(42) + 'word'],
+      ['a closed code span whose bracket stays open and lands before that bracket', 'Add `f(x` for reads', ' `reads ', 'Add f'],
+      ['a code span holding the closer of a bracket, which then closes it', 'Add the cache layer', ' (reads `)` writes ', 'Add the cache layer (reads ) writes ' + 'word '.repeat(42) + 'word']
+    ]) {
+      test(`a cut over the cap drops the backticks of ${label}`, () => {
+        const plan = makePlan({ title: head + tail + 'word '.repeat(60) });
+        assert.equal(main.buildPullRequestTitle(plan), 'feat: ' + kept);
+        assert.ok(!main.buildPullRequestTitle(plan).includes('`'), kept);
+      });
+    }
+    const backtickTitles = [
+      ['a double-backtick span', 'Add ``code ' + 'word '.repeat(60), 'Add code ' + 'word '.repeat(47) + 'word'],
+      ['a triple backtick run', 'Add ```code``` reads ' + 'word '.repeat(60), 'Add code reads ' + 'word '.repeat(46) + 'word'],
+      ['a double span holding a single backtick', 'Add `` a`b `` reads ' + 'word '.repeat(60), 'Add ab reads ' + 'word '.repeat(46) + 'word'],
+      ['an escaped backtick', 'Add \\` reads ' + 'word '.repeat(60), 'Add / reads ' + 'word '.repeat(46) + 'word'],
+      ['a run split by the hard cut', 'x'.repeat(249) + '``' + 'y'.repeat(100), 'x'.repeat(249) + 'y']
+    ];
+    for (const [label, text, kept] of backtickTitles) {
+      test(`a title over its room with ${label} is cut with no backtick, its words in order`, () => {
+        const plan = makePlan({ title: text });
+        const title = main.buildPullRequestTitle(plan);
+        assert.equal(title, 'feat: ' + kept);
+        assert.ok(Array.from(title).length <= main.maxTitleLength(), title);
+        assertBacktickFreeCut(text, main.buildTitleText(plan), main.maxTitleLength() - 'feat: '.length);
+      });
+    }
+    test('the PR inputs carry each cut backtick title with no backtick, and a title within its room keeps its runs as written', async () => {
+      const within = 'Add ``code`` and ```x``` `a`b`';
+      for (const [text, title] of [...backtickTitles.map(([, text, kept]) => [text, 'feat: ' + kept]), [within, 'feat: ' + within]]) {
+        const run = await runWorkflow(LAUNCH, happyResults({ 'plan-1': planResult(makePlan({ title: text })) }));
+        assert.equal(readRunnerInputs(callOf(run, 'pr-1').prompt).title, title);
+      }
+      assert.equal(main.buildPullRequestTitle(makePlan({ title: within })), 'feat: ' + within);
+    });
+    test('a title over its room only for its backticks is returned whole once they are dropped, its blanks cleaned again', () => {
+      assert.equal(main.buildPullRequestTitle(makePlan({ title: 'Add ' + '``x`` '.repeat(50) + 'done' })), 'feat: Add ' + 'x '.repeat(50) + 'done');
+      assert.equal(main.buildPullRequestTitle(makePlan({ title: '` ` Add ' + '`` `` '.repeat(50) + 'the cache' })), 'feat: Add the cache');
+    });
+    test('a title over its room of backticks only has an empty title text and a type-only title', () => {
+      assert.equal(main.buildTitleText(makePlan({ title: '`'.repeat(300) })), '');
+      assert.equal(main.buildPullRequestTitle(makePlan({ title: '`'.repeat(300) })), 'feat:');
+    });
     test('a cut title that sits wholly inside one bracket drops the opener', () => {
       assert.equal(main.buildPullRequestTitle(makePlan({ title: '(' + 'word '.repeat(60) })), 'feat: ' + 'word '.repeat(49) + 'word');
       assert.equal(main.buildPullRequestTitle(makePlan({ title: '- [' + 'word '.repeat(60) })), 'feat: - ' + 'word '.repeat(48) + 'word');
@@ -8250,20 +8304,53 @@ const ROW_TESTS = {
       assert.ok(!/[\x00-\x1f]/.test(subject));
       assert.equal(main.toCommitSubject('a\r\nb\u0085c', FALLBACK), 'a b c');
     });
-    test('the PR #708 subject: a cut never ends inside a code span, and a text within its room is kept whole', () => {
+    test('the PR #708 subject: a cut drops every backtick, so it never ends inside a code span, and a text within its room is kept whole', () => {
       assert.equal(main.cutAtBoundary(outcome708, 72), subject708);
       const subject = main.toCommitSubject(outcome708, FALLBACK);
-      assert.equal(subject, 'In docs/initiatives/idea-to-ready/solution-design.md, line 1 stays');
+      assert.equal(subject, 'In docs/initiatives/idea-to-ready/solution-design.md, line 1 stays #');
       assert.equal(main.buildWaveSubject(planTitled(outcome708), 1), subject);
       assert.equal(main.toCommitSubject('Run `x', FALLBACK), 'Run `x');
-      assert.equal(main.toCommitSubject('Add `f(x` and ' + 'word '.repeat(20), FALLBACK), 'Add `f(x` and ' + 'word '.repeat(10) + 'word');
-      assert.equal(main.toCommitSubject('Add the cache (reads `)` and ' + 'word '.repeat(20), FALLBACK), 'Add the cache');
+      assert.equal(main.toCommitSubject('Add `f(x` and ' + 'word '.repeat(20), FALLBACK), 'Add f');
+      assert.equal(main.toCommitSubject('Add the cache (reads `)` and ' + 'word '.repeat(20), FALLBACK), 'Add the cache (reads ) and ' + 'word '.repeat(8) + 'word');
       assert.equal(main.toCommitSubject('`' + 'word '.repeat(20), FALLBACK), 'word '.repeat(13) + 'word');
       for (const text of [outcome708, '`a` `b ' + 'word '.repeat(20), 'x '.repeat(30) + '`' + 'y'.repeat(40) + '` z', 'a (b `c) d` e '.repeat(10)]) {
         const cut = main.toCommitSubject(text, FALLBACK);
-        assert.equal((cut.match(/`/g) || []).length % 2, 0, JSON.stringify(cut));
+        assert.ok(!cut.includes('`'), JSON.stringify(cut));
         assert.ok(Array.from(cut).length <= 72, JSON.stringify(cut));
       }
+    });
+    const backtickSubjects = [
+      ['a double-backtick span', 'Add ``code ' + 'word '.repeat(20), 'Add code ' + 'word '.repeat(11) + 'word'],
+      ['a triple backtick run', 'Add ```code``` reads ' + 'word '.repeat(20), 'Add code reads ' + 'word '.repeat(10) + 'word'],
+      ['a double span holding a single backtick', 'Add `` a`b `` reads ' + 'word '.repeat(20), 'Add ab reads ' + 'word '.repeat(11) + 'word'],
+      ['an escaped backtick', 'Add \\` reads ' + 'word '.repeat(20), 'Add \\ reads ' + 'word '.repeat(11) + 'word'],
+      ['a run split by the hard cut', 'x'.repeat(71) + '``' + 'y'.repeat(20), 'x'.repeat(71) + 'y']
+    ];
+    for (const [label, text, subject] of backtickSubjects) {
+      test(`a subject over its room with ${label} is cut with no backtick, its words in order, on every wave`, () => {
+        assert.equal(main.toCommitSubject(text, FALLBACK), subject);
+        assertBacktickFreeCut(text, subject, main.maxSubjectLength());
+        assert.equal(main.buildWaveSubject(planTitled(text), 1), subject);
+        assert.equal(main.buildWaveSubject(planTitled(text), 12), subject);
+      });
+    }
+    test('the commit inputs carry each cut backtick subject with no backtick, and a subject within its room keeps its runs as written', async () => {
+      const within = 'Add ``code`` and ```x``` `a`b`';
+      for (const [text, subject] of [...backtickSubjects.map(([, text, kept]) => [text, kept]), [within, within]]) {
+        const run = await runWorkflow(LAUNCH, happyResults({ 'plan-1': planResult(makePlan({ title: text })) }));
+        assert.equal(readRunnerInputs(callOf(run, 'commit-1-1').prompt).subject, subject);
+      }
+      assert.equal(main.toCommitSubject(within, FALLBACK), within);
+    });
+    test('a subject over its room only for its backticks is returned whole once they are dropped, its blanks cleaned again', () => {
+      assert.equal(main.toCommitSubject('Add ' + '``x`` '.repeat(12) + 'done', FALLBACK), 'Add ' + 'x '.repeat(12) + 'done');
+      assert.equal(main.toCommitSubject('` ` Add ' + '`` `` '.repeat(20) + 'the cache', FALLBACK), 'Add the cache');
+    });
+    test('a title over its room of backticks only falls back to the subject naming the wave, and its title text is empty', () => {
+      assert.equal(main.toCommitSubject('`'.repeat(80), FALLBACK), FALLBACK);
+      assert.equal(main.buildWaveSubject(planTitled('`'.repeat(80)), 1), FALLBACK);
+      assert.equal(main.buildWaveSubject(planTitled('`'.repeat(80)), 3), 'complete wave 3 of the delivery plan');
+      assert.equal(main.buildTitleText(planTitled('`'.repeat(300))), '');
     });
     for (const [label, title] of fallbackTitles) {
       test(`a title with ${label} falls back to the subject naming the wave`, () => {
