@@ -344,6 +344,7 @@
     {"name": "docs-branch-used-not-counted", "fixture": "cases"},
     {"name": "docs-draft-mark-ready", "fixture": "cases"},
     {"name": "docs-ready-merge", "fixture": "cases"},
+    {"name": "delivered-at-docs-head-draft-mark-ready", "fixture": "cases"},
     {"name": "trunk-current-some-closed", "fixture": "cases"},
     {"name": "trunk-current-unrated", "fixture": "cases"},
     {"name": "pass-one-slice-blocked", "fixture": "handoff"},

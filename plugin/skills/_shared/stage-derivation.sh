@@ -153,7 +153,8 @@
 #      seed and nothing else: none / not-started / capture.
 #   3. Two or more counting pull requests: null / ambiguous / ask [docs_pr_ambiguous]. None, and
 #      two or more counting branches: null / ambiguous / ask [docs_branch_ambiguous].
-#   4. Design delivered at the docs head: close-out / in-progress / merge-docs.
+#   4. Design delivered at the docs head: close-out / in-progress / mark-ready for a draft docs
+#      pull request, else close-out / in-progress / merge-docs.
 #   5. Trunk current: no sub-issue: docs-pull-request / done / slice; every sub-issue closed:
 #      handoff / done / close-out; some closed: handoff / delivering / deliver; an open slice
 #      the readiness check gives a `rating_missing:` code: slicing / done / triage; else the
@@ -771,6 +772,10 @@ _hivemind_sd_stage() {
   if [ "$docs_commit" != - ]; then
     _hivemind_sd_resolves "$docs_commit" || return 2
     state="$(_hivemind_sd_read "$docs_commit" "$design" sd_delivered)" || return 2
+    if [ "$state" = delivered ] && [ "$draft" = true ]; then
+      printf 'close-out\tin-progress\tmark-ready\n'
+      return 0
+    fi
     if [ "$state" = delivered ]; then
       printf 'close-out\tin-progress\tmerge-docs\n'
       return 0

@@ -563,7 +563,7 @@ test_no_ready_label() {
 # each record run to compose --kind record.
 test_skill_frontmatter() {
   local front tools want_tools
-  front="$(awk 'NR == 1 && $0 == "---" { inside = 1; next } inside && $0 == "---" { exit } inside' "$SKILL_FILE")"
+  front="$(awk '{ sub(/\r$/, "") } NR == 1 && $0 == "---" { inside = 1; next } inside && $0 == "---" { exit } inside' "$SKILL_FILE")"
   if grep -qx 'name: idea-to-ready' <<<"$front" && grep -qx 'disable-model-invocation: true' <<<"$front"; then
     pass "skill:user-only" "name idea-to-ready, disable-model-invocation: true"
   else
