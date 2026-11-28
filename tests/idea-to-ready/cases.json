@@ -940,6 +940,39 @@
    ]
   },
   {
+   "name": "seed-link-prefix-refused-keeps-inputs",
+   "scenario": "alpha",
+   "args": [
+    "seed",
+    "--slug",
+    "newidea",
+    "--title-file",
+    ".hivemind/guide-inputs-title.json",
+    "--body-file",
+    ".hivemind/guide-inputs-body.json"
+   ],
+   "routes": [
+    "repo-view",
+    "trunk-link-refused"
+   ],
+   "inputs": {
+    ".hivemind/guide-inputs-title.json": "New idea\n",
+    ".hivemind/guide-inputs-body.json": "Some context.\n"
+   },
+   "expect": {
+    "rc": 2,
+    "stdout": "",
+    "stderr": "idea-to-ready-error: trunk-malformed\n"
+   },
+   "gh_lacks": [
+    "<issue><create>"
+   ],
+   "files_present": [
+    ".hivemind/guide-inputs-title.json",
+    ".hivemind/guide-inputs-body.json"
+   ]
+  },
+  {
    "name": "seed-staged-inputs-kept",
    "scenario": "alpha",
    "args": [
