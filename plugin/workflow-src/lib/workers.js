@@ -35,10 +35,12 @@
  *   readUnusableEdit(result)  the blocked outcome of an unusable worker or
  *          gate edit result: its status, reason, nextAction and
  *          agentFailure, through describeUnusableResult (lib/stop.js).
- *   buildWaveSubject(waveSteps, waveNumber)  the commit subject of a wave:
- *          the outcome of its one step, or the ids of its steps then the
- *          first outcome, through toCommitSubject (lib/commit.js), whose
- *          fallback names the wave.
+ *   buildWaveSubject(plan, waveSteps, waveNumber)  the commit subject of a
+ *          wave: plan.title when the wave holds every plan step, else the
+ *          ids of its steps joined by ', ', then ': ' and plan.title,
+ *          through toCommitSubject (lib/commit.js), whose fallback names
+ *          the wave. A step outcome describes a result, never a subject
+ *          (issue 709).
  *   The step, as the workflow's meta.js names it:
  *   Waves   workers run each computeWave() wave in parallel().
  *
@@ -161,9 +163,8 @@ function listStepFiles(steps) {
   return files;
 }
 
-function buildWaveSubject(waveSteps, waveNumber) {
-  const firstOutcome = waveSteps[0].outcome;
-  const text = waveSteps.length === 1 ? firstOutcome : waveSteps.map((step) => step.id).join(', ') + ': ' + firstOutcome;
+function buildWaveSubject(plan, waveSteps, waveNumber) {
+  const text = waveSteps.length === plan.steps.length ? plan.title : waveSteps.map((step) => step.id).join(', ') + ': ' + plan.title;
   return toCommitSubject(text, 'complete wave ' + waveNumber + ' of the delivery plan');
 }
 
@@ -249,7 +250,7 @@ async function runPlanWaves(run, plan, facts) {
     const outcomes = waveSteps.map((step, index) => readWorkerOutcome(step, workerResults[index], run.approvals));
     const blockedOutcomes = outcomes.filter((outcome) => outcome.status === 'blocked');
     const stepCauses = blockedOutcomes.length > 0 ? [describeBlockedWave(blockedOutcomes)] : [];
-    const commit = { files: listStepFiles(waveSteps), label: 'commit-' + run.pass + '-' + waveNumber, stepName: 'wave', subject: buildWaveSubject(waveSteps, waveNumber) };
+    const commit = { files: listStepFiles(waveSteps), label: 'commit-' + run.pass + '-' + waveNumber, stepName: 'wave', subject: buildWaveSubject(plan, waveSteps, waveNumber) };
     const committed = await runCommitStep(run, plan, commit, stepCauses);
     if (committed.values === undefined) {
       return committed;

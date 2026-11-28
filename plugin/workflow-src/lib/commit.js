@@ -14,8 +14,8 @@
  *   RELAY_SCHEMA and RECORD_WRITES. Every workflow whose code calls a
  *   function of this file declares them. It reads no workflow function:
  *   the relay helpers are lib/runner.js, the routing spec lib/specs.js,
- *   the stop and head functions lib/record.js and the prompt blocks
- *   lib/facts.js.
+ *   the stop and head functions lib/record.js, the prompt blocks
+ *   lib/facts.js and the subject cut lib/title.js.
  *
  * Outputs
  *   runCommitStep(run, plan, commit, stepCauses)  commit is {files,
@@ -37,8 +37,9 @@
  *           --body-file and --comment-file paths (lib/pr.js).
  *   describeCommitEnd(commitValues, noun)  one sentence: the commit the
  *           files of the step noun names went into.
- *   toCommitSubject(text, fallbackSubject)  text made one line and cut by
- *           cutAtBoundary (lib/result.js) to maxSubjectLength() code points,
+ *   toCommitSubject(text, fallbackSubject)  text cleaned by cleanTitleText
+ *           and cut by cutTitleText (lib/title.js) to maxSubjectLength()
+ *           code points, so never inside a bracket or code span it opened,
  *           or fallbackSubject when that line is blank, holds a breaking
  *           change marker or an attribution string molt SKILL.md forbids.
  *   quoteOrEmpty(text, limit)  quoteDiagnostic (lib/result.js) of text, or
@@ -51,9 +52,9 @@
  *   file list is not empty, --files-file, and --body-file with
  *   run.attribution.commit. The inputs_file content is the
  *   JSON text of only type and breaking, the subject_file content the raw
- *   code-built subject: a wave's from its plan steps, and fixed ones for
- *   the fix commit and the head check, and for the local review commit
- *   those standard-delivery review.js passes. The files_file content is
+ *   code-built subject: a wave's from plan.title and its step ids, fixed
+ *   ones for the fix commit and the head check, and for the local review
+ *   commit those standard-delivery review.js passes. The files_file content is
  *   the files joined by line feeds, so no free text sits in the JSON a
  *   runner copies (issue 595). A file that is empty or holds a line feed
  *   gets no --files-file value, a command stop before any runner call, so
@@ -119,7 +120,7 @@ function forbiddenSubjectTexts() {
 }
 
 function toCommitSubject(text, fallbackSubject) {
-  const subject = cutAtBoundary(text.replace(/[\s\x00-\x1f\x7f-\x9f]+/g, ' ').trim(), maxSubjectLength());
+  const subject = cutTitleText(cleanTitleText(text), maxSubjectLength());
   return subject !== '' && !subject.includes('!:') && !/breaking[ -]change/i.test(subject) && !forbiddenSubjectTexts().some((forbidden) => subject.toLowerCase().includes(forbidden)) ? subject : fallbackSubject;
 }
 

@@ -1,8 +1,9 @@
 /*
  * title.js: the title and closes helpers of the plan check a workflow
- * shares: the pull request title text and its cut, the commit type title
- * prefix and its normalization, and the check of plan.closes against the
- * launch references.
+ * shares: the pull request title text and its cut, which the commit subject
+ * shares (lib/commit.js), the commit type title prefix and its
+ * normalization, and the check of plan.closes against the launch
+ * references.
  *
  * Inputs
  *   plan        a plan of the workflow's PLAN_SCHEMA: classification,
@@ -21,12 +22,16 @@
  *           character a space; tab and line feed kept when keepsLines.
  *   cleanTitleText(text)  text cleaned as one line of pull request text,
  *           its blanks collapsed and trimmed.
+ *   cutTitleText(text, room)  text when it has at most room code points,
+ *           else cut at a word to at most room, its trailing blanks and
+ *           , ; : - trimmed, and never ending inside a bracket or code span
+ *           the cut text opened.
  *   buildTitlePrefix(plan)  the commit type of plan.classification, '!'
  *           when plan.breaking, and ':'.
  *   buildTitleText(plan)  the title text after its prefix: plan.title
  *           cleaned and cut at a word to the room maxTitleLength() leaves
- *           after the prefix and one space, never inside a bracket the cut
- *           text opened (issue 469).
+ *           after the prefix and one space, never inside a bracket (issue
+ *           469) or code span (issue 709) the cut text opened.
  *   typedTitlePattern()  the commit type title prefix, read by the plan
  *           check (standard-delivery plan.js).
  *   normalizePlanTitle(result, schema)  result, or a copy with its own
@@ -54,8 +59,9 @@
  *   issue rather than a pull request.
  *
  * Why
- *   The plan check and the pull request title read the same title text, so
- *   one set of helpers builds it for every workflow that checks a plan.
+ *   The plan check, the pull request title and the commit subject read the
+ *   same title text, so one set of helpers builds and cuts it for every
+ *   workflow that checks a plan.
  */
 
 function maxTitleLength() {
@@ -82,19 +88,22 @@ function trimTitleEnd(text) {
 }
 
 /**
- * Returns the indexes, in order, of each (, [ or { in characters that no
- * matching closer after it closes. A closer pops only the opener on top of
- * the stack it matches, so every opener before the first returned index
- * is closed before that index.
+ * Returns the indexes, in order, of each (, [, { or backtick in characters
+ * that no matching closer after it closes. A closer pops only the opener on
+ * top of the stack it matches, and only a backtick closes a backtick, so
+ * every opener before the first returned index is closed before that index.
+ * While a backtick is on top, a code span is open and no bracket is pushed
+ * or popped.
  */
 function findUnclosedOpeners(characters) {
-  const closers = { '(': ')', '[': ']', '{': '}' };
+  const closers = { '(': ')', '[': ']', '{': '}', '`': '`' };
   const openIndexes = [];
   characters.forEach((character, index) => {
-    if (closers[character] !== undefined) {
-      openIndexes.push(index);
-    } else if (openIndexes.length > 0 && closers[characters[openIndexes[openIndexes.length - 1]]] === character) {
+    const top = characters[openIndexes[openIndexes.length - 1]];
+    if (closers[top] === character) {
       openIndexes.pop();
+    } else if (top !== '`' && closers[character] !== undefined) {
+      openIndexes.push(index);
     }
   });
   return openIndexes;

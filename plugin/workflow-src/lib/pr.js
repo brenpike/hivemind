@@ -9,9 +9,9 @@
  *          taken, approvals, reversibleEffects, notRunGates, draft,
  *          pluginRoot, rejected and undone.
  *   plan   the accepted plan, from runPlanningPass (lib/plan.js).
- *          plan.title reaches only the pull request title, and plan.digest,
- *          the step ids, outcomes and files and the optional plan.closes
- *          only the body. plan.summary reaches no pull request text.
+ *          plan.title reaches only the pull request title and the wave
+ *          commit subjects, and plan.digest, the step ids, outcomes and
+ *          files and the optional plan.closes only the body. plan.summary reaches no pull request text.
  *   gates  the gate loop state of runGates (lib/gates.js): held, notes,
  *          draft and runs.pr, the count of this step's runs in the pass.
  *   The constants of the workflow's main.js this file reads: RUN_NAME and
@@ -74,7 +74,8 @@
  *           plan classification, the breaking marker, a colon and
  *           plan.title, never the summary, cut at a word only when longer
  *           than maxTitleLength() code points, never inside a bracket the
- *           cut text opened (issue 469), each double quote then an
+ *           cut text opened (issue 469) or a code span it opened (issue
+ *           709), each double quote then an
  *           apostrophe, each backslash a slash and each lone surrogate
  *           U+FFFD, so the JSON text of the title is the title between two
  *           quotes (issue 592). buildTitleText(plan) gives the

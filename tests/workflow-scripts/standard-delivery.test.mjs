@@ -1473,7 +1473,7 @@ const ROW_TESTS = {
       assert.deepEqual(labelsOf(run), ['facts-1', 'scope-1', 'plan-1', 'branch-1', 'work-1-STEP-001', 'commit-1-1', ...tailLabels(1)]);
       const head = runGitIn(scratch, ['rev-parse', 'HEAD']);
       assert.equal(runGitIn(scratch, ['symbolic-ref', '--short', 'HEAD']), 'feature/cache');
-      assert.equal(runGitIn(scratch, ['log', '-1', '--format=%s']), 'feat: Step STEP-001 is done.');
+      assert.equal(runGitIn(scratch, ['log', '-1', '--format=%s']), 'feat: Add the cache layer');
       assert.equal(readRunnerInputs(callOf(run, 'pr-1').prompt).expect_commit, head);
       assert.equal(readRunnerInputs(callOf(run, 'branch-1').prompt).trunk_freshness, 'skipped');
     });
@@ -2792,7 +2792,7 @@ const ROW_TESTS = {
       const stem = '.hivemind/molt-inputs-20261021T120000Z-0123456789ab-commit-1-1';
       assert.equal(readDataBlock(call.prompt, 'command'), 'bash "' + pluginRoot + '/skills/molt/scripts/molt.sh" --trunk main --inputs ' + stem + '.json --subject-file ' + stem + '-subj.json --files-file ' + stem + '-files.json');
       assert.deepEqual(readDataBlock(call.prompt, 'inputs_file'), { path: stem + '.json', content: '{"type":"fix","breaking":true}' });
-      assert.deepEqual(readDataBlock(call.prompt, 'subject_file'), { path: stem + '-subj.json', content: 'Step S1 is done.' });
+      assert.deepEqual(readDataBlock(call.prompt, 'subject_file'), { path: stem + '-subj.json', content: 'S1: Add the cache layer' });
       assert.deepEqual(readDataBlock(call.prompt, 'files_file'), { path: stem + '-files.json', content: 'src/a.js\nsrc/b.js' });
       assert.deepEqual(call.prompt.split('\n').filter((line) => /^<[a-z_]+>$/.test(line)), ['<command>', '<inputs_file>', '<subject_file>', '<files_file>']);
       assert.deepEqual(readTextOutsideRunnerBlocks(call.prompt).split('\n'), ['Run the command below to commit the wave of plan steps that just ran.', lib.dataBlocksSentence(), '']);
@@ -5817,7 +5817,12 @@ const ROW_TESTS = {
       ['an unclosed brace', 'Add the cache layer:', ' {reads, writes ', 'Add the cache layer'],
       ['a nested opener inside a closed pair', 'Add (the cache [layer]) for reads', ' (and [writes ', 'Add (the cache [layer]) for reads'],
       ['a closed inner bracket inside an unclosed outer one', 'Add the cache layer', ' (reads [and] writes ', 'Add the cache layer'],
-      ['a closer that does not match the inner opener', 'Add the cache', ' (reads [and) writes ', 'Add the cache']
+      ['a closer that does not match the inner opener', 'Add the cache', ' (reads [and) writes ', 'Add the cache'],
+      ['an unclosed code span', 'Add the cache layer', ' `reads and writes ', 'Add the cache layer'],
+      ['an unclosed code span inside a closed pair', 'Add (the `cache` layer) for reads', ' (and `writes ', 'Add (the `cache` layer) for reads'],
+      ['an unclosed code span holding a bracket and its closer', 'Add the cache', ' `reads (and) writes ', 'Add the cache'],
+      ['a closed code span whose bracket stays open', 'Add `f(x` for reads', ' `reads ', 'Add `f(x` for reads'],
+      ['a bracket whose closer sits inside a code span', 'Add the cache layer', ' (reads `)` writes ', 'Add the cache layer']
     ]) {
       test(`a cut over the cap lands before ${label}`, () => {
         const title = main.buildPullRequestTitle(makePlan({ title: head + tail + 'word '.repeat(60) }));
@@ -5827,9 +5832,11 @@ const ROW_TESTS = {
     test('a cut title that sits wholly inside one bracket drops the opener', () => {
       assert.equal(main.buildPullRequestTitle(makePlan({ title: '(' + 'word '.repeat(60) })), 'feat: ' + 'word '.repeat(49) + 'word');
       assert.equal(main.buildPullRequestTitle(makePlan({ title: '- [' + 'word '.repeat(60) })), 'feat: - ' + 'word '.repeat(48) + 'word');
+      assert.equal(main.buildPullRequestTitle(makePlan({ title: '`' + 'word '.repeat(60) })), 'feat: ' + 'word '.repeat(49) + 'word');
     });
-    test('a title within its room is kept whole, an unclosed bracket included', () => {
+    test('a title within its room is kept whole, an unclosed bracket or code span included', () => {
       assert.equal(main.buildPullRequestTitle(makePlan({ title: 'Add the cache layer (reads' })), 'feat: Add the cache layer (reads');
+      assert.equal(main.buildPullRequestTitle(makePlan({ title: 'Add the cache layer `reads' })), 'feat: Add the cache layer `reads');
       const room = 'x'.repeat(250);
       assert.equal(main.buildPullRequestTitle(makePlan({ title: room })), 'feat: ' + room);
     });
@@ -5841,7 +5848,7 @@ const ROW_TESTS = {
       assert.equal(astral, 'feat: ' + '\u{1F600}'.repeat(250));
     });
     test('every title is one line of PR text within maxTitleLength() code points', () => {
-      const titles = ['', 'Cache', 'x'.repeat(400), '\u{1F600}'.repeat(400), 'a\nb\r\nc d. e', 'Ping @octocat about `x`', 'word '.repeat(80), '(' + 'word '.repeat(80), 'a [b (c {d '.repeat(40)];
+      const titles = ['', 'Cache', 'x'.repeat(400), '\u{1F600}'.repeat(400), 'a\nb\r\nc d. e', 'Ping @octocat about `x`', 'word '.repeat(80), '(' + 'word '.repeat(80), 'a [b (c {d '.repeat(40), '`' + 'word '.repeat(80), 'a `b (c` d '.repeat(40)];
       for (const title of titles) {
         const built = main.buildPullRequestTitle(makePlan({ classification: 'bugfix', breaking: true, title: title }));
         assert.ok(isPullRequestText(built, false) && !built.includes('\n'), JSON.stringify(built));
@@ -8175,8 +8182,12 @@ const ROW_TESTS = {
   },
   'SD-66': () => {
     const FALLBACK = 'complete wave 1 of the delivery plan';
-    const longOutcome = 'First line of the outcome\nsecond line ' + 'Clef \u{1d11e} '.repeat(20);
-    const fallbackOutcomes = [
+    const longTitle = 'First line of the title\nsecond line ' + 'Clef \u{1d11e} '.repeat(20);
+    const outcome708 = 'In docs/initiatives/idea-to-ready/solution-design.md, line 1 stays `# Solution design: idea-to-ready` and every later line is unchanged.';
+    const subject708 = 'In docs/initiatives/idea-to-ready/solution-design.md, line 1 stays `#';
+    const threeSteps = makePlan({ steps: [makeStep('S1', ['src/a.js']), makeStep('S2', ['src/b.js']), makeStep('S3', ['src/c.js'])] });
+    const planTitled = (title) => ({ ...threeSteps, title: title });
+    const fallbackTitles = [
       ['blank', ' \n\t '],
       ['an exclamation colon', 'Add the feat!: thing'],
       ['a BREAKING CHANGE marker', 'Note a BREAKING CHANGE in the API'],
@@ -8187,17 +8198,30 @@ const ROW_TESTS = {
       ['a Generated with mark', 'Generated with a tool'],
       ['a Created with Claude mark', 'Created with Claude Code']
     ];
-    test('a wave of one step gives its outcome, and a wave of several gives their ids then the first outcome', async () => {
+    test('a wave holding every plan step gives plan.title, and any other wave gives its step ids then plan.title, never a step outcome', async () => {
       const plan = makePlan({ steps: [makeStep('S1', ['src/a.js']), makeStep('S2', ['src/b.js'], { outcome: 'Step S2 is done too.' })] });
       const run = await runWorkflow(LAUNCH, happyResults({ 'plan-1': planResult(plan), 'work-1-S1': WORKER_DONE, 'work-1-S2': WORKER_DONE }));
       assert.equal(run.result.outcome, 'complete', run.result.message);
-      assert.equal(readRunnerInputs(callOf(run, 'commit-1-1').prompt).subject, 'S1, S2: Step S1 is done.');
+      assert.equal(readRunnerInputs(callOf(run, 'commit-1-1').prompt).subject, 'Add the cache layer');
       const single = await runWorkflow(LAUNCH, happyResults());
-      assert.equal(readRunnerInputs(callOf(single, 'commit-1-1').prompt).subject, 'Step STEP-001 is done.');
+      assert.equal(readRunnerInputs(callOf(single, 'commit-1-1').prompt).subject, 'Add the cache layer');
+      const staged = makePlan({ steps: [makeStep('S1', ['src/a.js']), makeStep('S2', ['src/b.js'], { depends_on: ['S1'] })] });
+      const waves = await runWorkflow(LAUNCH, happyResults({ 'plan-1': planResult(staged), 'work-1-S1': WORKER_DONE, 'work-1-S2': WORKER_DONE, 'commit-1-2': commitRelay({ commit: THIRD }), ...tailResults(1, THIRD) }));
+      assert.equal(waves.result.outcome, 'complete', waves.result.message);
+      assert.equal(readRunnerInputs(callOf(waves, 'commit-1-1').prompt).subject, 'S1: Add the cache layer');
+      assert.equal(readRunnerInputs(callOf(waves, 'commit-1-2').prompt).subject, 'S2: Add the cache layer');
     });
-    test('a long outcome is made one line and cut at a word boundary to at most 72 code points', () => {
-      const subject = main.buildWaveSubject([makeStep('S1', ['src/a.js'], { outcome: longOutcome })], 1);
-      const oneLine = longOutcome.replace(/\s+/g, ' ').trim();
+    test('buildWaveSubject joins the ids of a partial wave by a comma and a space, and reads no step outcome', () => {
+      const [first, second, third] = threeSteps.steps;
+      assert.equal(main.buildWaveSubject(threeSteps, [first, second], 1), 'S1, S2: Add the cache layer');
+      assert.equal(main.buildWaveSubject(threeSteps, [third], 2), 'S3: Add the cache layer');
+      assert.equal(main.buildWaveSubject(threeSteps, threeSteps.steps, 1), 'Add the cache layer');
+      const outcomeSteps = threeSteps.steps.map((step) => ({ ...step, outcome: outcome708 }));
+      assert.equal(main.buildWaveSubject({ ...threeSteps, steps: outcomeSteps }, outcomeSteps, 1), 'Add the cache layer');
+    });
+    test('a long title is made one line and cut at a word boundary to at most 72 code points', () => {
+      const subject = main.buildWaveSubject(planTitled(longTitle), threeSteps.steps, 1);
+      const oneLine = longTitle.replace(/\s+/g, ' ').trim();
       assert.equal(main.maxSubjectLength(), 72);
       assert.ok(Array.from(subject).length <= 72, subject);
       assert.ok(Array.from(subject).length > 60, subject);
@@ -8205,15 +8229,34 @@ const ROW_TESTS = {
       assert.ok(!/[\x00-\x1f]/.test(subject));
       assert.equal(main.toCommitSubject('a\r\nb\u0085c', FALLBACK), 'a b c');
     });
-    for (const [label, outcome] of fallbackOutcomes) {
-      test(`an outcome with ${label} falls back to the subject naming the wave`, () => {
-        assert.equal(main.buildWaveSubject([makeStep('S1', ['src/a.js'], { outcome: outcome })], 1), FALLBACK);
-        assert.equal(main.buildWaveSubject([makeStep('S1', ['src/a.js']), makeStep('S2', ['src/b.js'], { outcome: outcome })], 3), 'S1, S2: Step S1 is done.');
+    test('the PR #708 subject: a cut never ends inside a code span, and a text within its room is kept whole', () => {
+      assert.equal(main.cutAtBoundary(outcome708, 72), subject708);
+      const subject = main.toCommitSubject(outcome708, FALLBACK);
+      assert.equal(subject, 'In docs/initiatives/idea-to-ready/solution-design.md, line 1 stays');
+      assert.equal(main.buildWaveSubject(planTitled(outcome708), threeSteps.steps, 1), subject);
+      assert.equal(main.toCommitSubject('Run `x', FALLBACK), 'Run `x');
+      assert.equal(main.toCommitSubject('Add `f(x` and ' + 'word '.repeat(20), FALLBACK), 'Add `f(x` and ' + 'word '.repeat(10) + 'word');
+      assert.equal(main.toCommitSubject('Add the cache (reads `)` and ' + 'word '.repeat(20), FALLBACK), 'Add the cache');
+      assert.equal(main.toCommitSubject('`' + 'word '.repeat(20), FALLBACK), 'word '.repeat(13) + 'word');
+      for (const text of [outcome708, '`a` `b ' + 'word '.repeat(20), 'x '.repeat(30) + '`' + 'y'.repeat(40) + '` z', 'a (b `c) d` e '.repeat(10)]) {
+        const cut = main.toCommitSubject(text, FALLBACK);
+        assert.equal((cut.match(/`/g) || []).length % 2, 0, JSON.stringify(cut));
+        assert.ok(Array.from(cut).length <= 72, JSON.stringify(cut));
+      }
+    });
+    for (const [label, title] of fallbackTitles) {
+      test(`a title with ${label} falls back to the subject naming the wave`, () => {
+        assert.equal(main.buildWaveSubject(planTitled(title), threeSteps.steps, 1), FALLBACK);
+        assert.equal(main.buildWaveSubject(planTitled(title), threeSteps.steps.slice(0, 2), 3), title.trim() === '' ? 'S1, S2:' : 'complete wave 3 of the delivery plan');
       });
     }
-    test('a step id with a breaking marker falls back for a wave of several', () => {
-      assert.equal(main.buildWaveSubject([makeStep('S1!', ['src/a.js']), makeStep('S2', ['src/b.js'])], 2), 'S1!, S2: Step S1! is done.');
-      assert.equal(main.buildWaveSubject([makeStep('S1', ['src/a.js']), makeStep('S2!', ['src/b.js'])], 2), 'complete wave 2 of the delivery plan');
+    test('a blank title never reaches a partial wave: its title text is empty, which the plan check refuses', () => {
+      assert.equal(main.buildTitleText(planTitled(' \n\t ')), '');
+    });
+    test('a step id with a breaking marker falls back for a partial wave', () => {
+      const marked = (ids) => ids.map((id) => makeStep(id, ['src/' + id + '.js']));
+      assert.equal(main.buildWaveSubject(threeSteps, marked(['S1!', 'S2']), 2), 'S1!, S2: Add the cache layer');
+      assert.equal(main.buildWaveSubject(threeSteps, marked(['S1', 'S2!']), 2), 'complete wave 2 of the delivery plan');
     });
     test('the fix round and review commits and the head check have fixed subjects, the wave has none, the review texts are review.js own, and no step is named bump', () => {
       assert.throws(() => main.commitStepTexts('bump'), /no texts for step "bump"/);
@@ -8237,17 +8280,19 @@ const ROW_TESTS = {
         assert.equal(readDataBlock(prompt, 'files_file').content, 'src/a.js\nsrc/b.js', stepName);
       }
     });
-    test('real molt.sh: every subject passes its subject rules, and the raw fallback outcomes do not all', () => {
+    test('real molt.sh: every subject passes its subject rules, and the raw fallback titles do not all', () => {
       const scratch = makeScratchRepo();
-      const multiStep = [makeStep('S1', ['src/a.js'], { outcome: longOutcome }), makeStep('S2', ['src/b.js'])];
+      const longIds = [makeStep('S'.repeat(64), ['src/a.js']), makeStep('T'.repeat(64), ['src/b.js'])];
       const subjects = [
         ...['fix', 'head'].map((stepName) => main.commitStepTexts(stepName).subject),
         main.reviewCommitTexts().subject,
-        main.buildWaveSubject([makeStep('S1', ['src/a.js'], { outcome: longOutcome })], 1),
-        main.buildWaveSubject(multiStep, 1),
-        main.buildWaveSubject([makeStep('S'.repeat(64), ['src/a.js']), makeStep('T'.repeat(64), ['src/b.js'])], 1),
-        main.buildWaveSubject([makeStep('S1', ['src/a.js'], { outcome: 'x'.repeat(200) })], 1),
-        ...fallbackOutcomes.map(([, outcome]) => main.buildWaveSubject([makeStep('S1', ['src/a.js'], { outcome: outcome })], 9999))
+        main.buildWaveSubject(planTitled(longTitle), threeSteps.steps, 1),
+        main.buildWaveSubject(planTitled(longTitle), threeSteps.steps.slice(0, 2), 1),
+        main.buildWaveSubject(threeSteps, longIds, 1),
+        main.buildWaveSubject(planTitled('x'.repeat(200)), threeSteps.steps, 1),
+        main.buildWaveSubject(planTitled(outcome708), threeSteps.steps, 1),
+        main.buildWaveSubject(planTitled(outcome708), threeSteps.steps.slice(0, 1), 1),
+        ...fallbackTitles.map(([, title]) => main.buildWaveSubject(planTitled(title), threeSteps.steps, 9999))
       ];
       subjects.forEach((subject, index) => {
         assert.equal(moltSubjectLine(scratch, subject, false, index), 'blocker: the current branch is trunk', JSON.stringify(subject));
@@ -9488,7 +9533,7 @@ const ROW_TESTS = {
         assert.deepEqual(labelsOf(run), ['facts-1', 'scope-1', 'plan-1', 'branch-1', 'work-1-STEP-001', 'commit-1-1', ...tailLabels(1)]);
         const head = runGitIn(scratch, ['rev-parse', 'HEAD']);
         assert.equal(runGitIn(scratch, ['symbolic-ref', '--short', 'HEAD']), 'feature/cache');
-        assert.equal(runGitIn(scratch, ['log', '-1', '--format=%s']), 'feat: Step STEP-001 is done.');
+        assert.equal(runGitIn(scratch, ['log', '-1', '--format=%s']), 'feat: Add the cache layer');
         assert.deepEqual(run.result.pr, { url: PR_URL, head_ref_oid: head, created: true });
         assert.ok(existsSync(join(scratch.repo, '.hivemind/facts')));
         assert.ok(existsSync(join(cwd, '.hivemind')));
@@ -11156,7 +11201,7 @@ const ROW_TESTS = {
       const run = await runWorkflow({ ...LAUNCH, attribution: HARNESS_ATTRIBUTION }, realResults(scratch, { 'facts-1': gated, 'branch-1': gated, 'commit-1-1': gated, 'review-commit-1-1': gated }));
       assert.equal(run.result.outcome, 'complete', run.result.message);
       const message = runGitIn(scratch, ['log', '-1', '--format=%B', 'feature/cache']);
-      assert.equal(message, 'feat: Step STEP-001 is done.\n\n' + HARNESS_ATTRIBUTION.commit);
+      assert.equal(message, 'feat: Add the cache layer\n\n' + HARNESS_ATTRIBUTION.commit);
       const parsed = spawnSync('git', ['interpret-trailers', '--parse'], { cwd: scratch.repo, env: scratch.env, input: message + '\n', encoding: 'utf8' });
       assert.equal(parsed.status, 0, parsed.stderr);
       assert.equal(parsed.stdout, HARNESS_ATTRIBUTION.commit + '\n');
