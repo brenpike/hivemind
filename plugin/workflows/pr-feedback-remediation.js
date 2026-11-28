@@ -668,7 +668,7 @@ const PLAN_SCHEMA = {
 }
 };
 
-const BUILD_ID = '423d436a4f836186';
+const BUILD_ID = '0d4c38955bc22bfa';
 
 function supportedSchemaKeywords(){
 return[
@@ -3909,9 +3909,8 @@ files.push(file);
 }
 return files;
 }
-function buildWaveSubject(plan,waveSteps,waveNumber){
-const text=waveSteps.length===plan.steps.length?plan.title:waveSteps.map((step)=>step.id).join(', ')+': '+plan.title;
-return toCommitSubject(text,'complete wave '+waveNumber+' of the delivery plan');
+function buildWaveSubject(plan,waveNumber){
+return toCommitSubject(plan.title,'complete wave '+waveNumber+' of the delivery plan');
 }
 function findPlanStep(plan,stepId){
 return plan.steps.find((step)=>step.id===stepId);
@@ -3986,7 +3985,7 @@ run.waveCount+=1;
 const outcomes=waveSteps.map((step,index)=>readWorkerOutcome(step,workerResults[index],run.approvals));
 const blockedOutcomes=outcomes.filter((outcome)=>outcome.status==='blocked');
 const stepCauses=blockedOutcomes.length>0?[describeBlockedWave(blockedOutcomes)]:[];
-const commit={files:listStepFiles(waveSteps),label:'commit-'+run.pass+'-'+waveNumber,stepName:'wave',subject:buildWaveSubject(plan,waveSteps,waveNumber)};
+const commit={files:listStepFiles(waveSteps),label:'commit-'+run.pass+'-'+waveNumber,stepName:'wave',subject:buildWaveSubject(plan,waveNumber)};
 const committed=await runCommitStep(run,plan,commit,stepCauses);
 if(committed.values===undefined){
 return committed;
