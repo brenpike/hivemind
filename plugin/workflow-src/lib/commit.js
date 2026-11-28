@@ -52,7 +52,7 @@
  *   file list is not empty, --files-file, and --body-file with
  *   run.attribution.commit. The inputs_file content is the
  *   JSON text of only type and breaking, the subject_file content the raw
- *   code-built subject: a wave's from plan.title and its step ids, fixed
+ *   code-built subject: a wave's from plan.title alone, fixed
  *   ones for the fix commit and the head check, and for the local review
  *   commit those standard-delivery review.js passes. The files_file content is
  *   the files joined by line feeds, so no free text sits in the JSON a
