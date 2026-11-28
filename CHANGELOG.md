@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [14.9.6] - 2026-11-28
+
+### Fixed
+
+- Wave commit subjects in `hivemind:standard-delivery` and `hivemind:pr-feedback-remediation` come from the plan title, not a step outcome. A wave that holds every plan step gets the title alone; any other wave gets its step ids, then the title. A cut commit subject or PR title never ends inside an open bracket or code span: the shared cut treats a backtick as an opener that only a backtick closes.
+
+No prose budget raised.
+
+Issues: #709.
+
 ## [14.9.5] - 2026-11-27
 
 ### Fixed
