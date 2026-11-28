@@ -672,7 +672,7 @@ const PLAN_SCHEMA = {
 }
 };
 
-const BUILD_ID = '2d1affd124e7c57c';
+const BUILD_ID = '592b2cc36dd05c81';
 
 function supportedSchemaKeywords(){
 return[
@@ -2665,14 +2665,13 @@ function trimTitleEnd(text){
 return text.replace(/[\s,;:-]+$/u,'');
 }
 function findUnclosedOpeners(characters){
-const closers={'(':')','[':']','{':'}','`':'`'};
+const closers={'(':')','[':']','{':'}'};
 const openIndexes=[];
 characters.forEach((character,index)=>{
-const top=characters[openIndexes[openIndexes.length-1]];
-if(closers[top]===character){
-openIndexes.pop();
-}else if(top!=='`'&&closers[character]!==undefined){
+if(closers[character]!==undefined){
 openIndexes.push(index);
+}else if(openIndexes.length>0&&closers[characters[openIndexes[openIndexes.length-1]]]===character){
+openIndexes.pop();
 }
 });
 return openIndexes;
@@ -2690,9 +2689,13 @@ return beforeOpener;
 return trimTitleEnd(characters.filter((character,index)=>!openIndexes.includes(index)).join('').trim());
 }
 function cutTitleText(text,room){
-const characters=Array.from(text);
-if(characters.length<=room){
+if(Array.from(text).length<=room){
 return text;
+}
+const plain=cleanTitleText(text.replace(/`/gu,''));
+const characters=Array.from(plain);
+if(characters.length<=room){
+return plain;
 }
 const lastSpace=characters.slice(0,room+1).lastIndexOf(' ');
 const kept=characters.slice(0,lastSpace>0?lastSpace:room).join('');

@@ -23,15 +23,17 @@
  *   cleanTitleText(text)  text cleaned as one line of pull request text,
  *           its blanks collapsed and trimmed.
  *   cutTitleText(text, room)  text when it has at most room code points,
- *           else cut at a word to at most room, its trailing blanks and
- *           , ; : - trimmed, and never ending inside a bracket or code span
- *           the cut text opened.
+ *           else text with every backtick dropped and cleaned again: whole
+ *           when it then fits, else cut at a word to at most room, its
+ *           trailing blanks and , ; : - trimmed, and never ending inside a
+ *           bracket the cut text opened.
  *   buildTitlePrefix(plan)  the commit type of plan.classification, '!'
  *           when plan.breaking, and ':'.
  *   buildTitleText(plan)  the title text after its prefix: plan.title
  *           cleaned and cut at a word to the room maxTitleLength() leaves
- *           after the prefix and one space, never inside a bracket (issue
- *           469) or code span (issue 709) the cut text opened.
+ *           after the prefix and one space, never inside a bracket the
+ *           cut text opened (issue 469), and with no backtick when cut
+ *           (issue 709).
  *   typedTitlePattern()  the commit type title prefix, read by the plan
  *           check (standard-delivery plan.js).
  *   normalizePlanTitle(result, schema)  result, or a copy with its own
@@ -88,22 +90,19 @@ function trimTitleEnd(text) {
 }
 
 /**
- * Returns the indexes, in order, of each (, [, { or backtick in characters
- * that no matching closer after it closes. A closer pops only the opener on
- * top of the stack it matches, and only a backtick closes a backtick, so
- * every opener before the first returned index is closed before that index.
- * While a backtick is on top, a code span is open and no bracket is pushed
- * or popped.
+ * Returns the indexes, in order, of each (, [ or { in characters that no
+ * matching closer after it closes. A closer pops only the opener on top of
+ * the stack it matches, so every opener before the first returned index
+ * is closed before that index.
  */
 function findUnclosedOpeners(characters) {
-  const closers = { '(': ')', '[': ']', '{': '}', '`': '`' };
+  const closers = { '(': ')', '[': ']', '{': '}' };
   const openIndexes = [];
   characters.forEach((character, index) => {
-    const top = characters[openIndexes[openIndexes.length - 1]];
-    if (closers[top] === character) {
-      openIndexes.pop();
-    } else if (top !== '`' && closers[character] !== undefined) {
+    if (closers[character] !== undefined) {
       openIndexes.push(index);
+    } else if (openIndexes.length > 0 && closers[characters[openIndexes[openIndexes.length - 1]]] === character) {
+      openIndexes.pop();
     }
   });
   return openIndexes;
@@ -122,10 +121,19 @@ function closeTitleBrackets(text) {
   return trimTitleEnd(characters.filter((character, index) => !openIndexes.includes(index)).join('').trim());
 }
 
+/**
+ * Returns text when it fits room, else text with every backtick dropped and
+ * cleaned again, whole when that fits room, else cut at a word, so a cut
+ * text never holds a code span (issue 709).
+ */
 function cutTitleText(text, room) {
-  const characters = Array.from(text);
-  if (characters.length <= room) {
+  if (Array.from(text).length <= room) {
     return text;
+  }
+  const plain = cleanTitleText(text.replace(/`/gu, ''));
+  const characters = Array.from(plain);
+  if (characters.length <= room) {
+    return plain;
   }
   const lastSpace = characters.slice(0, room + 1).lastIndexOf(' ');
   const kept = characters.slice(0, lastSpace > 0 ? lastSpace : room).join('');
