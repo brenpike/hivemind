@@ -116,8 +116,9 @@ One object with three keys.
 
 Placeholders render in args, expectations, bodies and routes: `{{trunk}}`,
 `{{docs<i>}}`, `{{upper2}}` (docs commit 2 in capitals), `{{unfetched}}` (a
-well-formed id of no object), `{{abs}}` (the clone's path) and
-`{{blob:<name>}}`.
+well-formed id of no object), `{{abs}}` (the clone's path), `{{link_prefix}}`
+(the readiness check library's Design link prefix for the routes' repository
+and trunk) and `{{blob:<name>}}`.
 
 ## gh-routes.json
 

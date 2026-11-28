@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [14.9.7] - 2026-11-28
+
+### Changed
+
+- The idea-to-ready seed issue's `PRD:` link now takes its prefix from `hivemind_readiness_link_prefix` in the shared readiness check library, the only home of the link prefix, instead of its own `printf`. The link's bytes are unchanged. A failure of that call maps to the existing failure token `trunk-malformed`, with the library's stderr dropped, before any GitHub write. A test in `tools/test_idea_to_ready.sh` renders the seed bodies from the library's prefix, so a later library change that does not reach the engine fails the suite.
+
+No prose budget raised.
+
+Issues: #703.
+
 ## [14.9.6] - 2026-11-28
 
 ### Fixed
