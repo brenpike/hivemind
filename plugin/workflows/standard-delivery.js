@@ -672,7 +672,7 @@ const PLAN_SCHEMA = {
 }
 };
 
-const BUILD_ID = '592b2cc36dd05c81';
+const BUILD_ID = '9658b3b8132fe9ac';
 
 function supportedSchemaKeywords(){
 return[
@@ -2692,14 +2692,10 @@ function cutTitleText(text,room){
 if(Array.from(text).length<=room){
 return text;
 }
-const plain=cleanTitleText(text.replace(/`/gu,''));
-const characters=Array.from(plain);
-if(characters.length<=room){
-return plain;
-}
+const characters=Array.from(cleanTitleText(text.replace(/`/gu,'')));
 const lastSpace=characters.slice(0,room+1).lastIndexOf(' ');
-const kept=characters.slice(0,lastSpace>0?lastSpace:room).join('');
-return closeTitleBrackets(trimTitleEnd(kept));
+const end=characters.length<=room?characters.length:lastSpace>0?lastSpace:room;
+return closeTitleBrackets(trimTitleEnd(characters.slice(0,end).join('')));
 }
 function buildTitlePrefix(plan){
 return commitTypeMap()[plan.classification]+(plan.breaking?'!':'')+':';

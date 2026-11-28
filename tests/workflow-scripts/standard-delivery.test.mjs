@@ -5879,6 +5879,12 @@ const ROW_TESTS = {
       assert.equal(main.buildPullRequestTitle(makePlan({ title: 'Add ' + '``x`` '.repeat(50) + 'done' })), 'feat: Add ' + 'x '.repeat(50) + 'done');
       assert.equal(main.buildPullRequestTitle(makePlan({ title: '` ` Add ' + '`` `` '.repeat(50) + 'the cache' })), 'feat: Add the cache');
     });
+    for (const opener of ['(', '[', '{']) {
+      test(`a title over its room only for its backticks never ends inside the ${opener} it opened`, () => {
+        assert.equal(main.buildPullRequestTitle(makePlan({ title: 'Add the cache ' + opener + '`'.repeat(300) + 'reads' })), 'feat: Add the cache');
+        assert.equal(main.buildTitleText(makePlan({ title: opener + '`'.repeat(300) })), '');
+      });
+    }
     test('a title over its room of backticks only has an empty title text and a type-only title', () => {
       assert.equal(main.buildTitleText(makePlan({ title: '`'.repeat(300) })), '');
       assert.equal(main.buildPullRequestTitle(makePlan({ title: '`'.repeat(300) })), 'feat:');
@@ -8346,6 +8352,15 @@ const ROW_TESTS = {
       assert.equal(main.toCommitSubject('Add ' + '``x`` '.repeat(12) + 'done', FALLBACK), 'Add ' + 'x '.repeat(12) + 'done');
       assert.equal(main.toCommitSubject('` ` Add ' + '`` `` '.repeat(20) + 'the cache', FALLBACK), 'Add the cache');
     });
+    for (const opener of ['(', '[', '{']) {
+      test(`a subject over its room only for its backticks never ends inside the ${opener} it opened`, async () => {
+        const text = 'Add the cache ' + opener + '`'.repeat(72) + 'reads';
+        assert.equal(main.toCommitSubject(text, FALLBACK), 'Add the cache');
+        assert.equal(main.toCommitSubject(opener + '`'.repeat(72), FALLBACK), FALLBACK);
+        const run = await runWorkflow(LAUNCH, happyResults({ 'plan-1': planResult(makePlan({ title: text })) }));
+        assert.equal(readRunnerInputs(callOf(run, 'commit-1-1').prompt).subject, 'Add the cache');
+      });
+    }
     test('a title over its room of backticks only falls back to the subject naming the wave, and its title text is empty', () => {
       assert.equal(main.toCommitSubject('`'.repeat(80), FALLBACK), FALLBACK);
       assert.equal(main.buildWaveSubject(planTitled('`'.repeat(80)), 1), FALLBACK);

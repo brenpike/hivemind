@@ -23,10 +23,10 @@
  *   cleanTitleText(text)  text cleaned as one line of pull request text,
  *           its blanks collapsed and trimmed.
  *   cutTitleText(text, room)  text when it has at most room code points,
- *           else text with every backtick dropped and cleaned again: whole
- *           when it then fits, else cut at a word to at most room, its
- *           trailing blanks and , ; : - trimmed, and never ending inside a
- *           bracket the cut text opened.
+ *           else text with every backtick dropped and cleaned again, whole
+ *           when it then fits, else cut at a word to at most room; either
+ *           way its trailing blanks and , ; : - trimmed, and never ending
+ *           inside a bracket the cut text opened.
  *   buildTitlePrefix(plan)  the commit type of plan.classification, '!'
  *           when plan.breaking, and ':'.
  *   buildTitleText(plan)  the title text after its prefix: plan.title
@@ -123,21 +123,18 @@ function closeTitleBrackets(text) {
 
 /**
  * Returns text when it fits room, else text with every backtick dropped and
- * cleaned again, whole when that fits room, else cut at a word, so a cut
- * text never holds a code span (issue 709).
+ * cleaned again, whole when that fits room, else cut at a word. Every text
+ * over room leaves through closeTitleBrackets, so a cut text never holds a
+ * code span nor ends inside a bracket it opened (issue 709).
  */
 function cutTitleText(text, room) {
   if (Array.from(text).length <= room) {
     return text;
   }
-  const plain = cleanTitleText(text.replace(/`/gu, ''));
-  const characters = Array.from(plain);
-  if (characters.length <= room) {
-    return plain;
-  }
+  const characters = Array.from(cleanTitleText(text.replace(/`/gu, '')));
   const lastSpace = characters.slice(0, room + 1).lastIndexOf(' ');
-  const kept = characters.slice(0, lastSpace > 0 ? lastSpace : room).join('');
-  return closeTitleBrackets(trimTitleEnd(kept));
+  const end = characters.length <= room ? characters.length : lastSpace > 0 ? lastSpace : room;
+  return closeTitleBrackets(trimTitleEnd(characters.slice(0, end).join('')));
 }
 
 function buildTitlePrefix(plan) {
