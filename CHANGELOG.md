@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-## [14.9.6] - 2026-11-28
+## [14.9.7] - 2026-11-28
 
 ### Changed
 
@@ -22,6 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 No prose budget raised.
 
 Issues: #703.
+
+## [14.9.6] - 2026-11-28
+
+### Fixed
+
+- Stage derivation's design-delivered-at-the-docs-head row now gives `mark-ready` for a draft docs pull request, so the idea-to-ready guide runs `ready` on a guide-opened close-out pull request instead of only reporting that it awaits merge. A non-draft one still gives `merge-docs`.
+
+No prose budget raised.
+
+Version: one patch over main's 14.9.5.
+
+Issues: #710.
 
 ## [14.9.5] - 2026-11-27
 
