@@ -2792,7 +2792,7 @@ const ROW_TESTS = {
       const stem = '.hivemind/molt-inputs-20261021T120000Z-0123456789ab-commit-1-1';
       assert.equal(readDataBlock(call.prompt, 'command'), 'bash "' + pluginRoot + '/skills/molt/scripts/molt.sh" --trunk main --inputs ' + stem + '.json --subject-file ' + stem + '-subj.json --files-file ' + stem + '-files.json');
       assert.deepEqual(readDataBlock(call.prompt, 'inputs_file'), { path: stem + '.json', content: '{"type":"fix","breaking":true}' });
-      assert.deepEqual(readDataBlock(call.prompt, 'subject_file'), { path: stem + '-subj.json', content: 'S1: Add the cache layer' });
+      assert.deepEqual(readDataBlock(call.prompt, 'subject_file'), { path: stem + '-subj.json', content: 'Add the cache layer' });
       assert.deepEqual(readDataBlock(call.prompt, 'files_file'), { path: stem + '-files.json', content: 'src/a.js\nsrc/b.js' });
       assert.deepEqual(call.prompt.split('\n').filter((line) => /^<[a-z_]+>$/.test(line)), ['<command>', '<inputs_file>', '<subject_file>', '<files_file>']);
       assert.deepEqual(readTextOutsideRunnerBlocks(call.prompt).split('\n'), ['Run the command below to commit the wave of plan steps that just ran.', lib.dataBlocksSentence(), '']);
@@ -8187,6 +8187,16 @@ const ROW_TESTS = {
     const subject708 = 'In docs/initiatives/idea-to-ready/solution-design.md, line 1 stays `#';
     const threeSteps = makePlan({ steps: [makeStep('S1', ['src/a.js']), makeStep('S2', ['src/b.js']), makeStep('S3', ['src/c.js'])] });
     const planTitled = (title) => ({ ...threeSteps, title: title });
+    const planWithIds = (ids) => ({ ...threeSteps, steps: ids.map((id, index) => makeStep(id, ['src/f' + index + '.js'])) });
+    const longIds = ['S'.repeat(64), 'T'.repeat(64)];
+    const idPlans = [
+      ['64 character ids', planWithIds(longIds)],
+      ['an exclamation colon', planWithIds(['S1!:', 'S2'])],
+      ['a Co-Authored-By line', planWithIds(['Co-Authored-By: Bot', 'S2'])],
+      ['an unclosed parenthesis', planWithIds(['S1 (reads', 'S2'])],
+      ['a backtick', planWithIds(['S1 `reads', 'S2'])],
+      ['twelve steps', planWithIds(Array.from({ length: 12 }, (_, index) => 'STEP-' + String(index + 1).padStart(3, '0')))]
+    ];
     const fallbackTitles = [
       ['blank', ' \n\t '],
       ['an exclamation colon', 'Add the feat!: thing'],
@@ -8198,7 +8208,7 @@ const ROW_TESTS = {
       ['a Generated with mark', 'Generated with a tool'],
       ['a Created with Claude mark', 'Created with Claude Code']
     ];
-    test('a wave holding every plan step gives plan.title, and any other wave gives its step ids then plan.title, never a step outcome', async () => {
+    test('every wave gives plan.title, never a step id or a step outcome', async () => {
       const plan = makePlan({ steps: [makeStep('S1', ['src/a.js']), makeStep('S2', ['src/b.js'], { outcome: 'Step S2 is done too.' })] });
       const run = await runWorkflow(LAUNCH, happyResults({ 'plan-1': planResult(plan), 'work-1-S1': WORKER_DONE, 'work-1-S2': WORKER_DONE }));
       assert.equal(run.result.outcome, 'complete', run.result.message);
@@ -8208,19 +8218,30 @@ const ROW_TESTS = {
       const staged = makePlan({ steps: [makeStep('S1', ['src/a.js']), makeStep('S2', ['src/b.js'], { depends_on: ['S1'] })] });
       const waves = await runWorkflow(LAUNCH, happyResults({ 'plan-1': planResult(staged), 'work-1-S1': WORKER_DONE, 'work-1-S2': WORKER_DONE, 'commit-1-2': commitRelay({ commit: THIRD }), ...tailResults(1, THIRD) }));
       assert.equal(waves.result.outcome, 'complete', waves.result.message);
-      assert.equal(readRunnerInputs(callOf(waves, 'commit-1-1').prompt).subject, 'S1: Add the cache layer');
-      assert.equal(readRunnerInputs(callOf(waves, 'commit-1-2').prompt).subject, 'S2: Add the cache layer');
+      assert.equal(readRunnerInputs(callOf(waves, 'commit-1-1').prompt).subject, 'Add the cache layer');
+      assert.equal(readRunnerInputs(callOf(waves, 'commit-1-2').prompt).subject, 'Add the cache layer');
     });
-    test('buildWaveSubject joins the ids of a partial wave by a comma and a space, and reads no step outcome', () => {
-      const [first, second, third] = threeSteps.steps;
-      assert.equal(main.buildWaveSubject(threeSteps, [first, second], 1), 'S1, S2: Add the cache layer');
-      assert.equal(main.buildWaveSubject(threeSteps, [third], 2), 'S3: Add the cache layer');
-      assert.equal(main.buildWaveSubject(threeSteps, threeSteps.steps, 1), 'Add the cache layer');
+    test('a staged plan with 64 character step ids sends the plan title in both commit prompts', async () => {
+      const [first, second] = longIds;
+      const staged = makePlan({ steps: [makeStep(first, ['src/a.js']), makeStep(second, ['src/b.js'], { depends_on: [first] })] });
+      const run = await runWorkflow(LAUNCH, happyResults({ 'plan-1': planResult(staged), ['work-1-' + first]: WORKER_DONE, ['work-1-' + second]: WORKER_DONE, 'commit-1-2': commitRelay({ commit: THIRD }), ...tailResults(1, THIRD) }));
+      assert.equal(run.result.outcome, 'complete', run.result.message);
+      assert.equal(readRunnerInputs(callOf(run, 'commit-1-1').prompt).subject, 'Add the cache layer');
+      assert.equal(readRunnerInputs(callOf(run, 'commit-1-2').prompt).subject, 'Add the cache layer');
+    });
+    for (const [label, plan] of idPlans) {
+      test(`buildWaveSubject gives the plan title whole for step ids with ${label}, on every wave`, () => {
+        for (const waveNumber of [1, 2, 12]) {
+          assert.equal(main.buildWaveSubject(plan, waveNumber), 'Add the cache layer', label + ' wave ' + waveNumber);
+        }
+      });
+    }
+    test('buildWaveSubject reads no step outcome', () => {
       const outcomeSteps = threeSteps.steps.map((step) => ({ ...step, outcome: outcome708 }));
-      assert.equal(main.buildWaveSubject({ ...threeSteps, steps: outcomeSteps }, outcomeSteps, 1), 'Add the cache layer');
+      assert.equal(main.buildWaveSubject({ ...threeSteps, steps: outcomeSteps }, 1), 'Add the cache layer');
     });
     test('a long title is made one line and cut at a word boundary to at most 72 code points', () => {
-      const subject = main.buildWaveSubject(planTitled(longTitle), threeSteps.steps, 1);
+      const subject = main.buildWaveSubject(planTitled(longTitle), 1);
       const oneLine = longTitle.replace(/\s+/g, ' ').trim();
       assert.equal(main.maxSubjectLength(), 72);
       assert.ok(Array.from(subject).length <= 72, subject);
@@ -8233,7 +8254,7 @@ const ROW_TESTS = {
       assert.equal(main.cutAtBoundary(outcome708, 72), subject708);
       const subject = main.toCommitSubject(outcome708, FALLBACK);
       assert.equal(subject, 'In docs/initiatives/idea-to-ready/solution-design.md, line 1 stays');
-      assert.equal(main.buildWaveSubject(planTitled(outcome708), threeSteps.steps, 1), subject);
+      assert.equal(main.buildWaveSubject(planTitled(outcome708), 1), subject);
       assert.equal(main.toCommitSubject('Run `x', FALLBACK), 'Run `x');
       assert.equal(main.toCommitSubject('Add `f(x` and ' + 'word '.repeat(20), FALLBACK), 'Add `f(x` and ' + 'word '.repeat(10) + 'word');
       assert.equal(main.toCommitSubject('Add the cache (reads `)` and ' + 'word '.repeat(20), FALLBACK), 'Add the cache');
@@ -8246,17 +8267,12 @@ const ROW_TESTS = {
     });
     for (const [label, title] of fallbackTitles) {
       test(`a title with ${label} falls back to the subject naming the wave`, () => {
-        assert.equal(main.buildWaveSubject(planTitled(title), threeSteps.steps, 1), FALLBACK);
-        assert.equal(main.buildWaveSubject(planTitled(title), threeSteps.steps.slice(0, 2), 3), title.trim() === '' ? 'S1, S2:' : 'complete wave 3 of the delivery plan');
+        assert.equal(main.buildWaveSubject(planTitled(title), 1), FALLBACK);
+        assert.equal(main.buildWaveSubject(planTitled(title), 3), 'complete wave 3 of the delivery plan');
       });
     }
-    test('a blank title never reaches a partial wave: its title text is empty, which the plan check refuses', () => {
+    test('a blank title never reaches a wave: its title text is empty, which the plan check refuses', () => {
       assert.equal(main.buildTitleText(planTitled(' \n\t ')), '');
-    });
-    test('a step id with a breaking marker falls back for a partial wave', () => {
-      const marked = (ids) => ids.map((id) => makeStep(id, ['src/' + id + '.js']));
-      assert.equal(main.buildWaveSubject(threeSteps, marked(['S1!', 'S2']), 2), 'S1!, S2: Add the cache layer');
-      assert.equal(main.buildWaveSubject(threeSteps, marked(['S1', 'S2!']), 2), 'complete wave 2 of the delivery plan');
     });
     test('the fix round and review commits and the head check have fixed subjects, the wave has none, the review texts are review.js own, and no step is named bump', () => {
       assert.throws(() => main.commitStepTexts('bump'), /no texts for step "bump"/);
@@ -8282,17 +8298,14 @@ const ROW_TESTS = {
     });
     test('real molt.sh: every subject passes its subject rules, and the raw fallback titles do not all', () => {
       const scratch = makeScratchRepo();
-      const longIds = [makeStep('S'.repeat(64), ['src/a.js']), makeStep('T'.repeat(64), ['src/b.js'])];
       const subjects = [
         ...['fix', 'head'].map((stepName) => main.commitStepTexts(stepName).subject),
         main.reviewCommitTexts().subject,
-        main.buildWaveSubject(planTitled(longTitle), threeSteps.steps, 1),
-        main.buildWaveSubject(planTitled(longTitle), threeSteps.steps.slice(0, 2), 1),
-        main.buildWaveSubject(threeSteps, longIds, 1),
-        main.buildWaveSubject(planTitled('x'.repeat(200)), threeSteps.steps, 1),
-        main.buildWaveSubject(planTitled(outcome708), threeSteps.steps, 1),
-        main.buildWaveSubject(planTitled(outcome708), threeSteps.steps.slice(0, 1), 1),
-        ...fallbackTitles.map(([, title]) => main.buildWaveSubject(planTitled(title), threeSteps.steps, 9999))
+        main.buildWaveSubject(planTitled(longTitle), 1),
+        main.buildWaveSubject(planTitled('x'.repeat(200)), 1),
+        main.buildWaveSubject(planTitled(outcome708), 1),
+        ...idPlans.map(([, plan]) => main.buildWaveSubject(plan, 12)),
+        ...fallbackTitles.map(([, title]) => main.buildWaveSubject(planTitled(title), 9999))
       ];
       subjects.forEach((subject, index) => {
         assert.equal(moltSubjectLine(scratch, subject, false, index), 'blocker: the current branch is trunk', JSON.stringify(subject));
