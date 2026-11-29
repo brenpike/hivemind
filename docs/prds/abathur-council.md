@@ -75,7 +75,7 @@ Outcomes says what each result does.
 Each metric is computed from taken council decisions in the decision journal and from the veto lists, with no new store.
 
 - How often the maintainer vetoes a taken council decision.
-- Fewer maintainer questions and fewer unattended parks per run on choices with no strong recommendation.
+- The maintainer questions per run that taken council decisions avoided on choices with no strong recommendation.
 
 Trade-off: a split on a weak question that a delivery run takes today becomes a maintainer question.
 
