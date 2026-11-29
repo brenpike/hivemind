@@ -145,15 +145,18 @@
 #                                round's comment URL (ask: the latest round-n one that is the
 #                                head or its ancestor, else round-comment-missing), on a UI
 #                                initiative the prototype file owners, the record wave last for
-#                                round n at that comment's commit; with no record at the head
-#                                it stamps and, on a UI initiative, copies the approval URL
-#                                under ## Decisions asked. pass, restamp and reset are only the
-#                                record wave: pass sets verdict pass, clean_round true, rounds
-#                                n and round n under Rounds; restamp sets verdict pass,
-#                                clean_round true and appends the confirming pass; both stamp
-#                                the marker's commit. reset sets verdict fail, rounds 0, open
-#                                counts 0 and clean_round false, keeps the stamps and moves
-#                                Rounds and Findings under ## History: <date>.
+#                                round n at that comment's commit, fixing each finding a record
+#                                edit alone fixes; with no record at the head it stamps and, on
+#                                a UI initiative, copies the approval URL under ## Decisions
+#                                asked. pass, restamp and reset are only the record wave: pass
+#                                sets verdict pass, clean_round true, rounds n and round n under
+#                                Rounds; restamp sets verdict pass, clean_round true and appends
+#                                the confirming pass; both add the comment's findings, each one
+#                                a record edit alone fixes with disposition fixed, and stamp the
+#                                marker's commit. reset, after a confirming pass that is not
+#                                clean, sets verdict fail, rounds 0, open counts 0 and
+#                                clean_round false, keeps the stamps and moves Rounds and
+#                                Findings under ## History: <date>.
 #              review-fix        fix waves, then the record wave setting verdict fail and
 #                                keeping stamps, rounds and open counts; the record at the head
 #                                must meet the pass rule (record-not-passed).
@@ -1429,7 +1432,7 @@ compose_fix_lines() {
     approval_url="$MARKER_URL"
   fi
   OUT+="Design review round $1 fix run. The round's findings and record update are comment $2."$'\n'
-  OUT+="Fix each finding of that comment in the solution design, the PRD, an ADR or the UI prototype, or give it the disposition that comment names."$'\n'
+  OUT+="Fix each finding of that comment in the solution design, the PRD, an ADR or the UI prototype, or in the record wave when a record edit alone fixes it, or give it the disposition that comment names."$'\n'
   if [ "$head_ui" = yes ]; then
     compose_ui_owner_line
   fi
@@ -1442,6 +1445,12 @@ compose_fix_lines() {
   if [ -n "$approval_url" ]; then
     OUT+="Copy the maintainer's approval in comment $approval_url, its text after its first line, word for word under ## Decisions asked."$'\n'
   fi
+}
+
+# compose_record_findings_line: appends to OUT the line that adds the marker comment's findings to
+# the record of a pass or restamp run.
+compose_record_findings_line() {
+  OUT+="It adds that comment's findings under ## Findings: each one a record edit alone fixes is fixed in the record with disposition fixed, and each other one takes the disposition that comment names."$'\n'
 }
 
 # compose_record_lines: appends the lines of the record run that the RECORD ACTION names to OUT;
@@ -1460,15 +1469,17 @@ compose_record_lines() {
     launch:pass)
       OUT+="Record pass run for design review round $ACTION_ROUND: this run carries only the record wave."$'\n'
       OUT+="A hivemind:drone step with exact file scope writes $folder/review-record.md with verdict pass, clean_round true and rounds $ACTION_ROUND, reviewed commit $ACTION_MARKER_COMMIT, adding round $ACTION_ROUND from comment $ACTION_MARKER_URL under ## Rounds."$'\n'
+      compose_record_findings_line
       compose_stamp_lines "$ACTION_MARKER_COMMIT"
       ;;
     launch:restamp)
       OUT+="Re-stamp run after a clean confirming pass: this run carries only the record wave."$'\n'
       OUT+="A hivemind:drone step with exact file scope writes $folder/review-record.md with verdict pass and clean_round true, rounds unchanged, reviewed commit $ACTION_MARKER_COMMIT, appending the confirming pass of comment $ACTION_MARKER_URL under ## Rounds."$'\n'
+      compose_record_findings_line
       compose_stamp_lines "$ACTION_MARKER_COMMIT"
       ;;
     launch:reset)
-      OUT+="Re-review reset run after the confirming pass of comment $ACTION_MARKER_URL raised a new finding: this run carries only the record wave."$'\n'
+      OUT+="Re-review reset run after the confirming pass of comment $ACTION_MARKER_URL was not clean: this run carries only the record wave."$'\n'
       OUT+="A hivemind:drone step with exact file scope writes $folder/review-record.md with verdict fail, rounds 0, every open count 0 and clean_round false, keeping the stamps."$'\n'
       OUT+="It moves the earlier Rounds and Findings unchanged under one ## History: <date> section dated today, each heading one level down, with a short parenthesized suffix when an earlier History section has that date; Rounds and Findings then start empty, and the decision lists and Residuals stay."$'\n'
       ;;
