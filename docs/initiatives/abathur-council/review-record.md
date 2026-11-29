@@ -81,6 +81,9 @@ The round was not clean: 26 findings, 1 high, 15 medium and 10 low, all fixed in
 - From the design run on this pull request, D1 (own council workflow; the delivery script gains only a hand-off), D2 (only the unattended split park waits for #607), D3 (dissent and member details in a council-only result shape; the shared brief gains only `needs_user_fact`), D5 (one home per rule: PRD policy, design mechanism, ADR rationale, glossary terms). Each strong. D1 and D3 touch scope; D5 none of the listed kinds.
 - The guide passes its consult count in each design hand-off, and the council's code checks eligibility and the cap (this fix run). Strong. Touches none of the listed kinds.
 - A split reaches the delivery run as the council's code-built split line ahead of the user's verbatim reply (this fix run). Strong. Touches trust.
+- Local review finding `453cb75a` fix: ADR-0048 decision 2 is amended in ADR-0047's Status; a council launch that does not run, or a failed council run, resumes the paused delivery run and is no Instinct takeover. Strong. Touches an ADR amendment.
+- Local review finding `453cb75a` fix: ADR-0048 decision 6 is amended in ADR-0047's Status; consult outcomes that are not taken decisions are journaled. Strong. Touches an ADR amendment.
+- The suspect and park reply forms carry member provenance (this fix run).
 
 ## Decisions asked
 
