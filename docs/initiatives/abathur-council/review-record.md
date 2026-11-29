@@ -12,7 +12,7 @@ open:
   high: 0
   medium: 0
   low: 0
-rounds: 2
+rounds: 3
 clean_round: false
 ---
 
@@ -51,6 +51,15 @@ Reviewed commit `bb17477fbc26d4603624c57d0bdf5ec2e5d19fa6`, a confirming round o
 The round was not clean: 32 new findings, 5 high, 14 medium and 13 low, with R1B4 unfixed and carried as R2C15. R2C15 and R2C22 are deferred to #618; every other finding is fixed in this fix run.
 
 Diminishing-returns advisory: recurrence on the veto surfaces and the R1B4 surface; the maintainer's answer: A, fix the vetoed parts now and defer the two leftovers to tracked slice work (#618).
+
+### Round 3
+
+Reviewed commit `de1284bf6c96db25702c2cc4488cc432a97544a9`, a confirming round over the change since `bb17477fbc26d4603624c57d0bdf5ec2e5d19fa6`, the glossary edits and the fixes to round 2's findings. The round touches a trust boundary.
+
+- Reviewer `hivemind:cerebrate`, on cerebrate's own model (`HIVEMIND_DESIGN_REVIEW_MODEL` unset), `Memory context: none`. It covered the diff, the glossary edits, round 2's fixes and the veto list, raised 6 findings and found R2C16 unfixed. Every decision listed for veto had a strong recommendation and took no action irreversible now.
+- Reviewer: the local review tool, the `codex-plugin` preset, on the tool's default model, with base `bb17477fbc26d4603624c57d0bdf5ec2e5d19fa6` and the fixed design-review focus. It raised 1 finding, `d684616a` (R3R1).
+
+The round was not clean at the cap: 7 new findings, 3 high and 4 low, with R2C16 unfixed. Round 3 is the cap, so the initiative splits (answer A).
 
 ## Findings
 
@@ -97,8 +106,8 @@ Diminishing-returns advisory: recurrence on the veto surfaces and the R1B4 surfa
 | R2C13 | 2 | confirm | medium | fixed | Design State and ownership names the failed-launch form, the split reply and a journal of every outcome. Fix: the council reply is only a code-built form; the journal lists only taken council decisions (ADR-0048 decision 6 unchanged). |
 | R2C14 | 2 | confirm | low | fixed | Design-stage consult journals every design consult outcome. Fix: drop it; the veto listing of a taken decision is the only entry. |
 | R2C15 | 2 | confirm | medium | deferred | R1B4 partly fixed: the council checks a `consults` count the conductor passes, so the cap rests on the conductor's count. Deferred by Q2 A to the slice that builds the design-stage consult, tracked in #618: keep the count in code (idea-to-ready.sh records each council launch per invocation) and prove it in that slice's checks. Bounded: the council workflow still refuses at or past the passed cap. |
-| R2C16 | 2 | confirm | medium | fixed | Design Existing-path coverage cites the vetoed amendment, and `## Engine` names no Instinct path for `hivemind:council`. Fix per Q1 A: a council launch that does not run, or a failed or cut run, is reported as it ended under `## Engine` ("A started run of any other workflow is reported as it ended"); the paused delivery run waits for the maintainer to resume or stop it. No clause is added. |
-| R2C17 | 2 | confirm | medium | fixed | Design Failure modes gives the council its own launch-failure outcome. Fix: cite the existing rules and Q1 A; keep Suspect separate. |
+| R2C16 | 2 | confirm | medium | rejected | Design Existing-path coverage cites the vetoed amendment, and `## Engine` names no Instinct path for `hivemind:council`. Fix per Q1 A: a council launch that does not run, or a failed or cut run, is reported as it ended under `## Engine` ("A started run of any other workflow is reported as it ended"); the paused delivery run waits for the maintainer to resume or stop it. No clause is added. Round 3: unfixed; rejected, mid-delivery only, moved out with #624 by split answer A. |
+| R2C17 | 2 | confirm | medium | rejected | Design Failure modes gives the council its own launch-failure outcome. Fix: cite the existing rules and Q1 A; keep Suspect separate. Round 3: rejected, mid-delivery only, moved out with #624 by split answer A. |
 | R2C18 | 2 | confirm | low | fixed | Design Consult lifecycle step 7 journals every outcome. Fix: "journals a taken decision". |
 | R2C19 | 2 | confirm | medium | fixed | Design Unattended outcome lifecycle: `<members>` on the park form and a degrade clause for a missing pre-approval. Fix: bare park form; the pre-approval of `hivemind:council` is an S3 precondition of the strain settings (#604); an unapproved prompt meets the existing rules; drop the degrade clause. |
 | R2C20 | 2 | confirm | low | fixed | Design Trust boundaries depend on the split line and the non-taken journal. Fix: a planner gets the council reply or the user's own reply; only a typed taken form is journaled as the council's. |
@@ -115,6 +124,13 @@ Diminishing-returns advisory: recurrence on the veto surfaces and the R1B4 surfa
 | R2C31 | 2 | confirm | low | fixed | Record Round 1 accounts only for `bbe9ddd0`, not `e49263ee` or `453cb75a`. Fix: name the review that raised each (the local review of the docs pull request's runs, Angle `review`) and its disposition. |
 | R2R1 | 2 | review | high | fixed | Local review tool finding `29feafd0`: runtime journal governance contradictory in the implementation plan. Fixed by the veto narrowing: only taken consults are journaled, ADR-0048 decision 6 unchanged (R2C2, R2C13). |
 | R2R2 | 2 | review | medium | fixed | Local review tool finding `39283d65`: the declared telemetry cannot compute the success metrics. Fixed by R2C3: the metrics rest only on taken council decisions and the veto lists. |
+| R3C1 | 3 | confirm | high | rejected | A refused or blocked `hivemind:council` launch has no matching Instinct path under ADR-0048 decision 2 and `## Engine`, while the PRD, ADR-0047 and the design say report-and-wait; the glossary's Instinct entry now contradicts them (R2C16 unfixed, R2C17 inherits it). Rejected here: it concerns only the mid-delivery council, which moves out of this initiative with #624 by the maintainer's split answer A; the new initiative owns it. |
+| R3C2 | 3 | confirm | high | rejected | Round 2 Q1 A's "you choose whether to continue it" has no mechanism: the hand-off pause has `needs_user` false, #624's clauses resume only on a council result, and the go-on rule covers only a stopped run. Rejected here: mid-delivery only; moves out with #624 by split answer A. |
+| R3C3 | 3 | confirm | low | fixed | Nothing says what the guide's conductor does when a design-caller council launch does not run or the run fails. Fix: Design-stage consult states the conductor resolves the decision as it came (asked), citing the existing rules. |
+| R3C4 | 3 | confirm | low | rejected | ADR-0047 Status and Residuals assume every hand-off round's reply is `council_reply`. Rejected here: the delivery hand-off moves out with #624 by split answer A. |
+| R3C5 | 3 | confirm | low | fixed | PRD Success Metrics' "fewer maintainer questions and fewer unattended parks" cannot show a rise from taken decisions alone. Fix: word it as the questions that taken council decisions avoided; the unattended park leaves with #624. |
+| R3C6 | 3 | confirm | low | fixed | Record Decisions asked: "Veto of round 1's fix run's D4 and D5" reads as design D4 and D5. Fix: name the vetoed items only as the ADR-0048 decisions 2 and 6 amendments and the R1R1 journal-every-outcome fix. Record edit only. |
+| R3R1 | 3 | review | high | rejected | Local review tool finding `d684616a`: a council failure strands the paused delivery run. Rejected here: mid-delivery only; moves out with #624 by split answer A. |
 
 ## Decisions taken, listed for veto
 
@@ -135,7 +151,8 @@ Diminishing-returns advisory: recurrence on the veto surfaces and the R1B4 surfa
 ## Decisions asked
 
 - The `needs_user_fact` absent rule (R1A9). Asked in design review round 1. The maintainer's answer: A, an absent field is never sent; only an explicit `false` convenes; its origin is R2B1 of the Idea to Ready review, not #627 answer Q6 A.
-- Veto of round 1's fix run's D4 and D5 (the ADR-0048 decisions 2 and 6 amendments) and of the R1R1 journal-every-outcome fix. Asked after round 1's fix run: "A: keep the rewrites. The council gets its special behavior; two existing rules (ADR-0048 decisions 2 and 6) are changed to allow it. B: drop the special behavior (recommended). If the council fails to start, the run handles it like any other failure. Only decisions the council actually made get logged. We give up measuring how often the council splits or fails. No existing rules change." The maintainer's answer: "B".
+- Veto of the ADR-0048 decisions 2 and 6 amendments and of the R1R1 journal-every-outcome fix (R3C6). Asked after round 1's fix run: "A: keep the rewrites. The council gets its special behavior; two existing rules (ADR-0048 decisions 2 and 6) are changed to allow it. B: drop the special behavior (recommended). If the council fails to start, the run handles it like any other failure. Only decisions the council actually made get logged. We give up measuring how often the council splits or fails. No existing rules change." The maintainer's answer: "B".
 - Q1 of round 2, a council that fails to start mid-delivery: "A (recommended): the delivery pauses and I tell you. You choose whether to continue it or stop. No special rule, just a report. B: add a rule so the delivery carries on by itself as if the council said nothing." The maintainer's answer: "Take recs" (A).
 - Q2 of round 2, the diminishing-returns advisory (recurrence: the veto surfaces and the R1B4 surface drew findings again): "A (recommended): fix the vetoed parts now. Move the two small leftovers (who counts council calls per session, and which tests the text trims break) into the build tasks as tracked items. B: fix everything now, leftovers too. C: accept leftovers as known limits, don't fix." The maintainer's answer: "Take recs" (A).
+- The split after round 3, the cap: "How should it be split? A (recommended): keep the council itself plus its use in the design stages (#618) in this initiative. Move the mid-delivery use (#624), which is where every remaining issue sits, to its own initiative. This pull request gets trimmed to the #618 part and re-reviewed. B: move the whole council out; close this pull request without merging. C: something else." The maintainer's answer: "A".
 - Carried from the Idea to Ready review (`docs/initiatives/idea-to-ready/review-record.md`, Moved to #638 with the council): #627 answers Q2 A, Q3 A, Q4 A, Q6 A, Q7 A; and the PRD interrogation of 2026-11-29: UI no, member agent named Overseer, the council convenes in unattended runs.
