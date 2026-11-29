@@ -4,7 +4,7 @@
 
 ## Problem Statement
 
-Some design and delivery choices come with no strong recommendation. Today each one goes straight to the maintainer: Idea to Ready's design stages ask every such design decision (ADR-0046), and a delivery run asks such a planner question or, unattended, parks on it. The maintainer answers questions that a second look from other angles and other models could often settle, and an unattended run stops where it need not.
+Some design and delivery choices come with no strong recommendation. Idea to Ready's design stages ask every such design decision of the maintainer (ADR-0046). A delivery run takes a weak planner recommendation without a second look, and asks only a planner question with no recommendation or, unattended, parks on it (ADR-0036 decision 6). The maintainer answers questions that a second look from other angles and other models could often settle, and an unattended run stops where it need not. The council gives a weak choice that second look before it is taken.
 
 The council was first designed inside Idea to Ready (#614). Its design review (#627) did not converge on it after four rounds, so the maintainer split it into its own initiative (#638, seeded as #716) with its own PRD, epic, solution design, ADR and design review.
 
@@ -40,13 +40,14 @@ Outcomes says what each result does.
   - Every member opinion and Abathur's output is treated as external content and classified for injection before it is acted on; a suspect result is a hard stop.
 - **Convening.**
   - The convening rule is data, with a per-run cap. Past the cap, a question is resolved as it came.
-  - Hard stops and promotion-gate trips are never sent to the council. A question is eligible only when its planner explicitly marks it as needing no fact only the user holds: `needs_user_fact` `false`. `true` or an absent field is never sent (#627 answer Q6 A).
+  - Hard stops and promotion-gate trips are never sent to the council. A question is eligible only when its planner explicitly marks it as needing no fact only the user holds: `needs_user_fact` `false` (#627 answer Q6 A). `true` or an absent field is never sent (finding R2B1 of the Idea to Ready review, and the maintainer's answer A in this initiative's design review round 1).
   - Mid-delivery, the council weighs every eligible standard-delivery planner question with no strong recommendation. The validation fix limit, reviewer questions, review calls and approval or destructive-fix gates are never sent.
 - **Outcomes.**
-  - A strong result on the producer's option with a clean gate is taken, journaled and listed for veto.
-  - A strong result on another option is taken only when the producer's own gate read of it is clean; the work is then planned again with that answer settled.
+  - A strong result on the producer's option with a clean gate is taken and listed for veto.
+  - A strong result on another option is taken only when the switched option's gate read is clean (Every gate stays the producer's); the work is then planned again with that answer settled.
   - A split is asked of the maintainer as one question with each side's reasoning and the dissent.
-  - In an unattended run, a strong result with a clean gate is taken and journaled; a split or an always-ask call ends the run with a decision park carrying the brief and dissent.
+  - In an unattended run, a strong result with a clean gate is taken; a split or an always-ask call ends the run with a decision park carrying the brief and dissent.
+  - Every consult outcome (taken, split, no result, suspect or a failed council launch) is journaled once, with its caller, its outcome and each member's angle and model.
 - **Design stages.** Once the council ships, Idea to Ready's design stages take the Convening and Outcomes criteria for design decisions, and the take or ask stays with the guide's conductor (ADR-0047 decision 5).
 - **Size.** No built workflow script exceeds the build's 193000-character limit after the council is added. The measured room is in the solution design's Context and code truth.
 
@@ -56,9 +57,9 @@ Outcomes says what each result does.
 - **Runner member.** The runner member runs through a sixth Synapse Runner Gate script (#627 answer Q3 A).
 - **Overlord launch.** The overlord was allowed to launch the council agents (#627 answer Q4 A); because the council's code launches them, the overlord needs no new agent.
 - **Inputs transport.** Council inputs travel by the inert inputs-file pattern, with a seeded `Edit(.hivemind/council-inputs-*.json)` rule (#627 answer Q7 A).
-- **Every gate stays the producer's.** The council never writes or relaxes a gate. The producer's option keeps the input's gate; a switched option gets one fresh gate read by the planning agent, which the council requests and copies unchanged.
+- **Every gate stays the producer's.** The council never writes or relaxes a gate. The producer's option keeps the input's gate. A switched option's gate is one fresh `hivemind:cerebrate` gate read, which the council workflow requests and copies unchanged; that read stands as the producer's gate for both callers. For both the eligibility check and the switched-option read, a delivery caller counts all three Promotion Gate clauses toward a trip or a clean gate, and a design caller counts clause 1 only (the design-decision rule, ADR-0046 decision 8).
 - **Unattended.** The council convenes in unattended runs too, and its park is ADR-0045's typed decision park (Outcomes).
-- **Own ADR.** The council's decisions, and its amendments of ADR-0026, ADR-0036 and ADR-0045, are recorded in one new council ADR, ADR-0047, only (#627 answer Q2 A). That ADR ends ADR-0046's interim rule once the council ships.
+- **Own ADR.** The council's decisions, and its amendments of ADR-0026, ADR-0036, ADR-0037 and ADR-0045, are recorded in one new council ADR, ADR-0047, only (#627 answer Q2 A). That ADR ends ADR-0046's interim rule once the council ships.
 - **Ordering.** The PRD and design stages are docs only and proceed while #607 (unattended mode) is blocked on #604. Council build slices that rely on the unattended level are ordered after #607.
 
 ## Testing Decisions
@@ -71,9 +72,13 @@ Outcomes says what each result does.
 
 ## Success Metrics
 
+Each metric is computed from the council's consult journal entries and the veto lists, with no new store.
+
 - The share of consultations ending in a strong recommendation versus a split.
 - How often the maintainer vetoes a taken council decision.
 - Fewer maintainer questions and fewer unattended parks per run on choices with no strong recommendation.
+
+Trade-off: a split on a weak question that a delivery run takes today becomes a maintainer question, and is counted as one.
 
 ## Out of Scope
 

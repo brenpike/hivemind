@@ -1,6 +1,6 @@
 # Solution design: Abathur council
 
-This is the HOW for [docs/prds/abathur-council.md](../../prds/abathur-council.md). Epic #716, seeded from #638, tracks it; slices #618 and #624 moved here from Idea to Ready (#614), and Seam order splits three more from them. The design-stage ADR is [ADR-0047](../../adr/0047-abathur-council.md). It works in a consumer project with only the plugin installed: a second model, the local review tool, Codex, Fable and CI are each optional, detected and given a stated fallback (`docs/engineering-principles.md` P26). Terms are those of [CONTEXT.md](../../../CONTEXT.md): **Council**, **Abathur**, **Overseer** and **Synapse**. A new term this design needs is described where it is first used, and the glossary is not edited.
+This is the HOW for [docs/prds/abathur-council.md](../../prds/abathur-council.md). Epic #716, seeded from #638, tracks it; slices #618 and #624 moved here from Idea to Ready (#614), and Seam order splits three more from them. The design-stage ADR is [ADR-0047](../../adr/0047-abathur-council.md). It works in a consumer project with only the plugin installed: a second model, the local review tool, Codex, Fable and CI are each optional, detected and given a stated fallback (`docs/engineering-principles.md` P26). Terms are those of [CONTEXT.md](../../../CONTEXT.md): **Council**, **Abathur**, **Overseer** and **Synapse**. A new term this design needs is described where it is first used. #618 updates the glossary's **Synapse** entry from five exact runner commands to six (Synapse Runner Gate seam).
 
 Council policy is the PRD's, cited by criteria label, as (PRD, Convening), and never copied here: the never-sent set, the explicit `needs_user_fact` `false` mark, the per-run cap, the outcomes, the usable member count and the second-model rule. Each mechanism below is stated once, at its section, and cited elsewhere.
 
@@ -46,7 +46,7 @@ A new workflow script, `hivemind:council`, built to `plugin/workflows/council.js
 3. **Member scan.** One scan step reads every opinion (Trust boundaries).
 4. **Abathur.** The script launches Abathur with the brief and the scanned opinions as data.
 5. **Abathur scan.** One scan step reads Abathur's output.
-6. **Gate read.** Only when Abathur names an option other than the brief's recommended one: one fresh hivemind:cerebrate call reads that option against the Promotion Gate and returns the brief schema's gate object.
+6. **Gate read.** Only when Abathur names an option other than the brief's recommended one: one fresh hivemind:cerebrate call reads that option against the Promotion Gate and returns the brief schema's gate object. The call's task is the gate-read task #618 adds to `plugin/agents/cerebrate.md`, since the agent owns its own prose and the script passes only the task and the data (`docs/engineering-principles.md` P24).
 7. **Compose.** Code composes the council result (Council result contract).
 8. **Resolve.** For a delivery caller, `decide()` resolves the composed brief with kind `planner_question` at the hand-off's level, and the script returns a council reply or a question. For a design caller it returns the council result and resolves nothing (Design-stage consult).
 
@@ -75,7 +75,7 @@ Per `docs/engineering-principles.md` P9 it shares only the runner's kernel with 
 
 ### Convening rule
 
-`plugin/references/decision-autonomy-table.json` gains a top-level object `council_consult`, beside `rows` and never a row: one value per level, `consult` or `skip`, and an integer `per_run_cap` (D5, D8). `projectAutonomyTable` projects it, so every built script carries it. `rows` and `hard_stops` are unchanged, so no call site can pass it as a kind.
+`plugin/references/decision-autonomy-table.json` gains a top-level object `council_consult`, beside `rows` and never a row: one value per level, `consult` or `skip`, and an integer `per_run_cap` (D5, D8). `projectAutonomyTable` projects it, so every built script carries it. `rows` and `hard_stops` are unchanged, so no call site can pass it as a kind. #618 adds it, the projection and the D19 data test, so the guide (S2) and the delivery consult step (#624) both read it once they land.
 
 ### Delivery hand-off
 
@@ -87,7 +87,7 @@ The only council code in standard-delivery: a consult step in its planning pass,
 
 ### Overlord council rules
 
-`plugin/agents/overlord.md` (`## Engine`) gains the Overlord hand-off rule. Its Agent allowlist and its Write grant do not change (D11).
+`plugin/agents/overlord.md` (`## Engine`) gains the Overlord hand-off rule in three slices: #618 adds the clauses that name `hivemind:council`, launch it and relay its result; #624 adds the clauses that act on a standard-delivery result with `council` and resume the delivery run; S2 adds the guide's launch. Its Agent allowlist and its Write grant do not change (D11).
 
 ### Design-stage consult
 
@@ -163,19 +163,24 @@ The result keys of `plugin/workflow-src/lib/result.js` gain `council`, `council_
 
 ### Overlord hand-off rule
 
+Added to `## Engine` by #618:
+
+- `## Engine` names `hivemind:council` among the workflows it launches. It is never routed by `hivemind:route-workflow` and is launched only by name, with args `{"handoff": <the hand-off value verbatim>}` and no other key.
+- On a council result, show `message`. With `needs_user` true, wait for the user's reply.
+
 Added to `## Engine` by #624:
 
-- On a standard-delivery result with `council`, show `message`, then launch `hivemind:council` by name with args `{"handoff": <the council value verbatim>}` and no other key.
-- On its result with `council_reply`, show `message`, then resume the delivery run by name with `reply` set to `council_reply` verbatim. It is the one reply the overlord passes that the user did not type, and it is built in code.
-- On its result with `needs_user` true, show `message`, wait for the user's reply, then resume the delivery run, not the council run, with the user's reply verbatim.
+- On a standard-delivery result with `council`, show `message`, then launch `hivemind:council` as above with that result's `council` value.
+- On its result with `council_reply`, resume the delivery run by name with `reply` set to `council_reply` verbatim. It is the one reply the overlord passes that the user did not type, and it is built in code.
+- On its result with `needs_user` true, once the user replies, resume the delivery run, not the council run, with the user's reply verbatim.
 - On a refused or blocked council launch, or a council run that fails or ends with a cut notice, resume the delivery run with `reply` set to `Council: none`. On a No at the council's approval prompt, the delivery run stays paused; when the user asks to go on, resume it with `Council: none`.
-- On a suspect council result, show `message` and do not resume the delivery run: the run ends there, as a suspect scan ends it.
+- On a suspect council result, do not resume the delivery run: the run ends there, as a suspect scan ends it.
 
-S2 adds the guide's launch to the same section: the guide's design-stage hand-off launches `hivemind:council` the same way.
+S2 adds the guide's launch to the same section: the guide's design-stage hand-off launches `hivemind:council` through #618's clauses.
 
 ### Synapse Runner Gate seam
 
-#618 edits `plugin/hooks/synapse-gate.sh`, `plugin/governance/security-policy.md` (Synapse Runner Gate), `tests/policy/safety-synapse-gate.json` and `tools/test_synapse_gate.sh`: the gate knows six scripts, and synapse's Write gains the kind `council`, `.hivemind/council-inputs-<token>.json`, under the same path rule. `plugin/agents/synapse.md`'s Input carries `inputs_file` for a council opinion too. `plugin/skills/_shared/settings-merge.sh` and `.claude/settings.json` seed `Edit(.hivemind/council-inputs-*.json)` as the molt and pull request rules are seeded (answer Q7 A). `plugin/skills/council-member/SKILL.md` carries that Edit entry, so `docs/skill-authoring.md` (Covered Navigators) lists `hivemind:council-member` with that fixed path and glob. Two residual bullets widen: Cross-script use to six scripts, and the broken-hook seeded-rules bullet to the council rule.
+#618 edits `plugin/hooks/synapse-gate.sh`, `plugin/governance/security-policy.md` (Synapse Runner Gate), `tests/policy/safety-synapse-gate.json` and `tools/test_synapse_gate.sh`: the gate knows six scripts, and synapse's Write gains the kind `council`, `.hivemind/council-inputs-<token>.json`, under the same path rule. That rule is `hivemind_inputs_path_problem` in `plugin/skills/_shared/containment.sh`, whose kinds gain `council` beside `molt` and `pr`, as does `hivemind_remove_inputs_file`. `CONTEXT.md`'s **Synapse** entry goes from five exact runner commands to six. `plugin/agents/synapse.md`'s Input carries `inputs_file` for a council opinion too. `plugin/skills/_shared/settings-merge.sh` and `.claude/settings.json` seed `Edit(.hivemind/council-inputs-*.json)` as the molt and pull request rules are seeded (answer Q7 A). `plugin/skills/council-member/SKILL.md` carries that Edit entry, so `docs/skill-authoring.md` (Covered Navigators) lists `hivemind:council-member` with that fixed path and glob. Two residual bullets widen: Cross-script use to six scripts, and the broken-hook seeded-rules bullet to the council rule.
 
 ## Trust boundaries
 
@@ -213,7 +218,7 @@ Built by S3 after #607. A hand-off runs as above at level `unattended`, with the
 - **pr-feedback-remediation and analysis-only.** They never consult. Their bundled `BRIEF_SCHEMA` gains the field, so their planners may set it, to no effect.
 - **Instinct.** A delivery on Instinct runs no script and no consult; its planner questions are asked as today. Only the script path consults.
 - **decide(), resolveDecision and resolvePlanAsks.** Unchanged, with the Ask Set, list reasons, check order and `resume_args` (D12). `planner_question`'s `resolved_at` gains the council workflow's site, so SD-29's binding holds.
-- **The pause and resume contract.** `pauseDelivery` and `pauseForUser` are unchanged. The hand-off pause is a second result with `needs_user` false, beside the service wait, and SD-82 names it. The resume rule is unchanged except the overlord rule above.
+- **The pause and resume contract.** `pauseDelivery` and `pauseForUser` are unchanged. The hand-off pause is a second result with `needs_user` false, beside the service wait, and SD-82 names it. The resume rule is unchanged except the overlord rule above. The hand-off pause, the three result keys, the code-built council reply and its `decided_by` `council` change ADR-0037's standard-delivery result and resume contract; ADR-0047's Status records them as ADR-0037 amendments.
 - **run-review.sh.** Its kernel moves to `plugin/skills/_shared/runner-kernel.sh` with no change to review mode's behavior or output, and `tools/test_run_review.sh` stays green. It still runs every local review (ADR-0042 decision 9 is not amended).
 - **The five runner scripts.** Unchanged; the gate adds a sixth.
 - **The guide and design review.** Until S2 merges, a design decision with no strong recommendation goes to the maintainer (ADR-0046's interim rule). After it, Design-stage consult applies; hivemind:design-review is unchanged, and the confirming pass checks each council-taken decision's strength like any taken decision.
@@ -236,7 +241,7 @@ Built by S3 after #607. A hand-off runs as above at level `unattended`, with the
 - **The council result does not fit the notice.** No result (Council workflow result).
 - **The council launch is refused, blocked, declined or cut.** The overlord resumes with `Council: none` (Overlord hand-off rule). A delivery run never waits on a council that cannot run.
 - **A revise pass does not settle the council's label.** The question is asked again in the next pause, now outside the hand-off since its key was handed off: the same bounded residual a user's reply has (`plan.js` header).
-- **A slice does not fit a size or prose budget.** The build or CHECK 18 fails, and the slice stops and asks the maintainer with the measured size, the budget and the size needed (Prose budget check). No silent fallback raises a limit.
+- **A slice does not fit a size or prose budget.** A raise the slice's named cuts cannot avoid is asked of the maintainer at slicing, before the slice is labeled ready (Prose budget check). A slice that still measures over a budget at its validate state fails the build or CHECK 18, and stops and asks the maintainer with the measured size, the budget and the size needed. No silent fallback raises a limit.
 
 ## Decisions
 
@@ -272,11 +277,11 @@ Idea to Ready D16. Taken and listed for veto; strong recommendation, set by the 
 
 ### D8: Initial convening values
 
-Idea to Ready D18. Taken and listed for veto; strong recommendation. Touches none of the five. `consult` at `high`, `skip` at `balanced` and `low`, `per_run_cap` 2. At `balanced` and `low` the `planner_question` cell is `surface`, so `decide()` asks `table_surface` and no question is eligible. S3 adds `consult` at `unattended` after #607 adds that level. Each consult costs at least five agent runs (members, Abathur, two scans) and a revise pass, and a switch adds a gate read. No ADR: fails hard to reverse, because the values are table data.
+Idea to Ready D18. Taken and listed for veto; strong recommendation. Touches none of the five. `consult` at `high`, `skip` at `balanced` and `low`, `per_run_cap` 2. At `balanced` and `low` the `planner_question` cell is `surface`, so `decide()` asks `table_surface` and no question is eligible. S3 adds `consult` at `unattended` after #607 adds that level. Each consult costs at least seven agent runs (three Overseers, setting-mode synapse, Abathur and two scans), eight with the runner member and nine with a gate read, plus the council's approval prompt and the delivery revise pass. No ADR: fails hard to reverse, because the values are table data.
 
 ### D9: Accepted-ADR amendments recorded in ADR-0047 only
 
-Idea to Ready D21. Asked, answer Q2 A, narrowed by D14. Touches three ADR amendments. ADR-0047's Status records the amendments of ADR-0026 decision 2, ADR-0036 decision 6 and ADR-0045 decision 7 and edits none of the three files. It also ends ADR-0046 decision 8's interim rule when S2 merges. ADR-0037 and ADR-0042 decision 9 are not amended (D12, D10). ADR-0047.
+Idea to Ready D21. Asked, answer Q2 A, narrowed by D14. Touches four ADR amendments. ADR-0047's Status records the amendments of ADR-0026 decision 2, ADR-0036 decision 6, ADR-0037 (the standard-delivery result and resume changes, D12) and ADR-0045 decision 7 and edits none of the four files. It also ends ADR-0046 decision 8's interim rule when S2 merges. Only ADR-0042 decision 9 is not amended (D10). ADR-0047.
 
 ### D10: Runner member through a sixth runner-gate script
 
@@ -288,7 +293,7 @@ Idea to Ready D23. Asked, answer Q4 A, which allowed adding `hivemind:abathur` a
 
 ### D12: Consult step with decide unchanged
 
-Idea to Ready D25. Taken and listed for veto; strong recommendation. Touches none of the five. The consult step reads planner questions on a scratch resolution (Delivery hand-off), and the council workflow resolves a delivery caller's composed brief through `decide()` (Council workflow). `decide()` and its callers stay unchanged (Existing-path coverage), so ADR-0037 is not amended. ADR-0047 decision 5.
+Idea to Ready D25. Taken and listed for veto; strong recommendation. Touches none of the five. The consult step reads planner questions on a scratch resolution (Delivery hand-off), and the council workflow resolves a delivery caller's composed brief through `decide()` (Council workflow). `decide()` and its callers stay unchanged (Existing-path coverage). The hand-off pause, the result keys and the code-built reply change ADR-0037's result and resume contract; those are the ADR-0037 amendments ADR-0047's Status records. ADR-0047 decision 5.
 
 ### D13: Council workflow composes the brief
 
@@ -296,7 +301,7 @@ Idea to Ready D26. Taken and listed for veto; strong recommendation. Touches a t
 
 ### D14: Council settles unmarked weak or unanswered questions
 
-Idea to Ready D30. Asked in Idea to Ready design review round 2; answers Q6 A, Q7 A and Q8 A. Touches scope. In both callers the council weighs every question with no strong recommendation that (PRD, Convening) makes eligible, with the results of (PRD, Outcomes). Q6 A set the explicit `needs_user_fact` `false` mark (Brief field contract). Q7 A seeds the inputs rule (D10). Q8 A accepted that round's remediation plan. ADR-0047 decision 2.
+Idea to Ready D30. Asked in Idea to Ready design review round 2, answers Q6 A, Q7 A and Q8 A, and in this design's review round 1, answer A. Touches scope. In both callers the council weighs every question with no strong recommendation that (PRD, Convening) makes eligible, with the results of (PRD, Outcomes). Q6 A set the explicit `needs_user_fact` `false` mark (Brief field contract). The rule that an absent `needs_user_fact` is never sent comes from finding R2B1 of the Idea to Ready review and the maintainer's answer A in this design review round 1. Q7 A seeds the inputs rule (D10). Q8 A accepted that round's remediation plan. ADR-0047 decision 2.
 
 ### D15: Size reduction before the hand-off
 
@@ -326,16 +331,23 @@ Taken and listed for veto; strong recommendation. Touches a trust boundary. Clos
 
 Each slice runs this repository's gate, `bash tools/validate.sh --changed`, at its validate state. The suites below are this repository's; a consumer project needs none of them, and the council runs there with only the plugin installed. Each slice proves every clause of the sections it names; the cases listed are only those no section implies.
 
-- **#618:** `tests/workflow-scripts/` contract and trust tests prove Council workflow, Council result contract, Council reply format, Council workflow result, Trust boundaries, Failure modes and (PRD, Council). `tests/workflow-scripts/data.test.mjs` proves Brief field contract and the council result schema bounds. `tools/test_run_review.sh` proves Runner member script and stays green with the kernel moved; `tools/test_synapse_gate.sh`, `tests/policy/safety-synapse-gate.json`, `tools/test_shared_libs.sh` (kind `council`), `tools/test_seed_hive.sh` and `tests/policy/safety-navigator-transport-rules.json` prove Synapse Runner Gate seam. A `tests/policy/safety-*.json` fixture pins the Abathur and Overseer `tools:` lists.
+- **#618:** `tests/workflow-scripts/` contract and trust tests prove Council workflow, Council result contract, Council reply format, Council workflow result, Trust boundaries, Failure modes and (PRD, Council). `tests/workflow-scripts/data.test.mjs` proves Brief field contract, the council result schema bounds, Convening rule with `council_consult` projected into every built script, and D19's data test. `tests/workflow-scripts/overlord-contract.test.mjs` pins #618's clauses of Overlord hand-off rule. `tools/test_run_review.sh` proves Runner member script and stays green with the kernel moved; `tools/test_synapse_gate.sh`, `tests/policy/safety-synapse-gate.json`, `tools/test_shared_libs.sh` (kind `council`), `tools/test_seed_hive.sh` and `tests/policy/safety-navigator-transport-rules.json` prove Synapse Runner Gate seam. A `tests/policy/safety-*.json` fixture pins the Abathur and Overseer `tools:` lists.
 - **S1:** `tests/workflow-scripts/build.test.mjs` proves D15: each compacted data constant parses to the same value, no joined line passes 2048 or holds a token split, the squared-length sum stays under its budget, and the regenerated scripts pass every existing workflow test unchanged. `node tools/build_workflows.mjs --check` passes.
-- **#624:** engine tests in `tests/workflow-scripts/standard-delivery.test.mjs` prove Delivery hand-off, Hand-off eligibility with each check on and off, State and ownership, and (PRD, Convening) and (PRD, Outcomes) mid-delivery, including a switched option planned again. `tests/workflow-scripts/overlord-contract.test.mjs` pins Overlord hand-off rule. pr-feedback-remediation and analysis-only tests prove they never consult. SD-82 and SD-09 rows name the hand-off pause.
-- **S2:** the guide's skill checks prove Design-stage consult and each (PRD, Convening) and (PRD, Outcomes) criterion as the guide applies it: the never-sent set, `needs_user_fact` true and absent, a gate trip, a switched option with a clean and a tripped gate read, a split asked with the dissent, and the cap per guide invocation. A `tests/policy/safety-*.json` consumer-assertion fixture pins the changed design-decision rule in `plugin/governance/decision-autonomy.md` and each consumer that names it (P3).
+- **#624:** engine tests in `tests/workflow-scripts/standard-delivery.test.mjs` prove Delivery hand-off, Hand-off eligibility with each check on and off, State and ownership, and (PRD, Convening) and (PRD, Outcomes) mid-delivery, including a switched option planned again. `tests/workflow-scripts/overlord-contract.test.mjs` pins #624's clauses of Overlord hand-off rule. pr-feedback-remediation and analysis-only tests prove they never consult. SD-82 and SD-09 rows name the hand-off pause.
+- **S2:** the guide's skill checks prove Design-stage consult and each (PRD, Convening) and (PRD, Outcomes) criterion as the guide applies it: the never-sent set, `needs_user_fact` true and absent, a gate trip, a switched option with a clean and a tripped gate read, a split asked with the dissent, and the cap per guide invocation. The existing `tests/policy/safety-design-decision-rule.json`, which pins the design-decision rule today, is updated with the rule's edit to pin the changed rule in `plugin/governance/decision-autonomy.md` and each consumer that names it (P3).
 - **S3:** once #607 lands, engine tests prove Unattended outcome lifecycle and the unattended criterion of (PRD, Outcomes). The D19 data test runs on every table edit from #618 on.
 - **Live smoke:** the PRD's live smoke, run after S2 and #624.
 
 ### Prose budget check
 
-Every slice that edits a budgeted file measures it as its check measures: bytes with CR stripped for CHECK 18 of `tools/policy_check.sh`, and for each built script `countProseCharacters` against its literal budget and the length against `MAX_BUILT_SCRIPT_LENGTH`. It fits by cutting per P25. If it cannot, it stops and asks the maintainer, showing the measured size, the budget and the size needed. No raise is pre-approved, and a raise lands only with a user-approved entry in `tests/policy/prose-budget-raises.json`. A new file, such as `plugin/workflows/council.js` or the two agents, takes a new budget entry, which needs no raise. The tight files, measured under Prose budgets in Context and code truth, are `plugin/agents/synapse.md` and `plugin/governance/security-policy.md` (#618), `plugin/agents/overlord.md` (#624 and S2), and `plugin/governance/decision-autonomy.md` and `plugin/skills/idea-to-ready/SKILL.md` (S2).
+Every slice that edits a budgeted file measures it as its check measures: bytes with CR stripped for CHECK 18 of `tools/policy_check.sh`, and for each built script `countProseCharacters` against its literal budget and the length against `MAX_BUILT_SCRIPT_LENGTH`. It fits by cutting per P25. If it cannot, it stops and asks the maintainer, showing the measured size, the budget and the size needed. No raise is pre-approved, and a raise lands only with a user-approved entry in `tests/policy/prose-budget-raises.json`. A new file, such as `plugin/workflows/council.js` or the two agents, takes a new budget entry, which needs no raise. Each tight file, measured under Prose budgets in Context and code truth, has its slices' estimated byte growth and the passage of that file each slice cuts per P25, read from the file. A raise the cuts leave needed is asked of the maintainer at slicing, before the slice is labeled ready:
+
+- `plugin/agents/overlord.md`, 45 free. #618 adds about 300 bytes (its clauses of Overlord hand-off rule) and cuts, in `## Engine`, the sentence "Resume args hold only the launch args, the keys of `resume_args` and `reply`.", which restates the resume rule (78 bytes), and "(today `answers` and `build`)" in that rule (30 bytes). #624 adds about 650 bytes and cuts ", the only levels today," in the Instinct fallback paragraph of `## Engine` (24 bytes). S2 adds about 150 bytes and cuts ", and returns to the guide, which re-derives its stage" in `## Review Remediation Posture` (Default post-PR watch), a copy of the guide-run paragraph of `## Engine` (54 bytes). Each of the three asks a raise for the rest.
+- `plugin/agents/synapse.md`, 1 free. #618 adds about 40 bytes (`inputs_file` for a council opinion) and cuts the separate `comment_file` bullet of `## Input` into the bullet before it, dropping its repeated `{path, content}` (about 20 bytes). It asks a raise of about 20.
+- `plugin/governance/security-policy.md`, 78 free. #618 adds about 250 bytes (the sixth script, the `council` Write kind, the seeded rule and the two widened residual bullets) and cuts, in Synapse Runner Gate, the single-source sentence "This subsection is the one canonical statement of the synapse runner gate." (75 bytes) and ", not restated here" in the Cross-script use residual (19 bytes). It asks a raise of about 80.
+- `plugin/agents/cerebrate.md`, 0 free. #618 adds about 200 bytes (the gate-read task, which cites Scope Mode's closing restriction sentence instead of writing its own) and cuts the rationale sentence opening the Accuracy Note under `## Output`, "The implement loop runs independent steps as parallel waves, scheduled from `depends_on` and `files`." (101 bytes). It asks a raise of about 100.
+- `plugin/governance/decision-autonomy.md`, 14 free. S2 adds about 150 bytes (the design-decision rule's council path in Review Calls) and cuts "(brenpike/hivemind#638 may change that only by its own ADR)" from that rule (60 bytes), the history S2 ends. It asks a raise of about 80.
+- `plugin/skills/idea-to-ready/SKILL.md`, 16 free. S2 adds about 250 bytes (the guide's council launch) and cuts, in `## Guide runs`, the copy of the design-decision rule after its citation, ": a strong recommendation is taken and listed for veto; a weak or absent one, or an action irreversible now, is asked" (117 bytes). It asks a raise of about 120.
 
 ## Seam order
 
@@ -343,13 +355,13 @@ Slices start in this order; a slice waits on its blockers. Standard-delivery len
 
 | Slice | Blocked by | standard-delivery length after it | Headings it implements |
 |---|---|---|---|
-| #618 Council workflow and contract | none | 192812 (188 free): only `needs_user_fact`, 42 characters; pr-feedback-remediation 177918, analysis-only 63768 | Council workflow; Abathur agent; Overseer agent; Runner member script; Brief field; Brief field contract; Council result contract; Council reply format; Council workflow result; Synapse Runner Gate seam; Consult lifecycle; Trust boundaries; Failure modes; Prose budget check; D3: Council-only result shape; the shared brief gains only needs_user_fact; D4: One decision service with two callers; D6: Council member named Overseer; D7: Separate ADR for the council; D10: Runner member through a sixth runner-gate script; D11: Overlord may launch the council agents; D13: Council workflow composes the brief; D17: Second model optional, angles alone with a note; D20: Scans in code for both callers |
+| #618 Council workflow and contract | none | 192907 (93 free): `needs_user_fact` 42 characters and the `council_consult` data 95, plus each `lib/result.js` key it adds that the build keeps in the script; pr-feedback-remediation 178013, analysis-only 63863 | Council workflow; Abathur agent; Overseer agent; Runner member script; Brief field; Convening rule; Overlord council rules; Brief field contract; Council result contract; Council reply format; Council workflow result; Overlord hand-off rule; Synapse Runner Gate seam; Consult lifecycle; Trust boundaries; Failure modes; Prose budget check; D3: Council-only result shape; the shared brief gains only needs_user_fact; D4: One decision service with two callers; D5: Convening rule as data with a per-run cap; D6: Council member named Overseer; D7: Separate ADR for the council; D8: Initial convening values; D10: Runner member through a sixth runner-gate script; D11: Overlord may launch the council agents; D13: Council workflow composes the brief; D17: Second model optional, angles alone with a note; D19: A consulting level keeps planner_question auto; D20: Scans in code for both callers |
 | S1 Built-script size reduction (split from #624) | none | about 189000: 884 measured and about 2868 estimated freed | D15: Size reduction before the hand-off; Prose budget check |
 | S2 Design-stage consult (split from #618) | #618 | unchanged: it edits no workflow source | Design-stage consult; Design-stage consult lifecycle; Overlord hand-off rule; Prose budget check; D9: Accepted-ADR amendments recorded in ADR-0047 only; D14: Council settles unmarked weak or unanswered questions |
-| #624 Council consulted mid-delivery | #618, S1, S2 | about 190500, about 2500 free | Delivery hand-off; Convening rule; Overlord council rules; Hand-off eligibility; Hand-off value; Overlord hand-off rule; Consult lifecycle; State and ownership; Failure modes; Prose budget check; D1: Mid-delivery council runs as its own council workflow; D5: Convening rule as data with a per-run cap; D8: Initial convening values; D12: Consult step with decide unchanged; D14: Council settles unmarked weak or unanswered questions; D16: Council answer re-enters as a code-built reply; D18: One question per hand-off; D19: A consulting level keeps planner_question auto |
+| #624 Council consulted mid-delivery | #618, S1, S2 | about 190500, about 2500 free | Delivery hand-off; Overlord council rules; Hand-off eligibility; Hand-off value; Overlord hand-off rule; Consult lifecycle; State and ownership; Failure modes; Prose budget check; D1: Mid-delivery council runs as its own council workflow; D12: Consult step with decide unchanged; D14: Council settles unmarked weak or unanswered questions; D16: Council answer re-enters as a code-built reply; D18: One question per hand-off; D19: A consulting level keeps planner_question auto |
 | S3 Unattended council outcome (split from #618 and #624) | #607, #624 | #624's length plus the `unattended` value, about 24 characters | Unattended outcome lifecycle; D2: Council and interactive callers before #607; D9: Accepted-ADR amendments recorded in ADR-0047 only; D19: A consulting level keeps planner_question auto |
 
-How the hand-off fits: #618 adds only the field, which fits in the room Context and code truth measures. The hand-off itself (the consult step, the hand-off pause, the reply reading, the taken entry, the three result keys and `council_consult`, about 95 characters as data) is estimated at no more than 1500 characters, so #624 waits on S1. If S1 frees less than #624 measures it needs, #624 stops and asks the maintainer before any edit to `plugin/workflows/standard-delivery.js`, with the measured lengths.
+How the hand-off fits: #618 adds to standard-delivery the `needs_user_fact` field, the `council_consult` data and each `lib/result.js` key the build keeps there, which fit in the room Context and code truth measures; #618 measures its own result and holds it under 193000. The hand-off itself (the consult step, the hand-off pause, the reply reading and the taken entry) is estimated at no more than 1400 characters, so #624 waits on S1. If S1 frees less than #624 measures it needs, #624 stops and asks the maintainer before any edit to `plugin/workflows/standard-delivery.js`, with the measured lengths.
 
 S2 lands before #624 so that ADR-0046's interim rule ends in one place: once the council ships for the design stages, a design decision raised as a guide run's planner question can reach the council too. S3 is the only slice that relies on the unattended level.
 
