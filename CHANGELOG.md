@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [14.9.9] - 2026-11-28
+
+### Fixed
+
+- `hivemind:design-review`: a round is clean when its only new findings are ones a record edit alone fixes (the record wave fixes them, `fixed`) or ones only a later round can close (`rejected`). Any other new finding, or an earlier finding left unfixed, still keeps it from being clean. ADR-0046 decision 6 is amended to match.
+- `hivemind:idea-to-ready`: the record pass and re-stamp runs add the clean round's findings and fix the record-only ones. The fix run names the record wave for them. The reset run follows a confirming round that is not clean.
+
+Prose budget raised: `plugin/skills/design-review/SKILL.md` 6902 to 6959.
+
+Issues: #651.
+
 ## [14.9.8] - 2026-11-28
 
 ### Fixed
