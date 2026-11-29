@@ -12,7 +12,7 @@ open:
   high: 0
   medium: 0
   low: 0
-rounds: 1
+rounds: 2
 clean_round: false
 ---
 
@@ -39,6 +39,19 @@ Reviewed commit `f393df7e8cf59528173bbd7d834e564f1f566a17`. The round touches a 
 
 The round was not clean: 26 findings, 1 high, 15 medium and 10 low, all fixed in this fix run.
 
+Local review findings `e49263ee` and `453cb75a` were raised by the local review of the docs pull request's runs, angle `review`. `e49263ee` was closed by R1A2's fix. For `453cb75a`, its round-1 fix (the ADR-0048 amendments) was vetoed, and round 2 fixes it under the existing rules.
+
+### Round 2
+
+Reviewed commit `bb17477fbc26d4603624c57d0bdf5ec2e5d19fa6`, a confirming round over the change since `f393df7e8cf59528173bbd7d834e564f1f566a17` and the fixes to round 1's findings. The round touches a trust boundary.
+
+- Reviewer `hivemind:cerebrate`, on cerebrate's own model (`HIVEMIND_DESIGN_REVIEW_MODEL` unset), `Memory context: none`. It covered the diff, round 1's fixes and the veto list, raised 30 findings and found R1B4 unfixed.
+- Reviewer: the local review tool, the `codex-plugin` preset, on the tool's default model, with base `f393df7e8cf59528173bbd7d834e564f1f566a17` and the fixed design-review focus. It raised 2 findings, `29feafd0` (R2R1) and `39283d65` (R2R2).
+
+The round was not clean: 32 new findings, 5 high, 14 medium and 13 low, with R1B4 unfixed and carried as R2C15. R2C15 and R2C22 are deferred to #618; every other finding is fixed in this fix run.
+
+Diminishing-returns advisory: recurrence on the veto surfaces and the R1B4 surface; the maintainer's answer: A, fix the vetoed parts now and defer the two leftovers to tracked slice work (#618).
+
 ## Findings
 
 | ID | Round | Angle | Severity | Disposition | Note |
@@ -62,13 +75,46 @@ The round was not clean: 26 findings, 1 high, 15 medium and 10 low, all fixed in
 | R1B1 | 1 | B | medium | fixed | The runner member has no deadline or Bash timeout: run-review.sh's 570-second budget assumes a 600000 ms Bash call, and synapse runs with the default timeout. Fix: set the kernel deadline for opinion mode and the Bash timeout in synapse's prompt together, and test with a slow tool. |
 | R1B2 | 1 | B | medium | fixed | No source for the council inputs-file token: the runner-gate token uses the facts file name, which the council lacks, and a script has no clock or randomness. Fix: setting mode prints a token the script makes, the path is built from it, and a test runs two councils at once in one checkout. |
 | R1B3 | 1 | B | medium | fixed | The design-caller result is undefined: its `needs_user` value, keys and message, how the overlord hands `council_result` to the guide, and who builds a design decision's brief (`needs_user_fact`, `gate`). Fix: add a design result form and an overlord clause for it, and name the guide's conductor as the brief's producer. |
-| R1B4 | 1 | B | medium | fixed | S2 claims skill checks prove eligibility and the per-invocation cap, which rest on the conductor's judgment. Fix: put eligibility and the per-invocation count in the council workflow for caller `design` and test that code. |
+| R1B4 | 1 | B | medium | deferred | S2 claims skill checks prove eligibility and the per-invocation cap, which rest on the conductor's judgment. Fix: put eligibility and the per-invocation count in the council workflow for caller `design` and test that code. Round 2 (R2C15): partly fixed, the council checks a `consults` count the conductor passes, so the cap rests on the conductor's count. Deferred by Q2 A to the slice that builds the design-stage consult, tracked in #618: keep the count in code (idea-to-ready.sh records each council launch per invocation) and prove it in that slice's checks. |
 | R1B5 | 1 | B | medium | fixed | Unattended outcome lifecycle writes the park from `council_result` without resuming the delivery run, losing the run's journal (ADR-0045 decision 5), and an unanswered council approval prompt stalls a strain. Fix: resume the delivery run with a park reply so it ends through its own path, and state that S3 needs the strain settings to pre-approve `hivemind:council` or degrade without it. |
 | R1B6 | 1 | B | low | fixed | Failure modes assume an unreachable Overseer model is distinguishable, but `agent()` returns null on any API error. Fix: a null from a member on a configured model re-runs once on Overseer's own model, then is dropped; test both paths. |
 | R1B7 | 1 | B | low | fixed | A member's `option_id` is neither tied to the input's option ids nor bounded. Fix: the member schema takes an enum of the input's option ids; a member failing it is dropped. |
 | R1B8 | 1 | B | low | fixed | Hand-off eligibility fits the brief within half of `noticeBudget()`, but the council result repeats the brief plus members, dissent and the rendered question in the same 7744 characters. Fix: bound the hand-off by the council result's worst-case size. |
 | R1B9 | 1 | B | low | fixed | On a suspect council result the delivery run is never resumed, and the design does not say what the final report says about its branch and checkpoint commits. Fix: resume the delivery run with a terminal reply so its own stop reports them. |
-| R1R1 | 1 | review | medium | fixed | Local review tool finding `bbe9ddd0`: council outcomes the Success Metrics need are discarded (results in memory only, splits resumed with the reply only, no-result reduced to `Council: none`). Fix: every consult outcome (taken, split, no result, suspect, launch failure) is journaled as one bounded decision-journal entry with caller, outcome and member provenance, and the Success Metrics are stated as computable from those entries and the veto lists; no new store. |
+| R1R1 | 1 | review | medium | fixed | Local review tool finding `bbe9ddd0`: council outcomes the Success Metrics need are discarded (results in memory only, splits resumed with the reply only, no-result reduced to `Council: none`). Fix, narrowed by the maintainer's veto (R2C27): only taken consults are journaled, as ordinary taken decisions (ADR-0048 decision 6 unchanged), and the Success Metrics drop the split, no-result and failure counts, resting only on taken council decisions and the veto lists; no new store. |
+| R2C1 | 2 | confirm | high | fixed | PRD Council criterion carries the vetoed council-specific launch fallback. Fix: a council launch that does not run, or a failed council run, is handled by the existing rules (ADR-0048 decision 2); per Q1 A the overlord reports it and the paused delivery run waits for the maintainer to resume or stop it. |
+| R2C2 | 2 | confirm | high | fixed | PRD Outcomes journals every consult outcome, against the veto. Fix: a taken council decision is journaled as an ordinary taken decision (ADR-0048 decision 6), with each usable member's angle and model. |
+| R2C3 | 2 | confirm | medium | fixed | PRD Success Metrics need split, no-result or failure counts. Fix: drop the share metric and "and is counted as one"; compute the rest from taken council decisions in the decision journal and the veto lists. |
+| R2C4 | 2 | confirm | low | fixed | PRD Problem Statement cites ADR-0036 decision 6 for the unattended park. Fix: cite ADR-0045 decision 7. |
+| R2C5 | 2 | confirm | high | fixed | ADR-0047 Status amends ADR-0048 decisions 2 and 6, against the veto. Fix: delete the paragraph and both bullets; state that ADR-0048 decisions 2 and 6 are not amended (maintainer veto, 2026-11-29). |
+| R2C6 | 2 | confirm | low | fixed | ADR-0047 Status's ADR-0037 bullet logs every council reply form with `decided_by` `council`. Fix: the taken form only. |
+| R2C7 | 2 | confirm | medium | fixed | ADR-0047 Considered options lists as rejected the two options the veto chose. Fix: list the council-specific fallback and journaling every outcome as rejected by the maintainer's veto of 2026-11-29. |
+| R2C8 | 2 | confirm | medium | fixed | ADR-0047 Consequences describe the vetoed amendments. Fix: a launch that does not run, or a failed run, meets ADR-0048 decision 2 and the overlord's existing rules, unchanged; the paused delivery run waits for the maintainer (Q1 A). Delete the journal sentence. |
+| R2C9 | 2 | confirm | low | fixed | ADR-0047 first residual depends on journaling non-taken outcomes. Fix: narrow its scope to a typed taken form. |
+| R2C10 | 2 | confirm | medium | fixed | Design Council reply format carries `<members>`, the split form and a failed-launch form only for the vetoed journal. Fix: `<members>` on the taken form only; bare `Council: none`; drop the split form, Asked's `council_reply` and the failed-launch paragraph; bare suspect and park forms. |
+| R2C11 | 2 | confirm | medium | fixed | Design Delivery hand-off logs every council line and reads split and failed-launch forms. Fix: only the taken form is logged with `decided_by` `council`; others add no entry; after an asked council question the user's reply is the user's own. |
+| R2C12 | 2 | confirm | high | fixed | Design Overlord hand-off rule holds the vetoed fallback clauses (#624's failed-launch and approval-No clauses, S2's launch-failure clause citing #624) and the split clause. Fix: delete all four so `## Engine` applies as written; re-estimate overlord.md growth. |
+| R2C13 | 2 | confirm | medium | fixed | Design State and ownership names the failed-launch form, the split reply and a journal of every outcome. Fix: the council reply is only a code-built form; the journal lists only taken council decisions (ADR-0048 decision 6 unchanged). |
+| R2C14 | 2 | confirm | low | fixed | Design-stage consult journals every design consult outcome. Fix: drop it; the veto listing of a taken decision is the only entry. |
+| R2C15 | 2 | confirm | medium | deferred | R1B4 partly fixed: the council checks a `consults` count the conductor passes, so the cap rests on the conductor's count. Deferred by Q2 A to the slice that builds the design-stage consult, tracked in #618: keep the count in code (idea-to-ready.sh records each council launch per invocation) and prove it in that slice's checks. Bounded: the council workflow still refuses at or past the passed cap. |
+| R2C16 | 2 | confirm | medium | fixed | Design Existing-path coverage cites the vetoed amendment, and `## Engine` names no Instinct path for `hivemind:council`. Fix per Q1 A: a council launch that does not run, or a failed or cut run, is reported as it ended under `## Engine` ("A started run of any other workflow is reported as it ended"); the paused delivery run waits for the maintainer to resume or stop it. No clause is added. |
+| R2C17 | 2 | confirm | medium | fixed | Design Failure modes gives the council its own launch-failure outcome. Fix: cite the existing rules and Q1 A; keep Suspect separate. |
+| R2C18 | 2 | confirm | low | fixed | Design Consult lifecycle step 7 journals every outcome. Fix: "journals a taken decision". |
+| R2C19 | 2 | confirm | medium | fixed | Design Unattended outcome lifecycle: `<members>` on the park form and a degrade clause for a missing pre-approval. Fix: bare park form; the pre-approval of `hivemind:council` is an S3 precondition of the strain settings (#604); an unapproved prompt meets the existing rules; drop the degrade clause. |
+| R2C20 | 2 | confirm | low | fixed | Design Trust boundaries depend on the split line and the non-taken journal. Fix: a planner gets the council reply or the user's own reply; only a typed taken form is journaled as the council's. |
+| R2C21 | 2 | confirm | low | fixed | Design D9 keeps "or departs from" (ADR-0048 decision 6). Fix: drop it. |
+| R2C22 | 2 | confirm | medium | deferred | Design Prose budget check names cuts of text that tests pin (`tests/workflow-scripts/overlord-contract.test.mjs` lines 90, 92, 142, 161; `tests/policy/safety-synapse-gate.json` line 28). Deferred by Q2 A to the slices that make the cuts, tracked in #618: each slice names every pin it edits in its verification or cuts unpinned text. Bounded: CHECK 18 and the pinned tests fail any slice that breaks a pin. |
+| R2C23 | 2 | confirm | low | fixed | Design D1 says the delivery script grows only by the hand-off, against ADR-0047 decision 1 and Seam order. Fix: align D1 and its record listing with decision 1. |
+| R2C24 | 2 | confirm | low | fixed | Design Council workflow names an undefined not-convened form. Fix: cite the Council workflow result Design bullet. |
+| R2C25 | 2 | confirm | low | fixed | Design Council workflow's design check omits `council_consult` `consult` at the derived level. Fix: add the level check, its #618 test, and name the council workflow as the reader for caller `design`. |
+| R2C26 | 2 | confirm | low | fixed | Design Council workflow result implies a Suspect design result with `needs_user` true; a blocked stop is `finish` (`needs_user` false). Fix: every design result has `needs_user` false. |
+| R2C27 | 2 | confirm | medium | fixed | Record R1R1 is marked fixed by the vetoed journal. Fix: R1R1's note gives the narrowed fix: only taken consults are journaled and the Success Metrics drop the split, no-result and failure counts. |
+| R2C28 | 2 | confirm | medium | fixed | Record still lists the vetoed `453cb75a` bullets and the R1R1 bullet as taken, plus the split-line decision. Fix: record the veto under Decisions asked in the maintainer's words; remove those bullets; withdraw the split-line decision. |
+| R2C29 | 2 | confirm | low | fixed | Record lists "suspect and park reply forms carry member provenance" with no strength or touched kind. Fix: withdraw it. |
+| R2C30 | 2 | confirm | medium | fixed | Record misnames listed decisions (D5 is "Convening rule as data with a per-run cap"; D1 touches scope and a trust boundary; D3 none). Fix: list each decision from the current design's heading and Touches line. |
+| R2C31 | 2 | confirm | low | fixed | Record Round 1 accounts only for `bbe9ddd0`, not `e49263ee` or `453cb75a`. Fix: name the review that raised each (the local review of the docs pull request's runs, Angle `review`) and its disposition. |
+| R2R1 | 2 | review | high | fixed | Local review tool finding `29feafd0`: runtime journal governance contradictory in the implementation plan. Fixed by the veto narrowing: only taken consults are journaled, ADR-0048 decision 6 unchanged (R2C2, R2C13). |
+| R2R2 | 2 | review | medium | fixed | Local review tool finding `39283d65`: the declared telemetry cannot compute the success metrics. Fixed by R2C3: the metrics rest only on taken council decisions and the veto lists. |
 
 ## Decisions taken, listed for veto
 
@@ -77,15 +123,18 @@ The round was not clean: 26 findings, 1 high, 15 medium and 10 low, all fixed in
 - R1A6 fix: the council derives its autonomy level itself, `default_level` until #607; ADR-0036 decision 8 and ADR-0045 decision 6 are not amended. Strong. Touches an ADR.
 - R1A7 fix: the standard-delivery result and resume changes are recorded as ADR-0037 amendments in ADR-0047. Strong. Touches an ADR amendment.
 - R1A10 fix: per-slice prose growth estimated with named cuts; any budget raise is asked at slicing. Strong. Touches scope.
-- R1R1 fix: consult outcomes journaled as bounded decision-journal entries; no new store. Strong. Touches scope.
-- From the design run on this pull request, D1 (own council workflow; the delivery script gains only a hand-off), D2 (only the unattended split park waits for #607), D3 (dissent and member details in a council-only result shape; the shared brief gains only `needs_user_fact`), D5 (one home per rule: PRD policy, design mechanism, ADR rationale, glossary terms). Each strong. D1 and D3 touch scope; D5 none of the listed kinds.
-- The guide passes its consult count in each design hand-off, and the council's code checks eligibility and the cap (this fix run). Strong. Touches none of the listed kinds.
-- A split reaches the delivery run as the council's code-built split line ahead of the user's verbatim reply (this fix run). Strong. Touches trust.
-- Local review finding `453cb75a` fix: ADR-0048 decision 2 is amended in ADR-0047's Status; a council launch that does not run, or a failed council run, resumes the paused delivery run and is no Instinct takeover. Strong. Touches an ADR amendment.
-- Local review finding `453cb75a` fix: ADR-0048 decision 6 is amended in ADR-0047's Status; consult outcomes that are not taken decisions are journaled. Strong. Touches an ADR amendment.
-- The suspect and park reply forms carry member provenance (this fix run).
+- From the design run on this pull request, D1: Mid-delivery council runs as its own council workflow. Strong. Touches scope and a trust boundary. The delivery script grows only by the brief field, the convening data and the delivery hand-off.
+- From the design run on this pull request, D2: Council and interactive callers before #607. Strong. Touches scope.
+- From the design run on this pull request, D3: Council-only result shape; the shared brief gains only needs_user_fact. Strong. Touches none of the listed kinds.
+- From the design run on this pull request, D5: Convening rule as data with a per-run cap. Strong. Touches scope.
+- One home per rule: PRD policy, design mechanism, ADR rationale, glossary terms (the docs pull request run's decision). Strong. Touches none of the listed kinds.
+- The guide passes its consult count in each design hand-off, and the council's code checks eligibility and the cap (round 1's fix run). Strong. Touches none of the listed kinds.
+- Once the user answers a council question, the overlord resumes the delivery run with the user's reply verbatim (round 2's fix run). Strong. Touches none of the listed kinds.
 
 ## Decisions asked
 
 - The `needs_user_fact` absent rule (R1A9). Asked in design review round 1. The maintainer's answer: A, an absent field is never sent; only an explicit `false` convenes; its origin is R2B1 of the Idea to Ready review, not #627 answer Q6 A.
+- Veto of round 1's fix run's D4 and D5 (the ADR-0048 decisions 2 and 6 amendments) and of the R1R1 journal-every-outcome fix. Asked after round 1's fix run: "A: keep the rewrites. The council gets its special behavior; two existing rules (ADR-0048 decisions 2 and 6) are changed to allow it. B: drop the special behavior (recommended). If the council fails to start, the run handles it like any other failure. Only decisions the council actually made get logged. We give up measuring how often the council splits or fails. No existing rules change." The maintainer's answer: "B".
+- Q1 of round 2, a council that fails to start mid-delivery: "A (recommended): the delivery pauses and I tell you. You choose whether to continue it or stop. No special rule, just a report. B: add a rule so the delivery carries on by itself as if the council said nothing." The maintainer's answer: "Take recs" (A).
+- Q2 of round 2, the diminishing-returns advisory (recurrence: the veto surfaces and the R1B4 surface drew findings again): "A (recommended): fix the vetoed parts now. Move the two small leftovers (who counts council calls per session, and which tests the text trims break) into the build tasks as tracked items. B: fix everything now, leftovers too. C: accept leftovers as known limits, don't fix." The maintainer's answer: "Take recs" (A).
 - Carried from the Idea to Ready review (`docs/initiatives/idea-to-ready/review-record.md`, Moved to #638 with the council): #627 answers Q2 A, Q3 A, Q4 A, Q6 A, Q7 A; and the PRD interrogation of 2026-11-29: UI no, member agent named Overseer, the council convenes in unattended runs.
