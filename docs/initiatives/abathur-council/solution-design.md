@@ -86,7 +86,7 @@ The only council code in standard-delivery: a consult step in its planning pass,
 
 1. **Consult step.** It runs once per checked planner result, plan or revise, before `resolvePlanAsks`. It reads each planner question in order through `resolveDecision` on a scratch resolution, as `buildUndecidedAsk` does, so `decide()` gains no call site. The first eligible question (Hand-off eligibility) is handed off; every other question stays for `resolvePlanAsks` as it came.
 2. **Hand-off pause.** A result with `needs_user` false, a `council` hand-off value, the run's `resume_args` and a one-line `message` naming the label. It asks nothing, as the service wait asks nothing. It shows one question, always label `Q1`, and its reply round is a planning round.
-3. **Reply.** The reply to a hand-off round goes to the revise pass as any planning reply does, so the run plans again with the council's answer settled. A reply in the council reply form (Council reply format) is logged with `decided_by` `council`, applies no approval, and adds one taken entry listed under "Decided for you" with each member's angle and model. `Council: none` settles nothing, and the handed-off question then resolves as it came. Any other reply is the user's own answer to the council's question.
+3. **Reply.** The reply to a hand-off round goes to the revise pass as any planning reply does. Its first line is read against the forms of Council reply format; a council line is logged with `decided_by` `council` and applies no approval. The taken form settles the label, so the run plans again with the council's answer settled, and adds one taken entry listed under "Decided for you" with each member's angle and model. After a split line, the rest of the reply is the user's own answer to the council's question. A no-result form or the bare `Council: none` settles nothing, and the handed-off question then resolves as it came. `Council: suspect` ends the run with the terminal stop a suspect scan gives, reporting its branch and checkpoint commits. `Council: park`, added by S3, ends the run through its park path (Unattended outcome lifecycle). Any other reply is the user's own answer to the council's question. Every council line adds one journal entry (State and ownership, Decision journal).
 
 ### Overlord council rules
 
@@ -94,20 +94,20 @@ The only council code in standard-delivery: a consult step in its planning pass,
 
 ### Design-stage consult
 
-The guide, in `plugin/skills/idea-to-ready/SKILL.md`, and the design-decision rule in `plugin/governance/decision-autonomy.md` (Review Calls) change once the council ships. The guide's conductor is the producer of each design decision's brief, `needs_user_fact` and `gate` included. It launches `hivemind:council` with the design hand-off value (Hand-off value) for each design decision (PRD, Design stages) makes eligible, counts every launch it makes in one guide invocation, and passes that count as `consults`. For caller `design`, the council workflow's code, built by #618, checks the eligibility and the cap (Council workflow): at or past `per_run_cap`, nothing convenes. The conductor takes or asks the result under the design-decision rule (ADR-0047 decision 5), with the results of (PRD, Outcomes), counting Promotion Gate clause 1 only (PRD, Every gate stays the producer's). A taken decision is listed for veto in the review record and the docs pull request's veto comment, with each member's angle and model. A design decision raised as a planner question inside a guide run takes the delivery hand-off instead, like any planner question.
+The guide, in `plugin/skills/idea-to-ready/SKILL.md`, and the design-decision rule in `plugin/governance/decision-autonomy.md` (Review Calls) change once the council ships. The guide's conductor is the producer of each design decision's brief, `needs_user_fact` and `gate` included. It launches `hivemind:council` with the design hand-off value (Hand-off value) for each design decision (PRD, Design stages) makes eligible, counts every launch it makes in one guide invocation, and passes that count as `consults`. For caller `design`, the council workflow's code, built by #618, checks the eligibility and the cap (Council workflow): at or past `per_run_cap`, nothing convenes. The conductor takes or asks the result under the design-decision rule (ADR-0047 decision 5), with the results of (PRD, Outcomes), counting Promotion Gate clause 1 only (PRD, Every gate stays the producer's). A taken decision is listed for veto in the review record and the docs pull request's veto comment, with each member's angle and model, and the conductor journals every consult outcome there (State and ownership, Decision journal). A design decision raised as a planner question inside a guide run takes the delivery hand-off instead, like any planner question.
 
 ## State and ownership
 
 - **Consult count.** Delivery run state, owned and written only by the consult step: the number of hand-offs this run made. It starts at 0 on each launch and is rebuilt on replay, since the same passes reach the same hand-offs. It never enters `resume_args`, which stays `{answers, build}`.
 - **Handed-off keys.** Delivery run state, owned by the consult step: the `questionKey` of each question handed off, so a question is handed off at most once per pass. Rebuilt on replay.
 - **Hand-off value.** Built by the consult step and carried in the hand-off pause's `council` key, or for caller `design` built by the guide's conductor; never stored by the delivery run. The overlord passes it on verbatim and never edits it.
-- **Council reply.** Built in code by the council workflow from labels, option letters and its own launch records. The delivery run stores it as that round's reply in `resume_args.answers`, as every reply is stored.
+- **Council reply.** Built in code by the council workflow from labels, option letters, fixed reason words and its own launch records, or the overlord's bare `Council: none`. The delivery run stores it, with the user's reply after a split line, as that round's reply in `resume_args.answers`, as every reply is stored.
 - **Composed brief and council result.** Built and owned by the council workflow, in memory, returned in its result. Nothing persists them except the caller: the delivery run's taken entry, a design-stage review record or, once #607 lands, a park.
 - **Member model setting.** `HIVEMIND_COUNCIL_MODELS`, in the `env` block of `.claude/settings.json` or `.claude/settings.local.json`, read only by `council-member.sh` in setting mode. The runner member's tool is `HIVEMIND_LOCAL_REVIEWER`, read the same way.
 - **Convening rule.** `council_consult` in the autonomy table, edited only by a pull request, read by the delivery consult step and by the guide.
 - **Design-stage consult count.** The guide's own count of its launches in one invocation, passed as `consults` in the design hand-off value and checked against `per_run_cap` by the council workflow's code (Design-stage consult).
 - **Council inputs file.** `.hivemind/council-inputs-<token>.json`, its `<token>` made and printed by `council-member.sh` in setting mode, written by synapse and deleted by `council-member.sh` after it reads it (`hivemind_remove_inputs_file` kind `council`).
-- **Decision journal.** A council-taken decision is listed on the delivery run's pull request (Delivery hand-off) or, for a design-stage one, where Design-stage consult says.
+- **Decision journal.** Every consult outcome (taken, split, no result, suspect or a failed launch) is one bounded entry: its caller, its outcome and each member's angle and model, held to the length bounds of Council result contract. For a delivery caller the delivery run writes it, from the council line of its reply (Delivery hand-off), in the run's existing decision journal: its pull request (`buildRunRecordParts`), or its final message when it ends with no pull request (ADR-0036 decision 9). For a design caller the guide's conductor writes it in the review record and the docs pull request's veto comment (Design-stage consult). There is no new store: the PRD's Success Metrics are computed from those entries and the veto lists.
 
 ## Contracts and seams
 
@@ -123,7 +123,8 @@ A planner question is handed off only when every one of these holds:
 - `needs_user_fact` is `false`;
 - the scratch read is a take of a `weak` recommendation, or an ask with reason `no_recommendation`;
 - its key is not in `run.answeredKeys` and not among the handed-off keys;
-- the hand-off value fits: with it, the pause's notice length is within half of `noticeBudget()`.
+- the hand-off value fits: with it, the pause's notice length is within half of `noticeBudget()`;
+- the council result's worst-case size for this brief fits within the council run's notice budget, the `noticeBudget()` it bundles from `lib/result.js`. That size is the brief, four members and the dissent at their length bounds (Council result contract), plus the rendered question.
 
 Every other scratch read fails a check by check order, and the step reads only standard-delivery planner questions, so no question in the never-sent set of (PRD, Convening) is handed off.
 
@@ -148,22 +149,25 @@ Member output is `{option_id, strength, why}` with `option_id` an enum of the in
 
 ### Council reply format
 
-The council workflow's result carries `council_reply`, a string built in code, in one of two forms:
+The council workflow's result carries `council_reply`, a string built in code, in one of these forms. Each holds no member or Abathur text: angles and models come from the workflow's own launch records.
 
-- `Council: Q1 <letter>. <angle> on <model>; <angle> on <model>.` and so on for every usable member, `<letter>` the chosen option's shown letter, A to D. With `second_model` false the line ends `Angles only, one model.`
-- `Council: none`.
+- **Taken:** `Council: Q1 <letter>. <angle> on <model>; <angle> on <model>.` and so on for every usable member, `<letter>` the chosen option's shown letter, A to D. With `second_model` false the line ends `Angles only, one model.` A delivery caller gets it only when `decide()` takes the composed brief; every other usable result is a question.
+- **No result:** `Council: none <reason>. <angle> on <model>; ...` for each member that ran, `<reason>` one fixed word: `opinions` for too few usable opinions, `abathur` for off-schema Abathur output, `scan` for a failed or unusable scan, `size` for a result that does not fit the notice.
+- **Split:** `Council: split. <angle> on <model>; ...` for each usable member, carried with a question (Council workflow result, Asked).
+- **Suspect:** `Council: suspect`, terminal.
+- **Park:** `Council: park`, added by S3 (Unattended outcome lifecycle).
 
-It holds no member or Abathur text. A delivery caller gets `Council: Q1 <letter>` only when `decide()` takes the composed brief; every other usable result is a question.
+The overlord's own bare `Council: none`, with no reason word, sent for a refused, blocked, declined or cut launch (Overlord hand-off rule), reads as a failed launch.
 
 ### Council workflow result
 
 The result keys of `plugin/workflow-src/lib/result.js` gain `council`, `council_reply` and `council_result`, each set only by the scripts named here. A council run returns one of:
 
 - **Taken:** `needs_user` false, `council_reply` the taken form, `council_result`, and a one-line `message`.
-- **Asked:** `needs_user` true, `council_result`, and `message` the composed brief rendered as one question with each side's reasoning and the dissent, each why encoded as untrusted text.
-- **No result:** `needs_user` false, `council_reply` `Council: none`, and a one-line `message` naming the reason: too few usable opinions (PRD, Council), off-schema Abathur output, a failed or unusable scan, or a result that does not fit the notice.
-- **Suspect:** the run ends blocked with the terminal stop a suspect scan gives (ADR-0037: injection-suspect stays terminal), with no `council_reply`.
-- **Design:** for caller `design`, every result but Suspect has `needs_user` false and no `council_reply`, since the guide's conductor takes or asks (Design-stage consult). A convened council with a usable result returns `council_result` and a one-line `message` naming the label, the composed option's letter and its strength. A council that does not convene, on a failed eligibility check or at `per_run_cap`, and a council with no result return no `council_result` and a one-line `message` naming the failed check or the reason; the conductor then resolves the decision as it came.
+- **Asked:** `needs_user` true, `council_reply` the split line, `council_result`, and `message` the composed brief rendered as one question with each side's reasoning and the dissent, each why encoded as untrusted text.
+- **No result:** `needs_user` false, `council_reply` the no-result form, and a one-line `message` naming the reason: too few usable opinions (PRD, Council), off-schema Abathur output, a failed or unusable scan, or a result that does not fit the notice. The last is a guard, since Hand-off eligibility bounds the worst-case size.
+- **Suspect:** the run ends blocked with the terminal stop a suspect scan gives (ADR-0037: injection-suspect stays terminal), with `council_reply` `Council: suspect` for a delivery caller.
+- **Design:** for caller `design`, no result has a `council_reply`, and every result but Suspect has `needs_user` false, since the guide's conductor takes or asks (Design-stage consult). A convened council with a usable result returns `council_result` and a one-line `message` naming the label, the composed option's letter and its strength. A council that does not convene, on a failed eligibility check or at `per_run_cap`, and a council with no result return no `council_result` and a one-line `message` naming the failed check or the reason; the conductor then resolves the decision as it came.
 
 ### Overlord hand-off rule
 
@@ -175,10 +179,9 @@ Added to `## Engine` by #618:
 Added to `## Engine` by #624:
 
 - On a standard-delivery result with `council`, show `message`, then launch `hivemind:council` as above with that result's `council` value.
-- On its result with `council_reply`, resume the delivery run by name with `reply` set to `council_reply` verbatim. It is the one reply the overlord passes that the user did not type, and it is built in code.
-- On its result with `needs_user` true, once the user replies, resume the delivery run, not the council run, with the user's reply verbatim.
-- On a refused or blocked council launch, or a council run that fails or ends with a cut notice, resume the delivery run with `reply` set to `Council: none`. On a No at the council's approval prompt, the delivery run stays paused; when the user asks to go on, resume it with `Council: none`.
-- On a suspect council result, do not resume the delivery run: the run ends there, as a suspect scan ends it.
+- On its result with `council_reply` and `needs_user` false, a suspect result included, resume the delivery run by name with `reply` set to `council_reply` verbatim. The council reply is the one reply the overlord passes that the user did not type and that answers a question, and it is built in code. `retry` after a service wait is another reply the user did not type, and it answers none.
+- On its result with `needs_user` true, once the user replies, resume the delivery run, not the council run, with `reply` set to the split line of `council_reply`, then the user's reply verbatim on the next line.
+- On a refused or blocked council launch, or a council run that fails or ends with a cut notice, resume the delivery run with `reply` set to the bare `Council: none`. On a No at the council's approval prompt, the delivery run stays paused; when the user asks to go on, resume it with the bare `Council: none`.
 
 Added to `## Engine` by S2:
 
@@ -192,8 +195,8 @@ Added to `## Engine` by S2:
 ## Trust boundaries
 
 - **Untrusted input.** The brief's text is the producer's (the planner's or the guide's) and is data. Every member opinion and Abathur's output is external content per `${CLAUDE_PLUGIN_ROOT}/governance/security-policy.md` (External Content Boundary), and the council workflow's code scans each before it is used: opinions before Abathur, Abathur's output before compose. A suspect scan is terminal. Every member and Abathur delegation carries `${CLAUDE_PLUGIN_ROOT}/governance/security-policy.md` (Delegation Data-Boundary Constraint). Both callers get the same scans in code, so the design stages hold no conductor classification of their own (R4B4).
-- **What reaches a planner.** Only the council reply (Council reply format). The composed question shown to the user carries the whys, encoded as untrusted text; a user's reply to it enters the run as that user's reply.
-- **The reply channel.** The council reply is the one reply the overlord passes that the user did not type (Overlord hand-off rule). It is a trusted relay ([ADR-0036](../../adr/0036-analysis-only-first-workflow-on-script-engine.md) decision 13): a forged council reply gains nothing the overlord could not get by misquoting a reply. A user who types the council form is recorded as the council in the journal, which grants no authority the user lacks. A council reply applies no approval, so it can never approve a destructive change.
+- **What reaches a planner.** Only the council reply (Council reply format), and after a split line the user's reply. The composed question shown to the user carries the whys, encoded as untrusted text; a user's reply to it enters the run as that user's reply.
+- **The reply channel.** The council reply is the one reply the overlord passes that the user did not type and that answers a question (Overlord hand-off rule). `retry` after a service wait is another reply the user did not type, and it answers none. The council reply is a trusted relay ([ADR-0036](../../adr/0036-analysis-only-first-workflow-on-script-engine.md) decision 13): a forged council reply gains nothing the overlord could not get by misquoting a reply. A user who types any council form is recorded as the council in the journal, which grants no authority the user lacks. A council reply applies no approval, so it can never approve a destructive change.
 - **Gates.** The one owner is (PRD, Every gate stays the producer's): the producer's option keeps the input's gate, and the fresh hivemind:cerebrate gate read the council workflow requests (Council workflow, Gate read) stands as the producer's gate for both callers, copied unchanged by Compose. For a delivery caller `decide()` resolves every composed brief on all three clauses, so a gate trip asks; a design caller counts clause 1 only.
 - **Authority of each actor.** Members and Abathur are read-only: each `tools:` list holds only Read, Glob and Grep, and a `tests/policy/safety-*.json` fixture pins both lists with no Bash, Write, Edit or agent launch. The runner member's tool runs with no shell and a work-tree check, and any change discards its opinion. Synapse runs the sixth script only in exact form. The overlord gains no Agent entry and no Write path.
 - **What is never sent.** The never-sent set is (PRD, Convening), enforced by Hand-off eligibility mid-delivery and, in the design stages, by the guide and the council workflow's design check (Council workflow). The council adds no credential and does not change the merge path.
@@ -207,8 +210,8 @@ Added to `## Engine` by S2:
 3. **Convened.** The overlord launches the council workflow.
 4. **Opinions.** Members run in parallel; a failed member is dropped (Failure modes).
 5. **Weighed.** Abathur weighs the scanned opinions; its scanned output is composed, with a gate read for a switched option.
-6. **Resolved.** Taken, asked or no result, per Council workflow result.
-7. **Returned.** The overlord resumes the delivery run (Overlord hand-off rule), and the revise pass reads the reply (Delivery hand-off).
+6. **Resolved.** Taken, asked, no result or suspect, per Council workflow result.
+7. **Returned.** The overlord resumes the delivery run with the council reply (Overlord hand-off rule), and the revise pass reads it and journals the outcome (Delivery hand-off); a suspect reply ends the run.
 
 ### Design-stage consult lifecycle
 
@@ -216,7 +219,7 @@ The guide finds an eligible design decision, launches the council with caller `d
 
 ### Unattended outcome lifecycle
 
-Built by S3 after #607. A hand-off runs as above; in a Lair strain the level the council derives itself (Council workflow, Resolve) is `unattended`, with the unattended results of (PRD, Outcomes). A park is written from `council_result` through #607's run-end path, and the delivery run is not resumed. A suspect result is an `approval` park (ADR-0045 decision 7).
+Built by S3 after #607. A hand-off runs as above; in a Lair strain the level the council derives itself (Council workflow, Resolve) is `unattended`, with the unattended results of (PRD, Outcomes). A result that parks carries `council_reply` `Council: park`, and the overlord resumes the delivery run with it (Overlord hand-off rule), so the run ends through its own park path and keeps its journal (ADR-0045 decision 5); #607's run-end path writes the decision park from `council_result`, with the brief and dissent. A suspect result parks the same way, as an `approval` park (ADR-0045 decision 7): the delivery run resumed with `Council: suspect` parks where an attended run stops. S3 needs the strain settings to pre-approve the `hivemind:council` workflow prompt. Without that pre-approval, an unattended run does not launch the council, and the question resolves as it came.
 
 ## Existing-path coverage
 
@@ -242,11 +245,11 @@ Built by S3 after #607. A hand-off runs as above; in a Lair strain the level the
 - **The runner member's tool cannot run, or changes the work tree.** `skipped: <reason>` or a discarded opinion: the member is dropped as a failed member.
 - **Abathur fails or returns off schema.** No result (Council workflow result).
 - **A scan fails, times out or is unusable.** No result (Council workflow result); the attempt counts toward the cap.
-- **A scan flags a suspect.** Terminal: Suspect (Council workflow result), and the delivery run is not resumed (Overlord hand-off rule). Unattended, an `approval` park.
+- **A scan flags a suspect.** Terminal: Suspect (Council workflow result). The overlord resumes the delivery run with `Council: suspect` (Overlord hand-off rule), and the run ends with the terminal stop a suspect scan gives, reporting its branch and checkpoint commits (Delivery hand-off). Unattended, an `approval` park.
 - **The gate read fails or trips.** No usable read: the composed brief keeps strength `none` (Council result contract) and is asked. A tripped read: for a delivery caller `decide()` asks the gate reason; for a design caller, a read with clause 1 set is asked by the guide's conductor.
 - **The hand-off does not fit the notice.** It is not handed off and not counted; the question resolves as it came.
-- **The council result does not fit the notice.** No result (Council workflow result).
-- **The council launch is refused, blocked, declined or cut.** The overlord resumes with `Council: none` (Overlord hand-off rule). A delivery run never waits on a council that cannot run.
+- **The council result does not fit the notice.** No result (Council workflow result): a guard, since Hand-off eligibility hands off only a brief whose worst-case result fits.
+- **The council launch is refused, blocked, declined or cut.** The overlord resumes with the bare `Council: none` (Overlord hand-off rule), journaled as a failed launch. A delivery run never waits on a council that cannot run.
 - **A revise pass does not settle the council's label.** The question is asked again in the next pause, now outside the hand-off since its key was handed off: the same bounded residual a user's reply has (`plan.js` header).
 - **A slice does not fit a size or prose budget.** A raise the slice's named cuts cannot avoid is asked of the maintainer at slicing, before the slice is labeled ready (Prose budget check). A slice that still measures over a budget at its validate state fails the build or CHECK 18, and stops and asks the maintainer with the measured size, the budget and the size needed. No silent fallback raises a limit.
 
