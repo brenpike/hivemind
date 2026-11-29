@@ -130,6 +130,7 @@ Diminishing-returns advisory: recurrence on the veto surfaces and the R1B4 surfa
 - One home per rule: PRD policy, design mechanism, ADR rationale, glossary terms (the docs pull request run's decision). Strong. Touches none of the listed kinds.
 - The guide passes its consult count in each design hand-off, and the council's code checks eligibility and the cap (round 1's fix run). Strong. Touches none of the listed kinds.
 - Once the user answers a council question, the overlord resumes the delivery run with the user's reply verbatim (round 2's fix run). Strong. Touches none of the listed kinds.
+- Who may resume or stop a paused delivery (local review of the docs pull request, finding `7a9cfbc6`, rejected). The overlord's channel has one principal, the session user: no other party can reply in a Claude Code session. "The maintainer" in the PRD, ADR-0047 and the solution design names that session user, and the hand-off adds no identity or run-capability check. A later finding that any reply can resume or stop the paused run contests this decision. Decided by the run, per `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls), taking the local reviewer's strong recommendation A. Touches none of the listed kinds.
 
 ## Decisions asked
 
