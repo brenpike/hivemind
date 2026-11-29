@@ -231,6 +231,6 @@ Reason: every round's record entry is new text for the next round, so findings a
 
 Option not taken: design review never raising such findings. It would leave the record unreviewed.
 
-The delivered Idea to Ready design is not edited (decision 9).
+The delivered Idea to Ready design is not edited (decision 9): where it states the earlier clean-round rule, this amendment governs.
 
 This amends this ADR's decision 6 at the maintainer's direction (#651, answer A of 2026-11-28).
