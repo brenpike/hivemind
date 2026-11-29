@@ -4,7 +4,7 @@
 
 ## Problem Statement
 
-Some design and delivery choices come with no strong recommendation. Idea to Ready's design stages ask every such design decision of the maintainer (ADR-0046). A delivery run takes a weak planner recommendation without a second look, and asks only a planner question with no recommendation or, unattended, parks on it (ADR-0036 decision 6). The maintainer answers questions that a second look from other angles and other models could often settle, and an unattended run stops where it need not. The council gives a weak choice that second look before it is taken.
+Some design and delivery choices come with no strong recommendation. Idea to Ready's design stages ask every such design decision of the maintainer (ADR-0046). A delivery run takes a weak planner recommendation without a second look, and asks only a planner question with no recommendation (ADR-0036 decision 6) or, unattended, parks on it (ADR-0045 decision 7). The maintainer answers questions that a second look from other angles and other models could often settle, and an unattended run stops where it need not. The council gives a weak choice that second look before it is taken.
 
 The council was first designed inside Idea to Ready (#614). Its design review (#627) did not converge on it after four rounds, so the maintainer split it into its own initiative (#638, seeded as #716) with its own PRD, epic, solution design, ADR and design review.
 
@@ -36,7 +36,7 @@ Outcomes says what each result does.
   - When a second model is configured (the local review tool through the tool-neutral runner, or Fable), one member uses it. With none, members differ by angle only and the result says so. Neither Codex nor Fable is required.
   - Each Overseer's model is configurable with the design reviewer's fallback: an unreachable model falls back to Overseer's own, and a malformed setting is reported.
   - Abathur never selects the members it judges; the council's code launches them.
-  - A failed, timed-out or off-schema member is dropped and Abathur weighs the rest. Too few usable opinions, off-schema Abathur output or an unusable scan gives no council result, and the question is resolved as it came. A council launch that is refused, blocked, declined or cut, for either caller, is a failed launch and resolves the same way: a delivery run goes on, and no launch failure continues on Instinct; ADR-0047's Status owns that amendment.
+  - A failed, timed-out or off-schema member is dropped and Abathur weighs the rest. Too few usable opinions, off-schema Abathur output or an unusable scan gives no council result, and the question is resolved as it came. A council launch that does not run, or a failed council run, is handled by the existing rules (ADR-0048 decision 2): the overlord reports it, and a paused delivery run waits for the maintainer to resume or stop it.
   - Every member opinion and Abathur's output is treated as external content and classified for injection before it is acted on; a suspect result is a hard stop.
 - **Convening.**
   - The convening rule is data, with a per-run cap. Past the cap, a question is resolved as it came.
@@ -47,7 +47,7 @@ Outcomes says what each result does.
   - A strong result on another option is taken only when the switched option's gate read is clean (Every gate stays the producer's); the work is then planned again with that answer settled.
   - A split is asked of the maintainer as one question with each side's reasoning and the dissent.
   - In an unattended run, a strong result with a clean gate is taken; a split or an always-ask call ends the run with a decision park carrying the brief and dissent.
-  - Every consult outcome (taken, split, park, no result, suspect or a failed council launch) is journaled once. Each entry holds the caller, the outcome and the angle and model of each member that ran, which is none for a failed launch.
+  - Only a taken council decision is journaled, as an ordinary taken decision (ADR-0048 decision 6), with each usable member's angle and model.
 - **Design stages.** Once the council ships, Idea to Ready's design stages take the Convening and Outcomes criteria for design decisions, and the take or ask stays with the guide's conductor (ADR-0047 decision 5).
 - **Size.** No built workflow script exceeds the build's 193000-character limit after the council is added. The measured room is in the solution design's Context and code truth.
 
@@ -72,13 +72,12 @@ Outcomes says what each result does.
 
 ## Success Metrics
 
-Each metric is computed from the council's consult journal entries and the veto lists, with no new store.
+Each metric is computed from taken council decisions in the decision journal and from the veto lists, with no new store.
 
-- The share of consultations ending in a strong recommendation versus a split.
 - How often the maintainer vetoes a taken council decision.
 - Fewer maintainer questions and fewer unattended parks per run on choices with no strong recommendation.
 
-Trade-off: a split on a weak question that a delivery run takes today becomes a maintainer question, and is counted as one.
+Trade-off: a split on a weak question that a delivery run takes today becomes a maintainer question.
 
 ## Out of Scope
 
