@@ -48,6 +48,14 @@
       "approved_by": "user",
       "date": "2026-11-22",
       "reason": "Restores main's margin for the build prose-guard tests after the repeated-cluster fix (option B text, findings data labels, B replan reason); branch bugfix/repeat-escalation-loop."
+    },
+    {
+      "path": "plugin/skills/design-review/SKILL.md",
+      "from": 6902,
+      "to": 6959,
+      "approved_by": "user",
+      "date": "2026-11-28",
+      "reason": "ADR-0046 decision 6 amendment, #651"
     }
   ]
 }

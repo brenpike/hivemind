@@ -67,7 +67,7 @@ The Findings section holds one table and nothing else; with no finding it is emp
 
 ## Re-review
 
-Review fix: when a fix changes a stamped document of a passing record after the review exited, a record wave sets `verdict` to `fail` and `clean_round` to `false`, keeping the stamps, `rounds` and the open counts. One confirming pass then runs over the change since the stamped blobs. With no new finding and no earlier finding unfixed, a record-only run re-stamps to the commit that pass reviewed, sets `verdict` to `pass` and `clean_round` to `true`, and appends the pass under Rounds; `rounds` is unchanged. A new finding makes it a re-review.
+Review fix: when a fix changes a stamped document of a passing record after the review exited, a record wave sets `verdict` to `fail` and `clean_round` to `false`, keeping the stamps, `rounds` and the open counts. One confirming round then runs over the change since the stamped blobs. When it is clean, a record-only run re-stamps to the commit that round reviewed, sets `verdict` to `pass` and `clean_round` to `true`, and appends the round under Rounds; `rounds` is unchanged. Otherwise it is a re-review.
 
 Re-review after an amendment:
 
