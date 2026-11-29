@@ -3398,7 +3398,7 @@ The subject is a planner sentence about file layout, not what the commit does, a
 
 **Recorded residual.** A title within its room keeps what it holds. A `plan.title` that fits its room is not cut, so an unbalanced backtick or bracket the planner wrote stays as written. Bounded impact: it is the planner's own text, shown as written, and a cut text holds no backtick and never ends inside a bracket it opened.
 
-**Version.** Patch, 14.9.6. It is a fix: a wave commit subject names the change, and a commit subject or pull request title that is cut holds no code span and does not end inside an open bracket.
+**Version.** Patch, 14.9.8. It is a fix: a wave commit subject names the change, and a commit subject or pull request title that is cut holds no code span and does not end inside an open bracket.
 
 The rest of ADR-0037 is unchanged.
 
