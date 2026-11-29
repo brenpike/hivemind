@@ -103,8 +103,8 @@
  *   blocker of the plan result, worker, gate edit and validate schemas,
  *   400 code points. The
  *   unbounded agent fields never reach a message: plan.summary reaches
- *   no pull request text either, plan.title only the pull request title,
- *   a step outcome only the pull request body, a worker summary nothing, and
+ *   no pull request text either, plan.title only the pull request title
+ *   and the wave commit subjects, a step outcome only the pull request body, a worker summary nothing, and
  *   validate failures only the fix prompt. The code-built brief of every
  *   plan, trunk, effect, validation, gate rerun, version and review routing
  *   decision fits BRIEF_SCHEMA with worst-case inputs, holds

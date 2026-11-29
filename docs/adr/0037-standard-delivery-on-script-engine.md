@@ -3341,3 +3341,65 @@ The synapse gate refused the inputs-file Writes of a pull request step, and the 
 **Version.** Patch, in 14.9.2. It is a fix: commit and pull request steps are no longer refused by the gate for a path the runner made up.
 
 Links: https://github.com/brenpike/hivemind/issues/692, https://github.com/brenpike/hivemind/issues/561.
+
+## Amendment 2026-11-28: a wave commit subject is the plan title (issue 709)
+
+This amendment covers https://github.com/brenpike/hivemind/issues/709. A wave commit subject was a step outcome, cut inside a code span.
+
+**Evidence.** The idea-to-ready close-out run `wf_504633d2-3c3` (PR #708) committed `fbfca521` with the subject below. The squash merge carried it onto main as `d09d2a18`, with ` (#708)` appended:
+
+```
+docs: In docs/initiatives/idea-to-ready/solution-design.md, line 1 stays `#
+```
+
+The subject is a planner sentence about file layout, not what the commit does, and it ends inside an open code span.
+
+**Root cause.** Three parts.
+
+- **The subject source.** `buildWaveSubject` (`plugin/workflow-src/lib/workers.js`) took the outcome of a one-step wave, or the step ids then the first outcome. A step outcome describes a result, never a subject.
+- **The step id prefix.** Trunk already joined a partial wave's step ids by `, `, then `: `, ahead of its text, and cut the whole once at 72 code points. Step ids are planner free text, of any count and any characters, joined ahead of one cut that cannot know what must survive. Four axes of this one construct:
+  - A long id list pushes the title out of the subject.
+  - A cut can leave a partial id list, ending mid-id.
+  - An id holding `!:`, a BREAKING CHANGE marker or an attribution string forces the fixed fallback subject for the whole wave.
+  - An id holding an unclosed bracket or backtick makes the shared cut drop everything after it.
+- **The cut.** `toCommitSubject` (`plugin/workflow-src/lib/commit.js`) cut that text with `cutAtBoundary` (`plugin/workflow-src/lib/result.js`), which checks for no open bracket or code span. The bracket-safe title cut of Amendment 2026-10-30: the pull request title is a plan field (issue 469), `findUnclosedOpeners` in `plugin/workflow-src/lib/title.js`, checked brackets but not backticks, so a pull request title could end inside a code span the same way.
+
+**The change.**
+
+- **The subject source.** `buildWaveSubject(plan, waveNumber)` returns `toCommitSubject(plan.title, fallback)`, so every wave gets `plan.title`, the plan field the plan check already checked. No step id and no step outcome reaches a commit subject. Step ids reach only the pull request body.
+- **The subject cut.** `toCommitSubject` cleans the text with `cleanTitleText` and cuts it with `cutTitleText` (`plugin/workflow-src/lib/title.js`) to `maxSubjectLength()`, 72 code points. Its fallback rules are unchanged: a blank subject, `!:`, a BREAKING CHANGE marker or an attribution string still gives the fixed subject naming the wave.
+- **The shared cut.** `cutTitleText` returns a text within its room unchanged, backticks kept. A text over its room has every backtick removed, then is cleaned again. It is returned whole if it then fits. Else it is cut at a word, its end trimmed and its brackets closed as before. A cut text never holds a backtick, so it holds no code span. `findUnclosedOpeners` pairs only `(`, `[` and `{`. So neither a commit subject nor a pull request title cut ever ends inside a bracket the cut text opened or a code span.
+- **Text that names it.** The doc comments of `commit.js`, `pr.js`, `title.js`, `workers.js` and `plugin/workflow-src/standard-delivery/main.js`, and the `plan.title` description in `plugin/references/plan-schema.json`, now say `plan.title` reaches the wave commit subjects as well as the pull request title.
+
+**Local review finding: runs of more than one backtick.** The first form of the shared cut paired single backticks in `findUnclosedOpeners`. A Markdown code span opens and closes with backtick runs of equal length, so a cut like ``Add ``code`` ended inside a double-backtick span (local review finding `c8abfefd`, medium).
+
+- **Root cause.** The cut hand-parsed code span syntax. Any rule short of the whole CommonMark rule misreads some run, and the whole rule is more than a title cut should hold.
+- **Rejected: a CommonMark run-length rule in `findUnclosedOpeners`.** It leaves open backslash escapes, a run split by the cut, autolink and HTML precedence, and the fallback when an opener has no closer. It adds run state to the scan.
+- **Rejected: cutting before the first backtick.** It interacts with the bracket cut and loses more text.
+- **Recorded decision (user decision 2026-11-28, approach A).** A text over its room loses its code formatting: every backtick is dropped before the cut. The cut then has nothing to parse for code spans, so no run length can end inside one.
+- **Bounded impact.** `plan.title` is meant to be at most 72 code points, so a wave subject is rarely cut. The pull request title room is about 250 code points. Wave subjects live only on the work branch, and a squash merge keeps the pull request title.
+
+**Surface account.** Nothing is added. Removed: the step outcome as a subject source, the step id join, the `waveSteps` parameter of `buildWaveSubject`, the `cutAtBoundary` use in `toCommitSubject`, and the backtick as an opener in `findUnclosedOpeners`. Changed: `cutTitleText` drops every backtick from a text over its room before the cut, and both the commit subject and the pull request title use it. `cutAtBoundary` itself is unchanged for its other callers.
+
+**Contract rows.** In `plugin/workflow-src/standard-delivery/contract.js`:
+
+- **SD-66** now reads that every wave gives `plan.title`, cleaned by `cleanTitleText` and cut by `cutTitleText` to at most 72 code points, kept as written when it fits, else with every backtick dropped before the cut, so it holds no code span and never ends inside a bracket the cut opened, and that no step id or step outcome reaches a commit subject.
+- **SD-44** now says the pull request title is kept as written when it fits, else has every backtick dropped before a cut at a word boundary, so it holds no code span, and never ends inside a bracket the cut opened.
+
+**Enforcement.** `tests/workflow-scripts/standard-delivery.test.mjs` pins, by execution, that the subject of every wave, partial or whole, is the cut `plan.title` with no step id or step outcome, the PR #708 text cut with its backticks dropped, a cut text never holding a backtick, a text within its room keeping its backticks, a run of more than one backtick never ending a cut inside a code span, each fallback, every subject passing the real `molt.sh` subject rules, and the pull request title cut with its backticks dropped and not ending inside an open bracket.
+
+**Budget.** No prose budget raise and no length cap raise. Measured after the change, against main:
+
+- `plugin/workflows/standard-delivery.js`: length 192,794 of 193,000, from 192,873; prose 41,624 of 42,084, from 41,633.
+- `plugin/workflows/pr-feedback-remediation.js`: length 177,900, from 177,979; prose 37,894 of 38,065, from 37,903.
+- `plugin/workflows/analysis-only.js`: unchanged, length 63,726 and prose 15,187, since `result.js` is untouched.
+
+**Recorded decision: the step id prefix is removed, not given a length budget.** A length budget on the ids was rejected: it closes only the length axes, the pushed-out title and the partial id list, not the `!:`, marker and attribution fallback or the unclosed bracket or backtick, and it adds a constant and a branch. So the waves of a multi-wave plan share one subject. Bounded impact: the subjects live only on the work branch, a squash merge keeps one, each wave commit's files tell the waves apart, and the step list in the pull request body names each step.
+
+**Recorded residual.** A title within its room keeps what it holds. A `plan.title` that fits its room is not cut, so an unbalanced backtick or bracket the planner wrote stays as written. Bounded impact: it is the planner's own text, shown as written, and a cut text holds no backtick and never ends inside a bracket it opened.
+
+**Version.** Patch, 14.9.8. It is a fix: a wave commit subject names the change, and a commit subject or pull request title that is cut holds no code span and does not end inside an open bracket.
+
+The rest of ADR-0037 is unchanged.
+
+Links: https://github.com/brenpike/hivemind/issues/709, https://github.com/brenpike/hivemind/pull/708, https://github.com/brenpike/hivemind/issues/469.

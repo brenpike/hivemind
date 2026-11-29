@@ -672,7 +672,7 @@ const PLAN_SCHEMA = {
 }
 };
 
-const BUILD_ID = 'f6cfe5eb8cab032a';
+const BUILD_ID = '9658b3b8132fe9ac';
 
 function supportedSchemaKeywords(){
 return[
@@ -2689,13 +2689,13 @@ return beforeOpener;
 return trimTitleEnd(characters.filter((character,index)=>!openIndexes.includes(index)).join('').trim());
 }
 function cutTitleText(text,room){
-const characters=Array.from(text);
-if(characters.length<=room){
+if(Array.from(text).length<=room){
 return text;
 }
+const characters=Array.from(cleanTitleText(text.replace(/`/gu,'')));
 const lastSpace=characters.slice(0,room+1).lastIndexOf(' ');
-const kept=characters.slice(0,lastSpace>0?lastSpace:room).join('');
-return closeTitleBrackets(trimTitleEnd(kept));
+const end=characters.length<=room?characters.length:lastSpace>0?lastSpace:room;
+return closeTitleBrackets(trimTitleEnd(characters.slice(0,end).join('')));
 }
 function buildTitlePrefix(plan){
 return commitTypeMap()[plan.classification]+(plan.breaking?'!':'')+':';
@@ -3797,7 +3797,7 @@ function forbiddenSubjectTexts(){
 return['co-authored-by:','authored-by:','generated with','created with claude','\u{1f916} generated'];
 }
 function toCommitSubject(text,fallbackSubject){
-const subject=cutAtBoundary(text.replace(/[\s\x00-\x1f\x7f-\x9f]+/g,' ').trim(),maxSubjectLength());
+const subject=cutTitleText(cleanTitleText(text),maxSubjectLength());
 return subject!==''&&!subject.includes('!:')&&!/breaking[ -]change/i.test(subject)&&!forbiddenSubjectTexts().some((forbidden)=>subject.toLowerCase().includes(forbidden))?subject:fallbackSubject;
 }
 function listCommitWords(run,label,files){
@@ -3943,10 +3943,8 @@ files.push(file);
 }
 return files;
 }
-function buildWaveSubject(waveSteps,waveNumber){
-const firstOutcome=waveSteps[0].outcome;
-const text=waveSteps.length===1?firstOutcome:waveSteps.map((step)=>step.id).join(', ')+': '+firstOutcome;
-return toCommitSubject(text,'complete wave '+waveNumber+' of the delivery plan');
+function buildWaveSubject(plan,waveNumber){
+return toCommitSubject(plan.title,'complete wave '+waveNumber+' of the delivery plan');
 }
 function findPlanStep(plan,stepId){
 return plan.steps.find((step)=>step.id===stepId);
@@ -4021,7 +4019,7 @@ run.waveCount+=1;
 const outcomes=waveSteps.map((step,index)=>readWorkerOutcome(step,workerResults[index],run.approvals));
 const blockedOutcomes=outcomes.filter((outcome)=>outcome.status==='blocked');
 const stepCauses=blockedOutcomes.length>0?[describeBlockedWave(blockedOutcomes)]:[];
-const commit={files:listStepFiles(waveSteps),label:'commit-'+run.pass+'-'+waveNumber,stepName:'wave',subject:buildWaveSubject(waveSteps,waveNumber)};
+const commit={files:listStepFiles(waveSteps),label:'commit-'+run.pass+'-'+waveNumber,stepName:'wave',subject:buildWaveSubject(plan,waveNumber)};
 const committed=await runCommitStep(run,plan,commit,stepCauses);
 if(committed.values===undefined){
 return committed;
