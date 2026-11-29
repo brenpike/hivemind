@@ -229,9 +229,18 @@ while IFS= read -r scenario_name; do
   build_scenario "$scenario_name"
 done < <(jq -r '.scenarios | keys[]' "$CASES")
 
+ROUTE_OWNER_REPO="$(jq -r '.routes["repo-view"].raw' "$ROUTES")" \
+  || setup_fail "repo-view route value"
+ROUTE_TRUNK_NAME="$(jq -r '.routes.trunk.json.data.repository.defaultBranchRef.name' "$ROUTES")" \
+  || setup_fail "trunk route name"
+LINK_PREFIX="$(bash -c '. "$1" && hivemind_readiness_link_prefix "$2" "$3"' link-prefix \
+  "$RC_LIB" "$ROUTE_OWNER_REPO" "$ROUTE_TRUNK_NAME")" || setup_fail "hivemind_readiness_link_prefix"
+[ -n "$LINK_PREFIX" ] || setup_fail "hivemind_readiness_link_prefix printed nothing"
+
 # render_ids <var> <bytes> <scenario> <abs>: assigns <bytes> with the placeholders rendered:
 # {{trunk}}, {{docs<i>}}, {{upper2}} (docs2 in capitals), {{unfetched}}, {{abs}} (the clone
-# path) and {{blob:<doc>}} for the scenario's slug.
+# path), {{link_prefix}} (the readiness check library's Design link prefix for the routes'
+# repository and trunk) and {{blob:<doc>}} for the scenario's slug.
 render_ids() {
   local __ri_text="$2" __ri_scenario="$3" __ri_key __ri_slug __ri_name
   __ri_slug="$(jq -r --arg n "$__ri_scenario" '.scenarios[$n].slug' "$CASES")"
@@ -245,6 +254,7 @@ render_ids() {
   fi
   __ri_text="${__ri_text//"{{unfetched}}"/$UNFETCHED}"
   __ri_text="${__ri_text//"{{abs}}"/$4}"
+  __ri_text="${__ri_text//"{{link_prefix}}"/$LINK_PREFIX}"
   while [[ "$__ri_text" =~ \{\{blob:([a-z0-9-]+)\}\} ]]; do
     __ri_name="${BASH_REMATCH[1]}"
     doc_blob "$__ri_slug" "$__ri_name"
@@ -563,7 +573,7 @@ test_no_ready_label() {
 # each record run to compose --kind record.
 test_skill_frontmatter() {
   local front tools want_tools
-  front="$(awk 'NR == 1 && $0 == "---" { inside = 1; next } inside && $0 == "---" { exit } inside' "$SKILL_FILE")"
+  front="$(awk '{ sub(/\r$/, "") } NR == 1 && $0 == "---" { inside = 1; next } inside && $0 == "---" { exit } inside' "$SKILL_FILE")"
   if grep -qx 'name: idea-to-ready' <<<"$front" && grep -qx 'disable-model-invocation: true' <<<"$front"; then
     pass "skill:user-only" "name idea-to-ready, disable-model-invocation: true"
   else

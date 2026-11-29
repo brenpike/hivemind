@@ -103,7 +103,8 @@
 #   seed     Refuses seed-exists when an open issue by a writer has the first line
 #            `<!-- hivemind-initiative: <slug> -->`. Creates the issue with `gh issue create
 #            --title=<title> --body-file`, the body being that marker line, then
-#            `PRD: [docs/prds/<slug>.md](https://github.com/<owner/repo>/blob/<trunk>/docs/prds/<slug>.md)`,
+#            `PRD: [docs/prds/<slug>.md](<prefix>docs/prds/<slug>.md)`, <prefix> being
+#            hivemind_readiness_link_prefix of the repository and the trunk name,
 #            then, with --body-file, a blank line and the body. Prints issue=<n>, or
 #            issue=created when gh's URL is off its shape, then deletes the inputs files it read
 #            by the inputs file rule above. Exit 0.
@@ -199,7 +200,8 @@
 #   not-a-checkout   not inside a git work tree
 #   commit-malformed a <commit> is not 40 or 64 lowercase hex (no git call)
 #   repo-malformed   the repository name is off its shape
-#   trunk-malformed  the trunk read is off its shape or the name fails check-ref-format
+#   trunk-malformed  the trunk read is off its shape, the name fails check-ref-format, or
+#                    seed's Design link prefix refuses the trunk name
 #   fetch-failed     a fetch failed or its tip is unreadable
 #   trunk-moved      the trunk read's commit is not the fetched tip or its ancestor
 #   gh-failed        a gh call failed or its reply is off its shape
@@ -1242,6 +1244,7 @@ parse_issue_flags() {
 # run_seed <arg>...: the seed subcommand.
 run_seed() {
   local seeds="" logins="" login="" body_file=""
+  local prefix=""
   local -a login_list=()
   parse_issue_flags yes "$@"
   require_tools
@@ -1253,6 +1256,7 @@ run_seed() {
   fi
   resolve_repo
   read_trunk no
+  prefix="$(hivemind_readiness_link_prefix "$OWNER_REPO" "$TRUNK_NAME" 2>/dev/null)" || idea_to_ready_fail trunk-malformed
   gh_read ir_seeds api graphql -f "query=$Q_SEEDS" \
     -f "q=repo:$OWNER_REPO is:issue is:open in:body \"hivemind-initiative: $SLUG\""
   seeds="$GH_RESULT"
@@ -1269,8 +1273,7 @@ run_seed() {
   body_file="$WORK_DIR/issue-body.md"
   {
     printf '<!-- hivemind-initiative: %s -->\n' "$SLUG"
-    printf 'PRD: [docs/prds/%s.md](https://github.com/%s/blob/%s/docs/prds/%s.md)\n' \
-      "$SLUG" "$OWNER_REPO" "$TRUNK_NAME" "$SLUG"
+    printf 'PRD: [docs/prds/%s.md](%sdocs/prds/%s.md)\n' "$SLUG" "$prefix" "$SLUG"
     if [ -n "$BODY_ARG" ]; then
       printf '\n'
       cat -- "$WORK_DIR/body.txt"

@@ -6,6 +6,8 @@
       "json": {"data": {"repository": {"defaultBranchRef": {"name": "main", "target": {"oid": "{{trunk}}"}}}}}},
     "trunk-bad-name": {"args": ["api", "graphql", "-f", "^query=query IdeaToReadyTrunk(", "-f", "owner=acme", "-f", "name=widgets"],
       "json": {"data": {"repository": {"defaultBranchRef": {"name": "main;rm", "target": {"oid": "{{trunk}}"}}}}}},
+    "trunk-link-refused": {"args": ["api", "graphql", "-f", "^query=query IdeaToReadyTrunk(", "-f", "owner=acme", "-f", "name=widgets"],
+      "json": {"data": {"repository": {"defaultBranchRef": {"name": "main+x", "target": {"oid": "{{trunk}}"}}}}}},
     "perm-alice": {"args": ["api", "repos/acme/widgets/collaborators/alice/permission"],
       "json": {"permission": "admin", "role_name": "admin"}},
     "perm-bob": {"args": ["api", "repos/acme/widgets/collaborators/bob/permission"],

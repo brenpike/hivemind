@@ -733,6 +733,54 @@
     }
   },
   {
+    "name": "delivered-at-docs-head-draft-mark-ready",
+    "evidence": {
+      "pull_requests": [
+        {
+          "number": 5,
+          "draft": true
+        }
+      ]
+    },
+    "trunk": {
+      "docs": {
+        "docs/prds/demo.md": "prd",
+        "docs/initiatives/demo/solution-design.md": "design"
+      },
+      "records": [
+        {}
+      ]
+    },
+    "docs": {
+      "docs": {
+        "docs/initiatives/demo/solution-design.md": "design-delivered"
+      },
+      "records": [
+        {
+          "stamps": [
+            "docs/prds/demo.md",
+            {
+              "path": "docs/initiatives/demo/solution-design.md",
+              "doc": "design"
+            }
+          ]
+        }
+      ]
+    },
+    "expect": {
+      "stage": "close-out",
+      "status": "in-progress",
+      "next": "mark-ready",
+      "reasons": [],
+      "docs": {
+        "commit": "{{docs}}",
+        "pull_request": 5,
+        "draft": true,
+        "source": "pull_request"
+      }
+    }
+  },
+  {
     "name": "trunk-current-no-slices",
     "evidence": {},
     "trunk": {

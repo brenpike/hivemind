@@ -795,7 +795,7 @@
     "stderr": ""
    },
    "bodies": [
-    "<!-- hivemind-initiative: newidea -->\nPRD: [docs/prds/newidea.md](https://github.com/acme/widgets/blob/main/docs/prds/newidea.md)\n\nSome context.\n"
+    "<!-- hivemind-initiative: newidea -->\nPRD: [docs/prds/newidea.md]({{link_prefix}}docs/prds/newidea.md)\n\nSome context.\n"
    ],
    "gh_has": [
     "<--title=New idea>"
@@ -896,7 +896,7 @@
     "stderr": ""
    },
    "bodies": [
-    "<!-- hivemind-initiative: newidea -->\nPRD: [docs/prds/newidea.md](https://github.com/acme/widgets/blob/main/docs/prds/newidea.md)\n"
+    "<!-- hivemind-initiative: newidea -->\nPRD: [docs/prds/newidea.md]({{link_prefix}}docs/prds/newidea.md)\n"
    ],
    "files_absent": [
     ".hivemind/guide-inputs-title.json"
@@ -932,6 +932,39 @@
     "stderr": "idea-to-ready-error: gh-failed\n"
    },
    "gh_has": [
+    "<issue><create>"
+   ],
+   "files_present": [
+    ".hivemind/guide-inputs-title.json",
+    ".hivemind/guide-inputs-body.json"
+   ]
+  },
+  {
+   "name": "seed-link-prefix-refused-keeps-inputs",
+   "scenario": "alpha",
+   "args": [
+    "seed",
+    "--slug",
+    "newidea",
+    "--title-file",
+    ".hivemind/guide-inputs-title.json",
+    "--body-file",
+    ".hivemind/guide-inputs-body.json"
+   ],
+   "routes": [
+    "repo-view",
+    "trunk-link-refused"
+   ],
+   "inputs": {
+    ".hivemind/guide-inputs-title.json": "New idea\n",
+    ".hivemind/guide-inputs-body.json": "Some context.\n"
+   },
+   "expect": {
+    "rc": 2,
+    "stdout": "",
+    "stderr": "idea-to-ready-error: trunk-malformed\n"
+   },
+   "gh_lacks": [
     "<issue><create>"
    ],
    "files_present": [
