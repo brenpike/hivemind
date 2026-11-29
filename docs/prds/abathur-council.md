@@ -36,7 +36,7 @@ Outcomes says what each result does.
   - When a second model is configured (the local review tool through the tool-neutral runner, or Fable), one member uses it. With none, members differ by angle only and the result says so. Neither Codex nor Fable is required.
   - Each Overseer's model is configurable with the design reviewer's fallback: an unreachable model falls back to Overseer's own, and a malformed setting is reported.
   - Abathur never selects the members it judges; the council's code launches them.
-  - A failed, timed-out or off-schema member is dropped and Abathur weighs the rest. Too few usable opinions, off-schema Abathur output or an unusable scan gives no council result, and the question is resolved as it came.
+  - A failed, timed-out or off-schema member is dropped and Abathur weighs the rest. Too few usable opinions, off-schema Abathur output or an unusable scan gives no council result, and the question is resolved as it came. A council launch that is refused, blocked, declined or cut, for either caller, is a failed launch and resolves the same way: a delivery run goes on, and no launch failure continues on Instinct; ADR-0047's Status owns that amendment.
   - Every member opinion and Abathur's output is treated as external content and classified for injection before it is acted on; a suspect result is a hard stop.
 - **Convening.**
   - The convening rule is data, with a per-run cap. Past the cap, a question is resolved as it came.
@@ -47,7 +47,7 @@ Outcomes says what each result does.
   - A strong result on another option is taken only when the switched option's gate read is clean (Every gate stays the producer's); the work is then planned again with that answer settled.
   - A split is asked of the maintainer as one question with each side's reasoning and the dissent.
   - In an unattended run, a strong result with a clean gate is taken; a split or an always-ask call ends the run with a decision park carrying the brief and dissent.
-  - Every consult outcome (taken, split, no result, suspect or a failed council launch) is journaled once, with its caller, its outcome and each member's angle and model.
+  - Every consult outcome (taken, split, park, no result, suspect or a failed council launch) is journaled once. Each entry holds the caller, the outcome and the angle and model of each member that ran, which is none for a failed launch.
 - **Design stages.** Once the council ships, Idea to Ready's design stages take the Convening and Outcomes criteria for design decisions, and the take or ask stays with the guide's conductor (ADR-0047 decision 5).
 - **Size.** No built workflow script exceeds the build's 193000-character limit after the council is added. The measured room is in the solution design's Context and code truth.
 
@@ -59,7 +59,7 @@ Outcomes says what each result does.
 - **Inputs transport.** Council inputs travel by the inert inputs-file pattern, with a seeded `Edit(.hivemind/council-inputs-*.json)` rule (#627 answer Q7 A).
 - **Every gate stays the producer's.** The council never writes or relaxes a gate. The producer's option keeps the input's gate. A switched option's gate is one fresh `hivemind:cerebrate` gate read, which the council workflow requests and copies unchanged; that read stands as the producer's gate for both callers. For both the eligibility check and the switched-option read, a delivery caller counts all three Promotion Gate clauses toward a trip or a clean gate, and a design caller counts clause 1 only (the design-decision rule, ADR-0046 decision 8).
 - **Unattended.** The council convenes in unattended runs too, and its park is ADR-0045's typed decision park (Outcomes).
-- **Own ADR.** The council's decisions, and its amendments of ADR-0026, ADR-0036, ADR-0037 and ADR-0045, are recorded in one new council ADR, ADR-0047, only (#627 answer Q2 A). That ADR ends ADR-0046's interim rule once the council ships.
+- **Own ADR.** The council's decisions and its amendments of accepted ADRs are recorded in one new council ADR, ADR-0047, only (#627 answer Q2 A), so ADR-0047's Status is the one list of amended ADRs. That ADR ends ADR-0046's interim rule once the council ships.
 - **Ordering.** The PRD and design stages are docs only and proceed while #607 (unattended mode) is blocked on #604. Council build slices that rely on the unattended level are ordered after #607.
 
 ## Testing Decisions

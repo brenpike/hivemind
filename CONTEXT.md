@@ -490,7 +490,7 @@ _Avoid_: classifier, dispatcher, intent matcher
 - A **Workflow Router** selects exactly one workflow for a request; the **Overlord** launches its workflow script, or runs it on **Instinct** when it has none or its launch is refused or blocked
 - A **Reflex** (trivial fast path) bypasses the **Workflow Router** entirely — the **Overlord** drives the short delivery tail by intent, just as it skips the **Cerebrate**
 - **Instinct** follows the **Workflow Router** — unlike a **Reflex**, it keeps the **Cerebrate** plan from fresh facts, the **Working Branch** and every delivery gate
-- **Instinct** is the one fallback for a refused or blocked launch of any workflow, and for a failed `standard-delivery` run, except a started run the **Guide** launched; its rules live in ADR-0039, ADR-0046 and ADR-0048
+- **Instinct** is the one fallback for a refused or blocked launch of any workflow but the **Council** (ADR-0047), and for a failed `standard-delivery` run, except a started run the **Guide** launched; its rules live in ADR-0039, ADR-0046, ADR-0047 and ADR-0048
 - A **Hatchery** reads only a child's facts file name and type as started-evidence, never its other files, and never mutates them (consistent with ADR-0007)
 
 ## Example dialogue
