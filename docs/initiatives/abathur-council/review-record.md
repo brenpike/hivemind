@@ -12,7 +12,7 @@ open:
   high: 0
   medium: 0
   low: 0
-rounds: 3
+rounds: 0
 clean_round: false
 ---
 
@@ -30,7 +30,38 @@ The [glossary](../../../CONTEXT.md) edits are reviewed but not stamped. This ini
 
 ## Rounds
 
-### Round 1
+## Findings
+
+## Decisions taken, listed for veto
+
+- R1A1 fix: the Convening rule and the overlord's council launch and result-relay clauses move into #618. Strong. Touches scope.
+- R1A2 fix: the fresh hivemind:cerebrate gate read the council workflow requests is the producer's gate for both callers. Strong. Touches trust.
+- R1A6 fix: the council derives its autonomy level itself, `default_level` until #607; ADR-0036 decision 8 and ADR-0045 decision 6 are not amended. Strong. Touches an ADR.
+- R1A10 fix: per-slice prose growth estimated with named cuts; any budget raise is asked at slicing. Strong. Touches scope.
+- From the design run on this pull request, D1: The council runs as its own council workflow. Strong. Touches scope. Built standard-delivery grows only by the brief field and the convening data.
+- From the design run on this pull request, D3: Council-only result shape; the shared brief gains only needs_user_fact. Strong. Touches none of the listed kinds.
+- From the design run on this pull request, D5: Convening rule as data with a per-run cap. Strong. Touches scope.
+- One home per rule: PRD policy, design mechanism, ADR rationale, glossary terms (the docs pull request run's decision). Strong. Touches none of the listed kinds.
+- The guide passes its consult count in each design hand-off, and the council's code checks eligibility and the cap (round 1's fix run). Strong. Touches none of the listed kinds.
+- Who may resume or stop a paused delivery (local review of the docs pull request, finding `7a9cfbc6`, rejected). The overlord's channel has one principal, the session user: no other party can reply in a Claude Code session. "The maintainer" in the PRD, ADR-0047 and the solution design names that session user, and the hand-off adds no identity or run-capability check. A later finding that any reply can resume or stop the paused run contests this decision. Decided by the run, per `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls), taking the local reviewer's strong recommendation A. Touches none of the listed kinds. Its subject, the paused delivery run, moves with #624 in this fix run, and the follow-on initiative carries the decision.
+- The ADR-0036 decision 6, ADR-0037 and ADR-0045 decision 7 amendments leave ADR-0047 for the follow-on initiative's own ADR (this fix run). Strong. Touches an ADR amendment.
+- The trim's own choices (this fix run): D2, D12, D15, D16, D18, D19 and ADR-0047 decision 6 are removed and their numbers are not reused; the hand-off `caller` key stays, with the one value `design`; the worst-case result-size bound moves into the design check of Council workflow. Strong. Touches scope.
+
+## Decisions asked
+
+- The `needs_user_fact` absent rule (R1A9). Asked in design review round 1. The maintainer's answer: A, an absent field is never sent; only an explicit `false` convenes; its origin is R2B1 of the Idea to Ready review, not #627 answer Q6 A.
+- Veto of the ADR-0048 decisions 2 and 6 amendments and of the R1R1 journal-every-outcome fix (R3C6). Asked after round 1's fix run: "A: keep the rewrites. The council gets its special behavior; two existing rules (ADR-0048 decisions 2 and 6) are changed to allow it. B: drop the special behavior (recommended). If the council fails to start, the run handles it like any other failure. Only decisions the council actually made get logged. We give up measuring how often the council splits or fails. No existing rules change." The maintainer's answer: "B".
+- Q1 of round 2, a council that fails to start mid-delivery: "A (recommended): the delivery pauses and I tell you. You choose whether to continue it or stop. No special rule, just a report. B: add a rule so the delivery carries on by itself as if the council said nothing." The maintainer's answer: "Take recs" (A).
+- Q2 of round 2, the diminishing-returns advisory (recurrence: the veto surfaces and the R1B4 surface drew findings again): "A (recommended): fix the vetoed parts now. Move the two small leftovers (who counts council calls per session, and which tests the text trims break) into the build tasks as tracked items. B: fix everything now, leftovers too. C: accept leftovers as known limits, don't fix." The maintainer's answer: "Take recs" (A).
+- The split after round 3, the cap: "How should it be split? A (recommended): keep the council itself plus its use in the design stages (#618) in this initiative. Move the mid-delivery use (#624), which is where every remaining issue sits, to its own initiative. This pull request gets trimmed to the #618 part and re-reviewed. B: move the whole council out; close this pull request without merging. C: something else." The maintainer's answer: "A".
+- Carried from the Idea to Ready review (`docs/initiatives/idea-to-ready/review-record.md`, Moved to #638 with the council): #627 answers Q2 A, Q3 A, Q4 A, Q6 A, Q7 A; and the PRD interrogation of 2026-11-29: UI no, member agent named Overseer, the council convenes in unattended runs. That last answer moved with #624 in this fix run.
+- Re-review after the split. Asked after design review round 3 reached the cap. The maintainer's answer: A, reset this record (rounds 0, earlier rounds under History) so the trimmed documents get a re-review from round 1 on the same pull request.
+
+## History: 2026-11-29
+
+### Rounds
+
+#### Round 1
 
 Reviewed commit `f393df7e8cf59528173bbd7d834e564f1f566a17`. The round touches a trust boundary.
 
@@ -41,7 +72,7 @@ The round was not clean: 26 findings, 1 high, 15 medium and 10 low, all fixed in
 
 Local review findings `e49263ee` and `453cb75a` were raised by the local review of the docs pull request's runs, angle `review`. `e49263ee` was closed by R1A2's fix. For `453cb75a`, its round-1 fix (the ADR-0048 amendments) was vetoed, and round 2 fixes it under the existing rules.
 
-### Round 2
+#### Round 2
 
 Reviewed commit `bb17477fbc26d4603624c57d0bdf5ec2e5d19fa6`, a confirming round over the change since `f393df7e8cf59528173bbd7d834e564f1f566a17` and the fixes to round 1's findings. The round touches a trust boundary.
 
@@ -52,7 +83,7 @@ The round was not clean: 32 new findings, 5 high, 14 medium and 13 low, with R1B
 
 Diminishing-returns advisory: recurrence on the veto surfaces and the R1B4 surface; the maintainer's answer: A, fix the vetoed parts now and defer the two leftovers to tracked slice work (#618).
 
-### Round 3
+#### Round 3
 
 Reviewed commit `de1284bf6c96db25702c2cc4488cc432a97544a9`, a confirming round over the change since `bb17477fbc26d4603624c57d0bdf5ec2e5d19fa6`, the glossary edits and the fixes to round 2's findings. The round touches a trust boundary.
 
@@ -63,7 +94,7 @@ The round was not clean at the cap: 7 new findings, 3 high and 4 low, with R2C16
 
 Local review finding `d195c3ac` was raised by the local review of this fix run, angle `review`: the pull request still held the mid-delivery design after the split. It was closed by the trim. The PRD, solution design and ADR-0047 now hold only the council and its design-stage use, and the glossary had no mid-delivery text. The removed design stays at commit `de1284bf6c96db25702c2cc4488cc432a97544a9` as the follow-on initiative's source. The trim also removes the surface behind the stranded-delivery finding `d684616a` (R3R1). A re-review of the trimmed documents follows, and the record stays at rounds 3 until that re-review resets it per the record format's Re-review.
 
-## Findings
+### Findings
 
 | ID | Round | Angle | Severity | Disposition | Note |
 | --- | --- | --- | --- | --- | --- |
@@ -133,27 +164,3 @@ Local review finding `d195c3ac` was raised by the local review of this fix run, 
 | R3C5 | 3 | confirm | low | fixed | PRD Success Metrics' "fewer maintainer questions and fewer unattended parks" cannot show a rise from taken decisions alone. Fix: word it as the questions that taken council decisions avoided; the unattended park leaves with #624. |
 | R3C6 | 3 | confirm | low | fixed | Record Decisions asked: "Veto of round 1's fix run's D4 and D5" reads as design D4 and D5. Fix: name the vetoed items only as the ADR-0048 decisions 2 and 6 amendments and the R1R1 journal-every-outcome fix. Record edit only. |
 | R3R1 | 3 | review | high | rejected | Local review tool finding `d684616a`: a council failure strands the paused delivery run. Rejected here: mid-delivery only; moves out with #624 by split answer A. The text moved out with #624 in this fix run. |
-
-## Decisions taken, listed for veto
-
-- R1A1 fix: the Convening rule and the overlord's council launch and result-relay clauses move into #618. Strong. Touches scope.
-- R1A2 fix: the fresh hivemind:cerebrate gate read the council workflow requests is the producer's gate for both callers. Strong. Touches trust.
-- R1A6 fix: the council derives its autonomy level itself, `default_level` until #607; ADR-0036 decision 8 and ADR-0045 decision 6 are not amended. Strong. Touches an ADR.
-- R1A10 fix: per-slice prose growth estimated with named cuts; any budget raise is asked at slicing. Strong. Touches scope.
-- From the design run on this pull request, D1: The council runs as its own council workflow. Strong. Touches scope. Built standard-delivery grows only by the brief field and the convening data.
-- From the design run on this pull request, D3: Council-only result shape; the shared brief gains only needs_user_fact. Strong. Touches none of the listed kinds.
-- From the design run on this pull request, D5: Convening rule as data with a per-run cap. Strong. Touches scope.
-- One home per rule: PRD policy, design mechanism, ADR rationale, glossary terms (the docs pull request run's decision). Strong. Touches none of the listed kinds.
-- The guide passes its consult count in each design hand-off, and the council's code checks eligibility and the cap (round 1's fix run). Strong. Touches none of the listed kinds.
-- Who may resume or stop a paused delivery (local review of the docs pull request, finding `7a9cfbc6`, rejected). The overlord's channel has one principal, the session user: no other party can reply in a Claude Code session. "The maintainer" in the PRD, ADR-0047 and the solution design names that session user, and the hand-off adds no identity or run-capability check. A later finding that any reply can resume or stop the paused run contests this decision. Decided by the run, per `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls), taking the local reviewer's strong recommendation A. Touches none of the listed kinds. Its subject, the paused delivery run, moves with #624 in this fix run, and the follow-on initiative carries the decision.
-- The ADR-0036 decision 6, ADR-0037 and ADR-0045 decision 7 amendments leave ADR-0047 for the follow-on initiative's own ADR (this fix run). Strong. Touches an ADR amendment.
-- The trim's own choices (this fix run): D2, D12, D15, D16, D18, D19 and ADR-0047 decision 6 are removed and their numbers are not reused; the hand-off `caller` key stays, with the one value `design`; the worst-case result-size bound moves into the design check of Council workflow. Strong. Touches scope.
-
-## Decisions asked
-
-- The `needs_user_fact` absent rule (R1A9). Asked in design review round 1. The maintainer's answer: A, an absent field is never sent; only an explicit `false` convenes; its origin is R2B1 of the Idea to Ready review, not #627 answer Q6 A.
-- Veto of the ADR-0048 decisions 2 and 6 amendments and of the R1R1 journal-every-outcome fix (R3C6). Asked after round 1's fix run: "A: keep the rewrites. The council gets its special behavior; two existing rules (ADR-0048 decisions 2 and 6) are changed to allow it. B: drop the special behavior (recommended). If the council fails to start, the run handles it like any other failure. Only decisions the council actually made get logged. We give up measuring how often the council splits or fails. No existing rules change." The maintainer's answer: "B".
-- Q1 of round 2, a council that fails to start mid-delivery: "A (recommended): the delivery pauses and I tell you. You choose whether to continue it or stop. No special rule, just a report. B: add a rule so the delivery carries on by itself as if the council said nothing." The maintainer's answer: "Take recs" (A).
-- Q2 of round 2, the diminishing-returns advisory (recurrence: the veto surfaces and the R1B4 surface drew findings again): "A (recommended): fix the vetoed parts now. Move the two small leftovers (who counts council calls per session, and which tests the text trims break) into the build tasks as tracked items. B: fix everything now, leftovers too. C: accept leftovers as known limits, don't fix." The maintainer's answer: "Take recs" (A).
-- The split after round 3, the cap: "How should it be split? A (recommended): keep the council itself plus its use in the design stages (#618) in this initiative. Move the mid-delivery use (#624), which is where every remaining issue sits, to its own initiative. This pull request gets trimmed to the #618 part and re-reviewed. B: move the whole council out; close this pull request without merging. C: something else." The maintainer's answer: "A".
-- Carried from the Idea to Ready review (`docs/initiatives/idea-to-ready/review-record.md`, Moved to #638 with the council): #627 answers Q2 A, Q3 A, Q4 A, Q6 A, Q7 A; and the PRD interrogation of 2026-11-29: UI no, member agent named Overseer, the council convenes in unattended runs. That last answer moved with #624 in this fix run.
