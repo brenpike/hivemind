@@ -12,7 +12,7 @@ open:
   high: 0
   medium: 0
   low: 0
-rounds: 0
+rounds: 1
 clean_round: false
 ---
 
@@ -30,12 +30,44 @@ The [glossary](../../../CONTEXT.md) edits are reviewed but not stamped. This ini
 
 ## Rounds
 
+### Round 1
+
+Reviewed commit `b8f7f4975430845cc67739d58ccc52c24b91b57d`, the whole documents (no record of the initiative has passed). The round touches a trust boundary.
+
+- Reviewer `hivemind:cerebrate`, on cerebrate's own model (`HIVEMIND_DESIGN_REVIEW_MODEL` unset), `Memory context: none`. It covered the PRD, solution design, ADR-0047 and the glossary's council lines, and raised 16 findings.
+- Reviewer: the local review tool, the `codex-plugin` preset, on the tool's default model, with base `14d90dd02e043d49032210e893fb576d132b6bb5` and the fixed design-review focus. It raised 2 findings.
+
+The round was not clean: 17 new findings (3 high, 6 medium, 8 low) and 1 repeat.
+
+Diminishing-returns advisory: recurrence on the council launch-failure and consult-count surfaces; the maintainer's answer: A, fix the serious findings now and defer the medium and low ones to #618.
+
 ## Findings
+
+| ID | Round | Angle | Severity | Disposition | Note |
+| --- | --- | --- | --- | --- | --- |
+| RR1B1 | 1 | B | high | fixed | Runner member opinion mode prints the review tool's free model text to synapse, which relays it before the member scan, while synapse holds the standing commit and push grant. Fix: opinion-mode stdout carries only gated values; the tool's reply goes to a file synapse never reads, and the council workflow reads and scans it (as gather-facts.sh keeps external text in its facts file). |
+| RR1A1 | 1 | A | high | fixed | No guide step is named where the conductor holds a design decision; solution-design's questions reach the guide run as planner questions, and design-review SKILL.md step 7 copies the rule S2 changes while Existing-path coverage says design-review is unchanged. Fix: name the guide and design-review steps where the conductor holds a design decision and launches the council, plan S2's edit, pin and budget for design-review SKILL.md step 7, and say a taken result reaches the record run through the round comment. |
+| RR1R1 | 1 | review | high | fixed | Local review tool finding `9814c944`: a design-stage council launch failure has no valid ADR-0048 fallback path. Fix within the 2026-11-29 veto: cite only the `## Engine` sentences that apply (a No interrupts the turn and nothing falls back; a refused or blocked launch of a workflow with no matching path continues on none; a started run is reported as it ended), and state that the conductor then asks the design decision of the maintainer as it came, and that a Suspect stop ends the consult and asks the decision. Also closes RR1A7. |
+| RR1R2 | 1 | review | high | rejected | Local review tool finding `8a09fbb9`: the per-run cap trusts a caller-supplied counter. Repeat of R2C15, deferred to #618 by the maintainer's round 2 answer Q2 A (keep the count in code; the council still refuses at or past the passed cap). |
+| RR1A2 | 1 | A | medium | deferred | PRD Problem Statement: solution-design's questions reach the guide run as planner questions, so a weak one is taken today, not asked. State which design decisions are asked today. Deferred by answer A to #618. |
+| RR1A3 | 1 | A | medium | deferred | `council_result` through finish() would add standard-delivery code against 93 free characters. State that council code composes the result and finish() stays unchanged, or size it. Deferred by answer A to #618. |
+| RR1A4 | 1 | A | medium | deferred | The runner member's 570-second deadline needs a timeout rule in synapse.md (1 byte free) per P24, and its raise estimate. Deferred by answer A to #618. |
+| RR1A5 | 1 | A | medium | deferred | Tier A's "a question with no recommendation" and the other-rule asks of ADR-0046 decision 8 are not named in the never-sent set. Deferred by answer A to #618. |
+| RR1B2 | 1 | B | medium | deferred | The design check has no hard-stop test and names no `kind` for a design brief. Deferred by answer A to #618. |
+| RR1A7 | 1 | A | medium | fixed | A refused, blocked, declined or cut council launch is said to be reported as it ended, but `## Engine` says that only of a started run. Fixed with RR1R1. |
+| RR1B3 | 1 | B | low | deferred | No shape check of the hand-off value, and whether `consults` counts the carrying launch. Deferred by answer A to #618. |
+| RR1B4 | 1 | B | low | deferred | An Overseer on its own model has no model name in its launch record; `setting` has no value when setting mode fails. Deferred by answer A to #618. |
+| RR1B5 | 1 | B | low | deferred | Who encodes the whys the conductor asks from, and External Content Boundary's source list lacks member opinions, runner replies and Abathur output. Deferred by answer A to #618. |
+| RR1A6 | 1 | A | low | deferred | The Synapse Runner Gate sentence on facts-file tokens becomes false with the setting-mode token; the workflow should check the relayed token's class. Deferred by answer A to #618. |
+| RR1A8 | 1 | A | low | deferred | The gate-read task names no clause-1 base (the action taken now). Deferred by answer A to #618. |
+| RR1A9 | 1 | A | low | deferred | None of the documents names #718, and ADR-0047 decision 2's "never" is reversed by #718's delivery caller. Deferred by answer A to #618. |
+| RR1A10 | 1 | A | low | fixed | Record Decisions taken lists two mid-delivery decisions (R1A2's both-callers gate; who may resume or stop a paused delivery). Fix: mark both as moved to #718. Record edit only. |
+| RR1A11 | 1 | A | low | deferred | Idea to Ready's moved decision D25 is not recorded in the design's Decisions. Deferred by answer A to #618. |
 
 ## Decisions taken, listed for veto
 
 - R1A1 fix: the Convening rule and the overlord's council launch and result-relay clauses move into #618. Strong. Touches scope.
-- R1A2 fix: the fresh hivemind:cerebrate gate read the council workflow requests is the producer's gate for both callers. Strong. Touches trust.
+- R1A2 fix: the fresh hivemind:cerebrate gate read the council workflow requests is the producer's gate for both callers. Strong. Touches trust. Moved to #718 with the mid-delivery caller.
 - R1A6 fix: the council derives its autonomy level itself, `default_level` until #607; ADR-0036 decision 8 and ADR-0045 decision 6 are not amended. Strong. Touches an ADR.
 - R1A10 fix: per-slice prose growth estimated with named cuts; any budget raise is asked at slicing. Strong. Touches scope.
 - From the design run on this pull request, D1: The council runs as its own council workflow. Strong. Touches scope. Built standard-delivery grows only by the brief field and the convening data.
@@ -43,9 +75,10 @@ The [glossary](../../../CONTEXT.md) edits are reviewed but not stamped. This ini
 - From the design run on this pull request, D5: Convening rule as data with a per-run cap. Strong. Touches scope.
 - One home per rule: PRD policy, design mechanism, ADR rationale, glossary terms (the docs pull request run's decision). Strong. Touches none of the listed kinds.
 - The guide passes its consult count in each design hand-off, and the council's code checks eligibility and the cap (round 1's fix run). Strong. Touches none of the listed kinds.
-- Who may resume or stop a paused delivery (local review of the docs pull request, finding `7a9cfbc6`, rejected). The overlord's channel has one principal, the session user: no other party can reply in a Claude Code session. "The maintainer" in the PRD, ADR-0047 and the solution design names that session user, and the hand-off adds no identity or run-capability check. A later finding that any reply can resume or stop the paused run contests this decision. Decided by the run, per `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls), taking the local reviewer's strong recommendation A. Touches none of the listed kinds. Its subject, the paused delivery run, moves with #624 in this fix run, and the follow-on initiative carries the decision.
+- Who may resume or stop a paused delivery (local review of the docs pull request, finding `7a9cfbc6`, rejected). The overlord's channel has one principal, the session user: no other party can reply in a Claude Code session. "The maintainer" in the PRD, ADR-0047 and the solution design names that session user, and the hand-off adds no identity or run-capability check. A later finding that any reply can resume or stop the paused run contests this decision. Decided by the run, per `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls), taking the local reviewer's strong recommendation A. Touches none of the listed kinds. Its subject, the paused delivery run, moves with #624 in this fix run, and the follow-on initiative carries the decision. Moved to #718.
 - The ADR-0036 decision 6, ADR-0037 and ADR-0045 decision 7 amendments leave ADR-0047 for the follow-on initiative's own ADR (this fix run). Strong. Touches an ADR amendment.
 - The trim's own choices (this fix run): D2, D12, D15, D16, D18, D19 and ADR-0047 decision 6 are removed and their numbers are not reused; the hand-off `caller` key stays, with the one value `design`; the worst-case result-size bound moves into the design check of Council workflow. Strong. Touches scope.
+- RR1B1 fix: the member scan reads the runner member's reply file, scans it with the other opinions, and returns the runner's opinion checked against the member schema. Strong. Touches trust.
 
 ## Decisions asked
 
@@ -56,6 +89,7 @@ The [glossary](../../../CONTEXT.md) edits are reviewed but not stamped. This ini
 - The split after round 3, the cap: "How should it be split? A (recommended): keep the council itself plus its use in the design stages (#618) in this initiative. Move the mid-delivery use (#624), which is where every remaining issue sits, to its own initiative. This pull request gets trimmed to the #618 part and re-reviewed. B: move the whole council out; close this pull request without merging. C: something else." The maintainer's answer: "A".
 - Carried from the Idea to Ready review (`docs/initiatives/idea-to-ready/review-record.md`, Moved to #638 with the council): #627 answers Q2 A, Q3 A, Q4 A, Q6 A, Q7 A; and the PRD interrogation of 2026-11-29: UI no, member agent named Overseer, the council convenes in unattended runs. That last answer moved with #624 in this fix run.
 - Re-review after the split. Asked after design review round 3 reached the cap. The maintainer's answer: A, reset this record (rounds 0, earlier rounds under History) so the trimmed documents get a re-review from round 1 on the same pull request.
+- Round 1 of the re-review, the diminishing-returns advisory (recurrence: the council launch-failure and consult-count surfaces drew findings again): "A (recommended): fix the 4 serious ones now. Move the medium and small ones into #618 as tracked items, to be settled when it's built. B: fix all 18 now. That's more rounds, and probably more issues found. C: accept the small ones as known limits." The maintainer's answer: "A".
 
 ## History: 2026-11-29
 
