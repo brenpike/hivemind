@@ -23,7 +23,7 @@ Today:
 6. **Moved with #624.** The answer re-entry decision moved to the follow-on initiative, and this number is not reused.
 7. **The convening rule is data with a per-run cap.** The autonomy table gains a top-level `council_consult` object, never a row, with one value per level and `per_run_cap`. Its initial values are design D8. See the PRD's Convening criterion and design D5 and Convening rule.
 8. **A second model is optional.** Neither Codex nor Fable is required, and `HIVEMIND_COUNCIL_MODELS` sets each Overseer's model. See the PRD's Council criterion and design D17.
-9. **The runner member is a sixth runner-gate script.** `council-member.sh` joins the Synapse Runner Gate, its brief arriving only through `.hivemind/council-inputs-<token>.json`, with `Edit(.hivemind/council-inputs-*.json)` seeded beside the molt and pull request rules (answers Q3 A and Q7 A). It shares only the runner kernel with `run-review.sh`, and names the tool, never a model. See design D10.
+9. **The runner member is a sixth runner-gate script.** `council-member.sh` joins the Synapse Runner Gate, its brief arriving only through `.hivemind/council-inputs-<token>.json`, with `Edit(.hivemind/council-inputs-*.json)` seeded beside the molt and pull request rules (answers Q3 A and Q7 A). It shares only the runner kernel with `run-review.sh`, and names the tool, never a model. The runner member's reply returns only through a reply file that synapse never reads, which the council workflow's member scan reads and scans. See design Runner member script and D10.
 10. **Council text is scanned in code.** The council workflow scans every member opinion and Abathur's output, and a council result needs at least two usable opinions. See the PRD's Council criterion, and design D20, Council workflow and Failure modes.
 11. **The overlord gains no agent.** Answer Q4 A allowed adding `hivemind:abathur` and `hivemind:overseer` to the overlord's Agent allowlist. Because the council workflow's script launches them, the allowlist and the overlord's Write grant are unchanged. See design D11.
 12. **The member is named Overseer.** Synapse is the runner agent and keeps its name, so the member is `overseer` and the judge `abathur`. See design D6.
@@ -46,7 +46,7 @@ Today:
 
 - Fewer maintainer questions: a design decision with no strong recommendation that the council answers strongly is taken and listed for veto, and a real split is asked with the dissent laid out.
 - Each consult costs at least seven agent runs (three Overseers, setting-mode synapse, Abathur and two scans), eight with the runner member and nine with a gate read, plus the council workflow's approval prompt, bounded by `per_run_cap`.
-- A council launch that does not run, or a failed council run, meets ADR-0048 decision 2 and the overlord's existing rules unchanged, and the guide's conductor resolves the decision as it came.
+- A council launch that does not run, or a failed council run, meets the overlord's `## Engine` rules as written, where no Instinct path matches the council, and the guide's conductor asks the decision as it came (design Failure modes).
 - Every taken council decision names each member's angle and model where the maintainer can veto it: the review record and the docs pull request.
 - The council adds no credential and does not change the merge path.
 
