@@ -12,7 +12,7 @@ open:
   high: 0
   medium: 0
   low: 0
-rounds: 1
+rounds: 2
 clean_round: false
 ---
 
@@ -41,11 +41,22 @@ The round was not clean: 17 new findings (3 high, 6 medium, 8 low) and 1 repeat.
 
 Diminishing-returns advisory: recurrence on the council launch-failure and consult-count surfaces; the maintainer's answer: A, fix the serious findings now and defer the medium and low ones to #618.
 
+### Round 2
+
+Reviewed commit `f2d85eb4b6c9dddd912afe227d3735b08ed659ba`, a confirming round over the change since `b8f7f4975430845cc67739d58ccc52c24b91b57d` and the fixes to round 1's findings. The round touches a trust boundary.
+
+- Reviewer `hivemind:cerebrate`, on cerebrate's own model (`HIVEMIND_DESIGN_REVIEW_MODEL` unset), `Memory context: none`. It covered the diff and round 1's fixes, raised no new finding and found RR1B1 unfixed (the runner member's reply file is named nowhere; opinion mode still prints the member output to synapse). Every decision listed for veto had a strong recommendation and took no action irreversible now.
+- Reviewer: the local review tool, the `codex-plugin` preset, on the tool's default model, with base `b8f7f4975430845cc67739d58ccc52c24b91b57d` and the fixed design-review focus. It raised 2 findings, `232e4f85` (RR2R1) and `268ef767` (RR2R2).
+
+The round was not clean: 2 new findings (2 high) and RR1B1 unfixed.
+
+Diminishing-returns advisory: recurrence on the council launch-failure surface; the maintainer's answer: A, a council that does not run or flags injection stops the guide, and the next guide invocation asks the decision.
+
 ## Findings
 
 | ID | Round | Angle | Severity | Disposition | Note |
 | --- | --- | --- | --- | --- | --- |
-| RR1B1 | 1 | B | high | fixed | Runner member opinion mode prints the review tool's free model text to synapse, which relays it before the member scan, while synapse holds the standing commit and push grant. Fix: opinion-mode stdout carries only gated values; the tool's reply goes to a file synapse never reads, and the council workflow reads and scans it (as gather-facts.sh keeps external text in its facts file). |
+| RR1B1 | 1 | B | high | fixed | Runner member opinion mode prints the review tool's free model text to synapse, which relays it before the member scan, while synapse holds the standing commit and push grant. Fix: opinion-mode stdout carries only gated values; the tool's reply goes to a file synapse never reads, and the council workflow reads and scans it (as gather-facts.sh keeps external text in its facts file). Round 2: unfixed (the reply file was named nowhere; opinion mode still printed the member output to synapse); the fix is completed in the design: opinion-mode stdout carries only gated values; the reply file's path is built from the setting-mode token, it is written by council-member.sh, it is of containment kind `council`, and it is deleted after the member scan reads it; the member scan reads it, and code checks the opinion against the member schema. |
 | RR1A1 | 1 | A | high | fixed | No guide step is named where the conductor holds a design decision; solution-design's questions reach the guide run as planner questions, and design-review SKILL.md step 7 copies the rule S2 changes while Existing-path coverage says design-review is unchanged. Fix: name the guide and design-review steps where the conductor holds a design decision and launches the council, plan S2's edit, pin and budget for design-review SKILL.md step 7, and say a taken result reaches the record run through the round comment. |
 | RR1R1 | 1 | review | high | fixed | Local review tool finding `9814c944`: a design-stage council launch failure has no valid ADR-0048 fallback path. Fix within the 2026-11-29 veto: cite only the `## Engine` sentences that apply (a No interrupts the turn and nothing falls back; a refused or blocked launch of a workflow with no matching path continues on none; a started run is reported as it ended), and state that the conductor then asks the design decision of the maintainer as it came, and that a Suspect stop ends the consult and asks the decision. Also closes RR1A7. |
 | RR1R2 | 1 | review | high | rejected | Local review tool finding `8a09fbb9`: the per-run cap trusts a caller-supplied counter. Repeat of R2C15, deferred to #618 by the maintainer's round 2 answer Q2 A (keep the count in code; the council still refuses at or past the passed cap). |
@@ -63,6 +74,8 @@ Diminishing-returns advisory: recurrence on the council launch-failure and consu
 | RR1A9 | 1 | A | low | deferred | None of the documents names #718, and ADR-0047 decision 2's "never" is reversed by #718's delivery caller. Deferred by answer A to #618. |
 | RR1A10 | 1 | A | low | fixed | Record Decisions taken lists two mid-delivery decisions (R1A2's both-callers gate; who may resume or stop a paused delivery). Fix: mark both as moved to #718. Record edit only. |
 | RR1A11 | 1 | A | low | deferred | Idea to Ready's moved decision D25 is not recorded in the design's Decisions. Deferred by answer A to #618. |
+| RR2R1 | 2 | review | high | fixed | Local review tool finding `232e4f85`: a council launch that does not run cannot return control to the conductor (an approval No interrupts the turn; a refused or blocked launch has no matching path). Fix per answer A: a council launch that does not run, or a failed or cut council run, ends the consult and the guide stops with no recovery logic; the decision stays unanswered, and the next guide invocation re-derives the stage and asks it of the maintainer. The PRD, ADR-0047, Design-stage consult and Failure modes say this once (PRD owns it; others cite). |
+| RR2R2 | 2 | review | high | fixed | Local review tool finding `268ef767`: the Suspect path asks the decision after an injection-suspect hard stop. Fix per answer A: a suspect result is terminal: the guide stops blocked with the injection-suspect escalation and handles no decision in that turn; the next guide invocation asks the decision. No journal entry follows a suspect verdict. |
 
 ## Decisions taken, listed for veto
 
@@ -79,6 +92,7 @@ Diminishing-returns advisory: recurrence on the council launch-failure and consu
 - The ADR-0036 decision 6, ADR-0037 and ADR-0045 decision 7 amendments leave ADR-0047 for the follow-on initiative's own ADR (this fix run). Strong. Touches an ADR amendment.
 - The trim's own choices (this fix run): D2, D12, D15, D16, D18, D19 and ADR-0047 decision 6 are removed and their numbers are not reused; the hand-off `caller` key stays, with the one value `design`; the worst-case result-size bound moves into the design check of Council workflow. Strong. Touches scope.
 - RR1B1 fix: the member scan reads the runner member's reply file, scans it with the other opinions, and returns the runner's opinion checked against the member schema. Strong. Touches trust.
+- RR1B1 completion (round 2's fix run): council-member.sh's clean mode, run by synapse right after the member scan, deletes the runner member's reply file. Strong. Touches a trust boundary.
 
 ## Decisions asked
 
@@ -90,6 +104,7 @@ Diminishing-returns advisory: recurrence on the council launch-failure and consu
 - Carried from the Idea to Ready review (`docs/initiatives/idea-to-ready/review-record.md`, Moved to #638 with the council): #627 answers Q2 A, Q3 A, Q4 A, Q6 A, Q7 A; and the PRD interrogation of 2026-11-29: UI no, member agent named Overseer, the council convenes in unattended runs. That last answer moved with #624 in this fix run.
 - Re-review after the split. Asked after design review round 3 reached the cap. The maintainer's answer: A, reset this record (rounds 0, earlier rounds under History) so the trimmed documents get a re-review from round 1 on the same pull request.
 - Round 1 of the re-review, the diminishing-returns advisory (recurrence: the council launch-failure and consult-count surfaces drew findings again): "A (recommended): fix the 4 serious ones now. Move the medium and small ones into #618 as tracked items, to be settled when it's built. B: fix all 18 now. That's more rounds, and probably more issues found. C: accept the small ones as known limits." The maintainer's answer: "A".
+- Round 2 of the re-review, the diminishing-returns advisory (recurrence: the council launch-failure surface drew findings again): "When the council doesn't run, or flags injection, the guide just stops. The next time you run the guide, it asks you that decision directly. No special recovery logic. A (recommended): apply that narrow fix plus finish the reply-file fix, then the final round. B: something else." The maintainer's answer: "A".
 
 ## History: 2026-11-29
 
