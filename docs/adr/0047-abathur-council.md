@@ -45,8 +45,8 @@ Today:
 ## Consequences
 
 - Fewer maintainer questions: a design decision with no strong recommendation that the council answers strongly is taken and listed for veto, and a real split is asked with the dissent laid out.
-- Each consult costs at least seven agent runs (three Overseers, setting-mode synapse, Abathur and two scans), eight with the runner member and nine with a gate read, plus the council workflow's approval prompt, bounded by `per_run_cap`.
-- A council launch that does not run, or a failed council run, meets the overlord's `## Engine` rules as written, where no Instinct path matches the council, and the guide's conductor asks the decision as it came (design Failure modes).
+- Each consult costs at least seven agent runs (three Overseers, setting-mode synapse, Abathur and two scans), nine with the runner member (its opinion-mode and clean-mode synapse runs) and ten with a gate read, plus the council workflow's approval prompt, bounded by `per_run_cap`.
+- The PRD's Council criterion says what ends the consult and stops the guide: a council launch that does not run, a failed or cut council run, or a suspect stop. The overlord's `## Engine` rules stay as written, and no Instinct path matches the council (design Failure modes).
 - Every taken council decision names each member's angle and model where the maintainer can veto it: the review record and the docs pull request.
 - The council adds no credential and does not change the merge path.
 
