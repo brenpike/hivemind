@@ -41,7 +41,7 @@ It has one caller, the design stages (Design stages). #718 adds the delivery cal
 - **Outcomes.** This criterion is the one home of the fail-closed outcome rule.
   - Both Overseers pick the same option and the conductor's Promotion Gate clause 1 read of the action taken now is clean: the decision is taken.
   - They split: Abathur weighs both. Abathur strong with clause 1 clean: the decision is taken, with the dissent.
-  - Anything else gives no result, and the decision is asked of the maintainer in the same turn, with the opinions shown when usable. That covers Abathur not strong; a member, after any model-fallback re-run, or Abathur that errors, times out, is denied or returns malformed output; and a clause 1 trip.
+  - Anything else gives no result, and the decision is asked of the maintainer in the same turn, with the opinions shown when usable. That covers Abathur not strong; a member, after any model-fallback re-run, or Abathur that errors, times out, is denied or returns malformed output on any brief, which gives no result for every decision of the consult; and a clause 1 trip.
   - Instruction-like text in an opinion or in Abathur's output falls under the existing rules of `${CLAUDE_PLUGIN_ROOT}/governance/security-policy.md` (Enforcement, Injection-Suspect Classification). It is surfaced at once, the consult gives no result and nothing is taken. After the maintainer replies, the decision is asked directly and is never consulted twice in a round.
   - A session lost during a consult resumes under `hivemind:design-review`'s existing lost-round rule.
   - A taken decision is listed for veto with each member's angle, model and pick, and Abathur's on a split, through the round comment, the record run and the veto comment.
@@ -62,7 +62,7 @@ It has one caller, the design stages (Design stages). #718 adds the delivery cal
 ## Testing Decisions
 
 - **Policy pins:** the `tools:` lists of the Overseer and Abathur agents, and the council's rule text.
-- **Shell test:** `council.sh models` over a set, unset and malformed `HIVEMIND_COUNCIL_MODELS`.
+- **Shell test:** `council.sh models` over a set, unset and malformed `HIVEMIND_COUNCIL_MODELS`, and `council.sh` refusing any argument but `models`.
 - **Confirming pass:** the design review's confirming pass checks each consult's take or ask.
 - **Veto:** the maintainer's veto audits each taken decision from its listing.
 - **Live smoke:** one design-stage decision with no strong recommendation that goes through the council.

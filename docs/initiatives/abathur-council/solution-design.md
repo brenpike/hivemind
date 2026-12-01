@@ -26,7 +26,7 @@ Checked at commit `5e46dc69`, whose `plugin/` and `tools/` equal main at `14d90d
 
 `hivemind:council`, at `plugin/skills/council/SKILL.md`, run in the main session by the conductor at Design-stage consult, never by a workflow or an agent. One consult takes every eligible design decision of the round (D5). Its procedure: run `council.sh models`; launch two Overseers in parallel, one Agent call each, on the angles `risk` (correctness and risk) and `fit` (fit with the project's documented principles and ADRs), each on its listed model and given every brief of the consult as data; when they pick different options on any brief, launch one Abathur call with each split brief and both opinions on it as data; then apply Outcome rule. Its `allowed-tools` grants only `Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/council/scripts/council.sh" *)`.
 
-`council.sh models`, in `plugin/skills/council/scripts/council.sh`, reads `HIVEMIND_COUNCIL_MODELS`, a comma- or space-separated list whose entry 1 sets the risk Overseer's model and entry 2 the fit Overseer's, with design-review.sh's pattern and fallback. It prints `risk=<model>` or `risk=default`, the same for `fit`, and `setting=invalid` when any entry fails the pattern or the list holds more than two entries, which sets both to `default`. `default` leaves the Agent call's model unset. With no model configured, the members differ by angle only, and the listing says so.
+`council.sh models`, in `plugin/skills/council/scripts/council.sh`, reads `HIVEMIND_COUNCIL_MODELS`, a comma- or space-separated list whose entry 1 sets the risk Overseer's model and entry 2 the fit Overseer's, with design-review.sh's pattern and fallback. It prints `risk=<model>` or `risk=default`, the same for `fit`, and `setting=invalid` when any entry fails the pattern or the list holds more than two entries, which sets both to `default`. `default` leaves the Agent call's model unset. With no model configured, the members differ by angle only, and the listing says so. It takes exactly one argument, `models`: no argument, more than one, or any other value exits non-zero before reading the setting, so the skill's `*` grant reaches no other mode.
 
 ### Overseer agent
 
@@ -68,7 +68,7 @@ The conductor is the main-session overlord running hivemind:design-review for th
 
 ### Opinion and verdict forms
 
-`plugin/agents/overseer.md` owns the opinion form, and `plugin/agents/abathur.md` the verdict form. This design fixes only what the conductor reads. An opinion names, per brief, one of its option ids, a strength `strong`, `weak` or `none`, and a why written for the user. A verdict names one option id of its split brief, a strength `strong` or `none`, and a why. Output the conductor cannot read in its form is malformed (Failure modes). No member or Abathur text changes a brief's options, problem, criticality, assumptions or gate.
+`plugin/agents/overseer.md` owns the opinion form, and `plugin/agents/abathur.md` the verdict form. This design fixes only what the conductor reads. An opinion names, per brief, one of its option ids, a strength `strong`, `weak` or `none`, and a why written for the user. A verdict names one option id of its split brief, a strength `strong` or `none`, and a why. Output the conductor cannot read in its form, on any brief, makes the whole call malformed (Failure modes). No member or Abathur text changes a brief's options, problem, criticality, assumptions or gate.
 
 ### Outcome rule
 
@@ -174,7 +174,7 @@ Asked after design re-review round 3 (Q2 and Q4, A recommended); the maintainer'
 #618 runs this repository's gate, `bash tools/validate.sh --changed`, at its validate state. The suites are this repository's; a consumer project needs none of them, and the council runs there with only the plugin installed.
 
 - **Policy pins.** A new `tests/policy/safety-*.json` fixture, in the form of `tests/policy/safety-planner-no-write.json`, pins the Overseer and Abathur `tools:` lists to exactly Read, Glob and Grep. `tests/policy/safety-design-decision-rule.json` is updated to pin the changed rule and each consumer that names it (P3), including step 7's citation in design-review SKILL.md and idea-to-ready's citation. The step 7 pins of `tests/policy/safety-design-review-rules.json` stay: the critical and high dispositions, the record-edit fix and the later-round rejection.
-- **Shell test.** A new `tools/test_council.sh`, routed in `tools/validate.sh` as `tools/test_design_review.sh` is, proves `council.sh models`: unset, one entry, two valid entries, an entry outside the pattern and more than two entries.
+- **Shell test.** A new `tools/test_council.sh`, routed in `tools/validate.sh` as `tools/test_design_review.sh` is, proves `council.sh models`: unset, one entry, two valid entries, an entry outside the pattern and more than two entries, and its exit with no argument, an extra argument or an unknown one.
 - **Build.** The build's size limits and drift check prove (PRD, Size) with the brief field.
 - **In use.** The confirming round checks each council-taken decision listed for veto, the maintainer's veto listing shows each member's angle, model and pick, and the PRD's live smoke runs after #618 merges.
 
