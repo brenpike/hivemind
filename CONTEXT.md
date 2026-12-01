@@ -35,16 +35,16 @@ The runner agent — a haiku relay that runs one committed hivemind script (fact
 _Avoid_: runner, shell agent
 
 **Council**:
-The decision service for a choice with no strong recommendation, which is a recommendation of strength weak or none. Its own code launches the members and then **Abathur**, and its result keeps the dissent and each member's angle and model.
+The decision service for a choice with no strong recommendation, which is a recommendation of strength weak or none. Its caller launches two read-only **Overseer** agents and, on a split, **Abathur**. A taken decision is listed for veto with each member's angle, model and pick.
 _Alias_: Abathur council
 _Avoid_: panel, jury, second opinion, consensus
 
 **Abathur**:
-The read-only council agent that weighs the members' opinions into one recommendation and its strength. Not a bioform.
+The read-only council agent that weighs the two Overseers' opinions into one recommendation and its strength, only when they split. Not a bioform.
 _Avoid_: judge, arbiter
 
 **Overseer**:
-A read-only council member agent: gives one opinion on one decision from an assigned angle, on an assigned model. Not a bioform.
+One of two read-only council member agents: gives one opinion per decision from its assigned angle, on its configured model or its own. Not a bioform.
 _Avoid_: council member agent
 
 **Local-Reviewer**:

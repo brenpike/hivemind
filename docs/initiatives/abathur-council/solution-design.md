@@ -1,98 +1,64 @@
 # Solution design: Abathur council
 
-This is the HOW for [docs/prds/abathur-council.md](../../prds/abathur-council.md). Epic #716, seeded from #638, tracks it; slice #618 moved here from Idea to Ready (#614), and Seam order splits one more, S2, from it. #624, which also moved here, the built-script size reduction (S1) and the unattended outcome (S3) belong to the follow-on initiative, whose source is this design at commit `de1284bf6c96db25702c2cc4488cc432a97544a9`. The design-stage ADR is [ADR-0047](../../adr/0047-abathur-council.md). It works in a consumer project with only the plugin installed: a second model, the local review tool, Codex, Fable and CI are each optional, detected and given a stated fallback (`docs/engineering-principles.md` P26). Terms are those of [CONTEXT.md](../../../CONTEXT.md): **Council**, **Abathur**, **Overseer** and **Synapse**. A new term this design needs is described where it is first used. #618 updates the glossary's **Synapse** entry from five exact runner commands to six (Synapse Runner Gate seam).
+This is the HOW for [docs/prds/abathur-council.md](../../prds/abathur-council.md). Epic #716, seeded from #638, tracks it, and slice #618 moved here from Idea to Ready (#614). The follow-on initiative is #718. It holds the mid-delivery use (#624), whose design source is this design at commit `de1284bf6c96db25702c2cc4488cc432a97544a9`, and every part that moved out in design re-review round 3 (D22), whose source is this design at commit `5e46dc693418ed1fdfa8b6e281a4fda6aca00d44`. The design-stage ADR is [ADR-0047](../../adr/0047-abathur-council.md). It works in a consumer project with only the plugin installed: a second model is optional, detected and given a stated fallback (`docs/engineering-principles.md` P26). Terms are those of [CONTEXT.md](../../../CONTEXT.md): **Council**, **Abathur** and **Overseer**.
 
-Council policy is the PRD's, cited by criteria label, as (PRD, Convening), and never copied here: the never-sent set, the explicit `needs_user_fact` `false` mark, the per-run cap, the outcomes, the usable member count and the second-model rule. Each mechanism below is stated once, at its section, and cited elsewhere.
+Council policy is the PRD's, cited by criterion label, as (PRD, Outcomes), and never copied here. Each mechanism below is stated once, at its section, and cited elsewhere.
 
-The design builds on what Idea to Ready moved here: decisions D12, D13, D14, D16, D18, D21, D22, D23, D26 and D30 under "Decisions moved to the council initiative" in [docs/initiatives/idea-to-ready/solution-design.md](../idea-to-ready/solution-design.md), the answers Q2 A, Q3 A, Q4 A, Q6 A, Q7 A and Q8 A under "Moved to #638 with the council" in [its review record](../idea-to-ready/review-record.md), and the deferred finding R4B4 of that record. Each moved decision is recorded under Decisions with its new number and its Idea to Ready number. The council text those decisions first had, at the parent of commit `7931ea1e`, is a source, not a contract: where the code changed since, this design follows the code.
+Of what Idea to Ready moved here, this design still holds decisions D12, D13, D14, D16, D21, D23, D26 and D30, under "Decisions moved to the council initiative" in [docs/initiatives/idea-to-ready/solution-design.md](../idea-to-ready/solution-design.md), and answers Q2 A, Q4 A, Q6 A and Q8 A, under "Moved to #638 with the council" in [its review record](../idea-to-ready/review-record.md). Each is recorded under Decisions with its new number.
 
 ## Context and code truth
 
-Checked at commit `b58bd949`, whose `plugin/` and `tools/` equal main at `14d90dd0`. Line numbers are at that commit. Each fact names what exists today; Components say what changes.
+Checked at commit `5e46dc69`, whose `plugin/` and `tools/` equal main at `14d90dd0`. Line numbers are at that commit. Each fact names what exists today; Components say what changes.
 
-- **Decision autonomy table.** `plugin/references/decision-autonomy-table.json` has levels `high`, `balanced` and `low`, default `high`, six hard stops and thirteen rows. `planner_question` is `auto` at `high` and `surface` at `balanced` and `low`, resolved at `standard-delivery.plan`, `analysis-only.analyze` and `pr-feedback-remediation.plan`. There is no unattended level and no park action yet (#607).
-- **Decision brief schema.** `plugin/references/decision-brief-schema.json` has `additionalProperties` false and requires `id`, `kind`, `problem`, `criticality`, `options`, `recommendation`, `assumptions` and `gate`. `recommendation.strength` is `strong`, `weak` or `none`. It has no dissent, no member provenance and no field for a fact only the user holds. Cerebrate reads the schema file for field meanings before returning a question (`plugin/agents/cerebrate.md:87`).
-- **Its bundled copies.** The build bundles the schema into each built script as `BRIEF_SCHEMA`, cut by `projectSchema` (`tools/build_workflows.mjs:248`), which drops every title and description and keeps every validation keyword. All three built scripts carry it: standard-delivery and pr-feedback-remediation build their plan result schema from it (`main.js:347`; `plugin/workflow-src/pr-feedback-remediation/main.js:121`), and analysis-only its analysis schema (`plugin/workflow-src/analysis-only/main.js:218`). A data constant is written as `JSON.stringify(data, null, 1)` with leading spaces removed (`build_workflows.mjs:451`), one key or element per line. One optional boolean field, `"needs_user_fact": {"type": "boolean"}`, costs 42 characters in each built script; its description costs none.
-- **Size limits.** `tools/build_workflows.mjs` fails a built script longer than `MAX_BUILT_SCRIPT_LENGTH`, 193000 characters (`build_workflows.mjs:286`, enforced at `:863`), a 7000 margin under `WORKFLOW_APPROVAL_LIMIT`, 200000, above which the Workflow approval dialog of Claude Code 2.1.308 offers only No (`:285`). It also bounds each line to `MAX_BUILT_LINE_LENGTH` 2048 and the sum of squared line lengths to `MAX_BUILT_LINE_SQUARES` 50000000 (`:309-310`), and the characters of string and template literals, counted by `countProseCharacters`, to each script's entry in `tests/policy/prose-byte-budget.json`. Measured at `b58bd949`, as the string length of the file read as UTF-8:
-
-  | Built script | Length | Free under 193000 | Literal characters | Literal budget | Longest line | Squared-length sum |
-  |---|---|---|---|---|---|---|
-  | `plugin/workflows/standard-delivery.js` | 192770 | 230 | 41624 | 42084 | 384 | 14592033 |
-  | `plugin/workflows/pr-feedback-remediation.js` | 177876 | 15124 | 37894 | 38065 | 346 | 12992203 |
-  | `plugin/workflows/analysis-only.js` | 63726 | 129274 | 15187 | 15772 | 247 | 3875448 |
-
-- **Synapse Runner Gate.** `plugin/hooks/synapse-gate.sh` lets `hivemind:synapse` run five runner scripts with no prompt, only in exact form: `molt.sh`, `gather-facts.sh`, `create-working-branch.sh`, `bump-type.sh` and `open-plan-pr.sh` (`plugin/governance/security-policy.md`, Synapse Runner Gate). Synapse's Write is allowed only to `.hivemind/molt-inputs-<token>.json` and `.hivemind/pr-inputs-<token>.json`, checked by `hivemind_inputs_path_problem` in `plugin/skills/_shared/containment.sh`. `plugin/skills/_shared/settings-merge.sh:398-400` seeds `Edit(.hivemind/seed-inputs-*.json)`, `Edit(.hivemind/molt-inputs-*.json)` and `Edit(.hivemind/pr-inputs-*.json)`, which approve synapse's Write when the hook cannot decide (a recorded residual of that section). Workflow scripts start synapse; it is not in the overlord's Agent allowlist.
-- **Overlord launch.** `plugin/agents/overlord.md` (`## Engine`) launches only the workflows that section names, through `hivemind:route-workflow`, with fixed args: `request`, `trunk`, `references`, and for standard-delivery `local_review`, `draft`, `attribution` and, when settled before launch, `decisions`. Its Agent allowlist (`overlord.md:14`) is general-purpose, cerebrate, drone, changeling, local-reviewer and github-reviewer. A No at the Workflow approval prompt interrupts the turn: nothing runs and nothing falls back. A refused or blocked launch (denied, not found, or workflows turned off) continues on Instinct on the path that matches its workflow, and only `standard-delivery`, `analysis-only` and `pr-feedback-remediation` have one. A started `standard-delivery` run, except a guide run, that fails or ends blocked continues from the branch's last commit; a started run of any other workflow is reported as it ended. A cut notice counts as a failed run.
-- **Design stages.** The guide, `hivemind:idea-to-ready`, writes every design through a standard-delivery guide run (`compose --kind design`, `plugin/skills/idea-to-ready/scripts/idea-to-ready.sh:1519`), so a design decision hivemind:solution-design returns as a question reaches the run as a planner question. The guide's own decisions follow the design-decision rule (`plugin/skills/idea-to-ready/SKILL.md:42`). That rule, in `plugin/governance/decision-autonomy.md` (Review Calls), asks a design decision with no strong recommendation, "never deferred (brenpike/hivemind#638 may change that only by its own ADR)". This is ADR-0046's interim rule ([ADR-0046](../../adr/0046-idea-to-ready-process.md) decision 8, answer Q16 A). `plugin/skills/design-review/SKILL.md` (`## Procedure`) step 7 (`:55`) copies that rule's ask clause with no citation: "A design decision with a weak or absent recommendation is asked of the maintainer, never deferred."
-- **Local review tool.** `plugin/skills/adaptation-cycle/scripts/run-review.sh` reads `HIVEMIND_LOCAL_REVIEWER` once: unset gives the `codex-plugin` preset when a Codex companion script is installed, else `skipped: no-reviewer`; `codex-plugin` runs the preset through the companion task command with a prompt (ADR-0042, Amendment 2026-11-26); a JSON argv list runs with no shell; anything else is `skipped: bad-setting`. It checks the work tree before and after, never names a model, and only the local-reviewer agent calls its skill ([ADR-0042](../../adr/0042-tool-neutral-local-review.md) decisions 7 and 9).
-- **Reviewer model fallback.** `HIVEMIND_DESIGN_REVIEW_MODEL` is read by `plugin/skills/design-review/scripts/design-review.sh` (`model`, `:350`): unset or malformed runs the pass on cerebrate's own model, malformed is reported as invalid, a model the call cannot reach re-runs the pass on cerebrate's own model, and the record names each pass's model (ADR-0046 decision 6).
-- **Prose budgets.** Measured as CHECK 18 measures, bytes with CR stripped, against `tests/policy/prose-byte-budget.json`: `plugin/agents/overlord.md` 29947 of 29992 (45 free), `plugin/agents/synapse.md` 1726 of 1727 (1 free), `plugin/governance/security-policy.md` 23778 of 23856 (78 free), `plugin/governance/decision-autonomy.md` 8885 of 8899 (14 free), `plugin/agents/cerebrate.md` 16895 of 16895 (0 free), `plugin/skills/idea-to-ready/SKILL.md` 7427 of 7443 (16 free), `plugin/skills/design-review/SKILL.md` 6936 of 6959 (23 free).
-- **Scan step.** `runScanStep`, `buildScanPrompt` and `describeScanProblem` (`plugin/workflow-src/lib/facts.js:511-574`) and `runPassScan` (`plugin/workflow-src/lib/runner.js:302`) are bound to a facts file: the prompt has the scan read the facts file's external texts, one per `text_id`, and the problem text names a planning stop.
-- **No council code exists.** No Abathur or Overseer agent, no council workflow and no `needs_user_fact` field exist on main.
+- **Decision brief schema.** `plugin/references/decision-brief-schema.json` has `additionalProperties` false and requires `id`, `kind`, `problem`, `criticality`, `options`, `recommendation`, `assumptions` and `gate`; `recommendation.strength` is `strong`, `weak` or `none`. It has no field for a fact only the user holds.
+- **Its bundled copies.** The build bundles the schema into each built script as `BRIEF_SCHEMA`, cut by `projectSchema` (`tools/build_workflows.mjs:248`), which drops every title and description. A data constant is written one key or element per line with leading spaces removed (`:451`), so one optional boolean field, `"needs_user_fact": {"type": "boolean"}`, costs 42 characters in each built script, and its description costs none.
+- **Size limits.** The build fails a built script longer than `MAX_BUILT_SCRIPT_LENGTH`, 193000 characters (`build_workflows.mjs:286`, enforced at `:863`), a 7000 margin under `WORKFLOW_APPROVAL_LIMIT`, 200000 (`:285`). It also bounds each line to 2048 and the sum of squared line lengths to 50000000 (`:309-310`). Measured at `5e46dc69`, as the string length of the file read as UTF-8: `plugin/workflows/standard-delivery.js` 192770 (230 free under 193000), `plugin/workflows/pr-feedback-remediation.js` 177876 (15124 free) and `plugin/workflows/analysis-only.js` 63726 (129274 free).
+- **Overlord.** Its Agent allowlist (`plugin/agents/overlord.md:14`) is general-purpose, cerebrate, drone, changeling, local-reviewer and github-reviewer. `## Engine` launches only the workflows it names, through `hivemind:route-workflow`; this design leaves it as written.
+- **Design-decision rule.** `plugin/governance/decision-autonomy.md:73` (Review Calls) takes a design decision with a strong recommendation and lists it for veto, and asks a weak or absent one, "never deferred (brenpike/hivemind#638 may change that only by its own ADR)": ADR-0046's interim rule ([ADR-0046](../../adr/0046-idea-to-ready-process.md) decision 8, answer Q16 A). The gate reads Promotion Gate clause 1 only, applied to the action taken now, and take or ask is judgment, with no `decide()`. `plugin/skills/idea-to-ready/SKILL.md:42` cites the rule, then copies its take and ask clauses. `plugin/skills/design-review/SKILL.md` step 7 (`:55`) copies its ask clause with no citation: "A design decision with a weak or absent recommendation is asked of the maintainer, never deferred."
+- **Lost-round rule.** design-review SKILL.md step 2 (`:48`): "`next=<n>`: run round `<n>`. A lost session resumes here from the record's rounds." Its passes are main-session Agent calls (ADR-0046 decision 6).
+- **Reviewer model.** `plugin/skills/design-review/scripts/design-review.sh` `run_model` (`:349`) reads `HIVEMIND_DESIGN_REVIEW_MODEL` against the pattern `^[A-Za-z0-9][A-Za-z0-9._:\[\]-]{0,63}$` (`:352`): unset prints `model=default`, malformed prints `model=default` and `setting=invalid`. Step 3 re-runs a pass on cerebrate's own model when its model cannot be reached.
+- **Prose budgets.** Measured as CHECK 18 measures, bytes with CR stripped, against `tests/policy/prose-byte-budget.json`: `plugin/agents/overlord.md` 29947 of 29992 (45 free), `plugin/governance/decision-autonomy.md` 8885 of 8899 (14 free), `plugin/skills/idea-to-ready/SKILL.md` 7427 of 7443 (16 free), `plugin/skills/design-review/SKILL.md` 6936 of 6959 (23 free).
+- **No council code exists.** No `hivemind:council` skill, no `council.sh`, no Abathur or Overseer agent and no `needs_user_fact` field exist on main.
 
 ## Components
 
-### Council workflow
+### Council skill
 
-A new workflow script, `hivemind:council`, built to `plugin/workflows/council.js` from `plugin/workflow-src/council/`. It is the design stages' decision service: it takes one design hand-off value (Hand-off value), runs the council and returns one result (Council workflow result). It is launched only by the overlord, never routed by `hivemind:route-workflow`. It writes only two files: the runner member's inputs file, through synapse, and the reply file, through `council-member.sh`; each is deleted after it is read (State and ownership). It makes no git change.
+`hivemind:council`, at `plugin/skills/council/SKILL.md`, run in the main session by the conductor at Design-stage consult, never by a workflow or an agent. One consult takes every eligible design decision of the round (D5). Its procedure: run `council.sh models`; launch two Overseers in parallel, one Agent call each, on the angles `risk` (correctness and risk) and `fit` (fit with the project's documented principles and ADRs), each on its listed model and given every brief of the consult as data; when they pick different options on any brief, launch one Abathur call with each split brief and both opinions on it as data; then apply Outcome rule. Its `allowed-tools` grants only `Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/council/scripts/council.sh" *)`.
 
-Its code first checks eligibility, the convening rule, the cap and the size: an explicit `needs_user_fact` `false`, no strong recommendation, a gate clean on Promotion Gate clause 1, `council_consult` `consult` at the run's level, `consults` below `per_run_cap`, and a council result whose worst-case size fits within the council run's notice budget, the `noticeBudget()` it bundles from `lib/result.js`. That size is the brief, four members and the dissent at their length bounds (Council result contract), plus the one-line `message`. The level is the table's `default_level` until #607 lets scripts read the run's level; no launch arg carries a level. When any check fails, nothing convenes, and the result is the no-result form of Council workflow result. Its steps, in order:
-
-1. **Setting.** Synapse runs `council-member.sh` in setting mode, which also prints the token of the runner member's inputs file (Runner member script).
-2. **Members.** The script launches three or four members in parallel: three Overseers, on the angles `risk` (correctness and risk), `value` (effort against value) and `fit` (fit with the project's documented principles and ADRs), plus the runner member, on angle `all`, when the local review tool can run.
-3. **Member scan.** One scan step, run by the council-only scan function, reads the Overseer opinions and the reply file and scans them together (Trust boundaries). It returns the runner member's opinion, which code checks against the member schema (Council result contract); a runner opinion that fails is dropped as off schema. Right after the member scan, whatever its verdict, a suspect one included, synapse runs `council-member.sh` in clean mode when a reply file was written.
-4. **Abathur.** The script launches Abathur with the brief and the scanned opinions as data.
-5. **Abathur scan.** One scan step reads Abathur's output.
-6. **Gate read.** Only when Abathur names an option other than the brief's recommended one: one fresh hivemind:cerebrate call reads that option against the Promotion Gate and returns the brief schema's gate object, all three clauses set. That read stands as the producer's gate, and its one owner is (PRD, Every gate stays the producer's); only clause 1 counts. The call's task is the gate-read task #618 adds to `plugin/agents/cerebrate.md`, since the agent owns its own prose and the script passes only the task and the data (`docs/engineering-principles.md` P24).
-7. **Compose.** Code composes the council result (Council result contract).
-8. **Resolve.** The script returns the council result and resolves nothing; the guide's conductor takes or asks it (Design-stage consult).
-
-The guide's conductor decides to convene; the workflow's code launches the members (PRD, Council). It bundles `schema.js` and `result.js` from `plugin/workflow-src/lib/`, so it holds the same `BRIEF_SCHEMA` and `AUTONOMY_TABLE` as the other scripts. Since the scan step of `lib/` is bound to a facts file (Context and code truth), it bundles a new council-only scan function from `plugin/workflow-src/council/`, which the build prunes from the other built scripts. The scan code of `lib/facts.js` and `lib/runner.js` stays byte-identical, so the scan adds nothing to built standard-delivery.
-
-### Abathur agent
-
-`plugin/agents/abathur.md`, read-only (Trust boundaries). It weighs the members' opinions on one brief and returns only its output (Council result contract).
+`council.sh models`, in `plugin/skills/council/scripts/council.sh`, reads `HIVEMIND_COUNCIL_MODELS`, a comma- or space-separated list whose entry 1 sets the risk Overseer's model and entry 2 the fit Overseer's, with design-review.sh's pattern and fallback. It prints `risk=<model>` or `risk=default`, the same for `fit`, and `setting=invalid` when any entry fails the pattern or the list holds more than two entries, which sets both to `default`. `default` leaves the Agent call's model unset. With no model configured, the members differ by angle only, and the listing says so.
 
 ### Overseer agent
 
-`plugin/agents/overseer.md`, read-only (Trust boundaries). It gives one opinion on one brief from its assigned angle, on its assigned model (Council result contract), and can read the code a question names.
+`plugin/agents/overseer.md`, read-only, with `tools:` Read, Glob and Grep (Trust boundaries). One call gives one opinion per brief from its assigned angle (Opinion and verdict forms), and can read the code and documents a brief names.
 
-### Runner member script
+### Abathur agent
 
-`plugin/skills/council-member/scripts/council-member.sh` with `plugin/skills/council-member/SKILL.md`, the sixth script of the Synapse Runner Gate (D10). Three modes:
-
-- **Setting mode** prints `runner=<tool>` or `runner=none`, `models=<list>`, `setting=valid` or `setting=invalid`, and `token=<token>`, a token the script makes, at most 64 characters, the inputs token class. The inputs path `.hivemind/council-inputs-<token>.json` is built from it, so two councils in one checkout never share a file. `<tool>` is `codex-plugin` for the preset or the basename of argv[0] for a JSON argv list, read from `HIVEMIND_LOCAL_REVIEWER` exactly as `run-review.sh` reads it. `models` is read from `HIVEMIND_COUNCIL_MODELS`, a comma- or space-separated list of model names; entry `i` sets Overseer `i`'s model, and a missing entry leaves that Overseer on its own model. A value with an entry outside design-review.sh's model pattern, `^[A-Za-z0-9][A-Za-z0-9._:\[\]-]{0,63}$` (`plugin/skills/design-review/scripts/design-review.sh:352`), is invalid.
-- **Opinion mode** reads the brief from its inputs file `.hivemind/council-inputs-<token>.json`, only after `hivemind_assert_inputs_contained`, runs the configured tool with a fixed opinion prompt that holds the brief as data, and writes the tool's reply to the reply file `.hivemind/council-reply-inputs-<token>.json`. That path is built from the setting-mode token and is of its own containment kind `council-reply`, so the seeded `Edit(.hivemind/council-inputs-*.json)` rule never matches it. It writes only after `hivemind_inputs_path_problem` passes, and only when nothing is at that path. Its stdout carries only gated values, `reply=written` or `skipped: <reason>` with a fixed reason word, never the tool's text. A tool that cannot run or changes the work tree, or anything already at the reply path, prints `skipped: <reason>`, writes no reply file and gives no opinion. Its kernel deadline and the Bash timeout synapse's prompt sets are stated together: the deadline is 570 seconds less the seconds the script has spent, below the Bash tool's `timeout` of 600000 ms, as run-review.sh's 570-second budget sits below the review call's 600000 ms (`run-review.sh:201`).
-- **Clean mode** deletes the reply file through `hivemind_remove_inputs_file` kind `council-reply`.
-
-Per `docs/engineering-principles.md` P9 it shares only the runner's kernel with `run-review.sh`: the reviewer-setting read and argv check, the no-shell run under `timeout -k 5 <deadline>`, the before/after work-tree check and the reply JSON extraction. The kernel moves to `plugin/skills/_shared/runner-kernel.sh`; review mode's behavior and output do not change.
+`plugin/agents/abathur.md`, read-only, with `tools:` Read, Glob and Grep. Launched only on a split, it weighs the two opinions on each split brief and returns one verdict per brief (Opinion and verdict forms). It never picks the members it judges.
 
 ### Brief field
 
 `plugin/references/decision-brief-schema.json` gains one optional boolean, `needs_user_fact`, whose description gives its meaning (Brief field contract). Nothing else in the shared brief changes (D3).
 
-### Convening rule
+### Overlord allowlist
 
-`plugin/references/decision-autonomy-table.json` gains a top-level object `council_consult`, beside `rows` and never a row: one value per level, `consult` or `skip`, and an integer `per_run_cap` (D5, D8). `projectAutonomyTable` projects it, so every built script carries it. `rows` and `hard_stops` are unchanged, so no call site can pass it as a kind. #618 adds it and the projection, and the council workflow reads it in place of the guide (Council workflow).
-
-### Overlord council rules
-
-`plugin/agents/overlord.md` (`## Engine`) gains the Overlord hand-off rule in two slices: #618 adds the clauses that name `hivemind:council`, launch it and relay its result; S2 adds the guide's launch. Its Agent allowlist and its Write grant do not change (D11).
+`plugin/agents/overlord.md:14` gains `hivemind:overseer` and `hivemind:abathur` (D11). `## Engine` stays as written, and the Write grant is unchanged; the only other edit is the cut Prose budget check names.
 
 ### Design-stage consult
 
-The guide, in `plugin/skills/idea-to-ready/SKILL.md`, and the design-decision rule in `plugin/governance/decision-autonomy.md` (Review Calls) change once the council ships. The guide's conductor is the producer of each design decision's brief, `needs_user_fact` and `gate` included. It holds a design decision at one step: hivemind:design-review `## Procedure` step 7, reached from the guide's `review` next action, where a finding's fix is a design decision with no strong recommendation. There it launches `hivemind:council` through the S2 clauses of Overlord hand-off rule, with the design hand-off value (Hand-off value), for each design decision (PRD, Design stages) makes eligible, counts every launch it makes in one guide invocation, and passes that count as `consults`. The council workflow's code, built by #618, checks the eligibility, `council_consult` and the cap (Council workflow): at or past `per_run_cap`, nothing convenes. The conductor takes or asks the result under the design-decision rule (ADR-0047 decision 5), with the results of (PRD, Outcomes), counting Promotion Gate clause 1 only (PRD, Every gate stays the producer's). A launch that does not run, a run that fails, ends blocked or is cut, and a Suspect stop each end the consult as (PRD, Council) states; Failure modes gives the `## Engine` sentence each case meets. A taken decision is listed for veto, with each usable member's angle and model, in the round's record update that `comment --kind round` posts. It reaches the record run (`compose --kind record`) only through that comment, because no review text enters a run's request (idea-to-ready `## Guide runs`); the record run writes it to the review record, and `comment --kind veto` lists it on the docs pull request. That veto listing is its only entry (State and ownership, Decision journal). A design decision a guide run raises as a planner question follows the existing planner-question rules; this initiative adds no council path for it.
+One rule, edited once and cited by its consumers:
+
+- The design-decision rule in `plugin/governance/decision-autonomy.md` (Review Calls) sends a design decision held at hivemind:design-review step 7 that (PRD, Convening) makes eligible to `hivemind:council` before it is asked, takes or asks it by Outcome rule, and drops "(brenpike/hivemind#638 may change that only by its own ADR)".
+- design-review step 7 replaces its copied ask clause with a citation of that rule.
+- `plugin/skills/idea-to-ready/SKILL.md` keeps its citation of the rule and drops the copy after it.
+
+The conductor is the main-session overlord running hivemind:design-review for the guide, which keeps the take or ask (PRD, Design stages), and the producer of each brief, `needs_user_fact` and `gate` included. At step 7 it judges each design decision's eligibility under the rule (PRD, Convening) and runs one consult for all eligible decisions of the round (D5). A taken decision is listed for veto, with each member's angle, model and pick, and Abathur's on a split, in the round's record update that `comment --kind round` posts. It reaches the record run (`compose --kind record`) only through that comment, because no review text enters a run's request (idea-to-ready `## Guide runs`), and the docs pull request through `comment --kind veto`. A decision not taken is asked in the same turn and lands under the record's Decisions asked.
 
 ## State and ownership
 
-- **Hand-off value.** Built by the guide's conductor and never stored by the council workflow. The overlord passes it on verbatim and never edits it.
-- **Composed brief and council result.** Built and owned by the council workflow, in memory, returned in its result. Nothing persists them except the design-stage review record.
-- **Member model setting.** `HIVEMIND_COUNCIL_MODELS`, in the `env` block of `.claude/settings.json` or `.claude/settings.local.json`, read only by `council-member.sh` in setting mode. The runner member's tool is `HIVEMIND_LOCAL_REVIEWER`, read the same way.
-- **Convening rule.** `council_consult` in the autonomy table, edited only by a pull request, read by the council workflow in place of the guide.
-- **Design-stage consult count.** The guide's own count of its launches in one invocation, passed as `consults` in the design hand-off value and checked against `per_run_cap` by the council workflow's code (Design-stage consult).
-- **Council inputs file.** `.hivemind/council-inputs-<token>.json`, its `<token>` made and printed by `council-member.sh` in setting mode, written by synapse and deleted by `council-member.sh` after it reads it (`hivemind_remove_inputs_file` kind `council`).
-- **Runner member reply file.** `.hivemind/council-reply-inputs-<token>.json`, of kind `council-reply`, outside the seeded Edit rule, written only by `council-member.sh` in opinion mode, read only by the council workflow's member scan, never by synapse, and deleted by `council-member.sh` in clean mode (Runner member script).
-- **Decision journal.** It holds only taken council decisions, each one bounded entry with every usable member's angle and model, held to the length bounds of Council result contract. ADR-0048 decision 6 stays unchanged. The guide's conductor's veto listing is the entry: listed in the round comment's record update, it reaches the review record only through the record run, and the docs pull request through its veto comment (Design-stage consult). There is no new store: the PRD's Success Metrics are computed from those veto listings.
+- **Member model setting.** `HIVEMIND_COUNCIL_MODELS`, in the `env` block of `.claude/settings.json` or `.claude/settings.local.json`, read only by `council.sh models`. An Overseer with no usable entry runs on, and is listed as, "Overseer's own model".
+- **Opinions and verdicts.** They live only in the conductor's main-session turn: no file and no store holds them.
+- **Taken-decision listing.** Owned by the conductor and carried by the round comment, the record run and the veto comment (Design-stage consult). There is no new store, and ADR-0048 is untouched.
 
 ## Contracts and seams
 
@@ -100,114 +66,68 @@ The guide, in `plugin/skills/idea-to-ready/SKILL.md`, and the design-decision ru
 
 `needs_user_fact` is optional: `true` when the answer needs a fact only the user holds, `false` when it needs none. Its effect on convening is (PRD, Convening). Existing briefs stay valid, and options gain no gate.
 
-### Hand-off value
+### Opinion and verdict forms
 
-`{"caller": "design", "label": <the label it shows>, "consults": <its launches this invocation>, "brief": <the design decision's brief>}`. The guide's conductor builds it and produces that brief, `needs_user_fact` and `gate` included. It carries no level, since the council derives its own (Council workflow), so neither ADR-0036 decision 8 nor ADR-0045 decision 6 is amended. The council workflow checks the cap against `consults` (Council workflow).
+`plugin/agents/overseer.md` owns the opinion form, and `plugin/agents/abathur.md` the verdict form. This design fixes only what the conductor reads. An opinion names, per brief, one of its option ids, a strength `strong`, `weak` or `none`, and a why written for the user. A verdict names one option id of its split brief, a strength `strong` or `none`, and a why. Output the conductor cannot read in its form is malformed (Failure modes). No member or Abathur text changes a brief's options, problem, criticality, assumptions or gate.
 
-### Council result contract
+### Outcome rule
 
-The council-only result shape (D3), returned in the council workflow's result under `council_result`. It holds the whole brief:
-
-- `brief`: the input brief unchanged except `recommendation` and `gate`. Options, option ids, problem, criticality, assumptions and `needs_user_fact` never change.
-  - Abathur `strong` on the input's recommended option: `recommendation` is that option, `strong`, with Abathur's why; `gate` is the input's.
-  - Abathur `strong` on another option: `recommendation` is that option, `strong`, with Abathur's why; `gate` is the gate read's result, copied unchanged, which stands as the producer's gate (PRD, Every gate stays the producer's). With no usable gate read, `recommendation` is the input's with strength `none` and `gate` is the input's.
-  - Abathur `none`: `recommendation` is the input's with strength `none`; `gate` is the input's.
-- `members`: one entry per usable opinion, as many as (PRD, Council) allows. `id`, `angle` and `model` come from the workflow's own launch record; `option_id`, `strength` and `why` from that member's output. A model a member claims is ignored.
-- `dissent`: one entry per member whose `option_id` differs from the composed recommendation's option: `member_id`, `option_id`, `why`.
-- `second_model`: `true` when a runner member gave a usable opinion or two usable Overseer opinions ran on different models, else `false`. With `false`, the rendered question and the veto listing say the members differed by angle only.
-- `setting`: `valid` or `invalid`, from setting mode.
-
-Member output is `{option_id, strength, why}` with `option_id` an enum of the input's option ids, built per consult, and strength `strong`, `weak` or `none`; a member that fails it is dropped as off schema. Abathur output is `{option_id, strength, why}` with `option_id` among the input's option ids and strength `strong` or `none`; a split is `none`, and a `weak` strength, an unknown option id or any other shape is off schema. Each `why` has maxLength 200 and is written for the user; `id`, `angle` and `model` have maxLength 64. No member or Abathur text reaches options, problem, criticality, assumptions or gate. The schema lives with the council workflow's source and is bundled only into `council.js`.
-
-### Council workflow result
-
-The result keys of `plugin/workflow-src/lib/result.js` gain only `council_result`, set only by the council workflow. Every council result has `needs_user` false, since the guide's conductor takes or asks (Design-stage consult). A council run returns one of:
-
-- **Convened:** `council_result` and a one-line `message` naming the label, the composed option's letter and its strength.
-- **No result:** no `council_result`, and a one-line `message` naming the failed check or the reason: a council that did not convene, on any failed check of Council workflow's design check, `council_consult`, `per_run_cap` and the size included; too few usable opinions (PRD, Council); off-schema Abathur output; a failed or unusable scan; or a result that does not fit the notice, a guard, since the design check bounds the worst-case size. The conductor then resolves the decision as it came.
-- **Suspect:** the run ends blocked with the terminal stop a suspect scan gives (ADR-0037: injection-suspect stays terminal), handled as Failure modes states.
-
-### Overlord hand-off rule
-
-Added to `## Engine` by #618:
-
-- `## Engine` names `hivemind:council` among the workflows it launches. It is never routed by `hivemind:route-workflow` and is launched only by name, with args `{"handoff": <the hand-off value verbatim>}` and no other key.
-- On a council result, show `message`.
-
-Added to `## Engine` by S2:
-
-- The guide's design-stage hand-off launches `hivemind:council` through #618's clauses, with the design hand-off value.
-- On its result, show `message` and hand `council_result`, when present, to the guide's conductor, which takes or asks under the design-decision rule (Design-stage consult). A Suspect stop is handled as Failure modes states.
-
-### Synapse Runner Gate seam
-
-#618 edits `plugin/hooks/synapse-gate.sh`, `plugin/governance/security-policy.md` (Synapse Runner Gate), `tests/policy/safety-synapse-gate.json` and `tools/test_synapse_gate.sh`: the gate knows six scripts, `council-member.sh` in its setting, opinion and clean modes, and synapse's Write gains the kind `council`, `.hivemind/council-inputs-<token>.json`, under the same path rule. That rule is `hivemind_inputs_path_problem` in `plugin/skills/_shared/containment.sh`, whose kinds gain `council` and `council-reply` beside `molt` and `pr`, as do those of `hivemind_remove_inputs_file`, which deletes the inputs file with kind `council` and the reply file with kind `council-reply`. Synapse's Write gains only kind `council`; only `council-member.sh` uses kind `council-reply`. `CONTEXT.md`'s **Synapse** entry goes from five exact runner commands to six. `plugin/agents/synapse.md`'s Input carries `inputs_file` for a council opinion too. `plugin/skills/_shared/settings-merge.sh` and `.claude/settings.json` seed `Edit(.hivemind/council-inputs-*.json)` as the molt and pull request rules are seeded (answer Q7 A). `plugin/skills/council-member/SKILL.md` carries that Edit entry, so `docs/skill-authoring.md` (Covered Navigators) lists `hivemind:council-member` with that fixed path and glob. Two residual bullets widen: Cross-script use to six scripts, and the broken-hook seeded-rules bullet to the council rule.
+The conductor applies (PRD, Outcomes) to each consulted decision, reading Promotion Gate clause 1 of the action taken now itself (PRD, Every gate stays the producer's). An outcome (PRD, Outcomes) does not take is the design-decision rule's ask, in the same turn, with the usable opinions and any dissent shown (D21).
 
 ## Trust boundaries
 
-- **Untrusted input.** The brief's text is the guide's conductor's and is data. Every member opinion and Abathur's output is external content per `${CLAUDE_PLUGIN_ROOT}/governance/security-policy.md` (External Content Boundary), and the council workflow's code scans each before it is used: opinions before Abathur, Abathur's output before compose. A suspect scan is terminal. Every member and Abathur delegation carries `${CLAUDE_PLUGIN_ROOT}/governance/security-policy.md` (Delegation Data-Boundary Constraint). The scans run in code, so the design stages hold no conductor classification of their own (R4B4).
-- **What reaches the conductor.** Only the council result, composed in code (Council result contract). A question the conductor asks from it carries the whys, encoded as untrusted text.
-- **Gates.** The one owner is (PRD, Every gate stays the producer's): the producer's option keeps the input's gate, and the fresh hivemind:cerebrate gate read the council workflow requests (Council workflow) stands as the producer's gate, copied unchanged by Compose. Only Promotion Gate clause 1 counts.
-- **Authority of each actor.** Members and Abathur are read-only: each `tools:` list holds only Read, Glob and Grep, and a `tests/policy/safety-*.json` fixture pins both lists with no Bash, Write, Edit or agent launch. The runner member's tool runs with no shell and a work-tree check, and any change discards its opinion. Its reply reaches the workflow only through the reply file, which synapse never reads (State and ownership). Synapse runs the sixth script only in exact form. The overlord gains no Agent entry and no Write path.
-- **What is never sent.** The never-sent set is (PRD, Convening), enforced by the guide and the council workflow's design check (Council workflow). The council adds no credential and does not change the merge path.
+- **Untrusted input.** Each brief is the conductor's own. Opinions and verdicts are reports of hivemind's own read-only agents, which read the repository's documents and code as data per `${CLAUDE_PLUGIN_ROOT}/governance/security-policy.md` (External Content Boundary), and each delegation carries `${CLAUDE_PLUGIN_ROOT}/governance/security-policy.md` (Delegation Data-Boundary Constraint). The conductor reads each report as data. Instruction-like text in one falls under `${CLAUDE_PLUGIN_ROOT}/governance/security-policy.md` (Enforcement, Injection-Suspect Classification); no code scan runs (D20).
+- **Gates.** The conductor reads clause 1 itself (Outcome rule). No gate-read agent runs, and `plugin/agents/cerebrate.md` is untouched.
+- **Authority of each actor.** Overseer and Abathur hold only Read, Glob and Grep, pinned by a `tests/policy/safety-*.json` fixture: no Bash, Write, Edit or agent launch. No tool outside hivemind runs. The conductor launches the members, so Abathur never picks whom it judges. The overlord gains two read-only Agent entries and no Write path.
+- **What is never sent.** The never-sent set is (PRD, Convening), applied by the conductor. The council adds no credential and does not change the merge path.
 
 ## Lifecycle
 
 ### Design-stage consult lifecycle
 
-The guide finds an eligible design decision and launches the council with caller `design`; the council runs the steps of Council workflow and returns one result, and the conductor acts on it, as Design-stage consult states.
+A design decision held at step 7 is judged eligible or not by the conductor. An ineligible one is asked as today. An eligible one joins the round's one consult, which lists the models, runs the two Overseers, runs Abathur only on split decisions and applies Outcome rule. Each decision is then asked in the same turn, or taken and listed for veto in the round's record update, where it stays open to veto until the docs pull request merges. The consult ends in the turn that began it, except at a suspect or a lost turn (Failure modes).
 
 ## Existing-path coverage
 
-- **standard-delivery.** It never consults: every prompt and result is as before. It differs only by the `needs_user_fact` field and `council_consult` in its bundled constants, neither of which changes behavior.
-- **pr-feedback-remediation and analysis-only.** They never consult. Their bundled `BRIEF_SCHEMA` gains the field, so their planners may set it, to no effect.
-- **run-review.sh.** Its kernel moves to `plugin/skills/_shared/runner-kernel.sh` with no change to review mode's behavior or output, and `tools/test_run_review.sh` stays green. It still runs every local review (ADR-0042 decision 9 is not amended).
-- **The five runner scripts.** Unchanged; the gate adds a sixth.
-- **The guide and design review.** Until S2 merges, a design decision with no strong recommendation goes to the maintainer (ADR-0046's interim rule). After it, Design-stage consult applies. S2 edits hivemind:design-review `## Procedure` step 7 to cite the changed rule in place of its copy of the ask clause, and the confirming pass checks each council-taken decision's strength like any taken decision.
-- **Existing review records.** No record is written by this design. Adding ADR-0047 changes no stamp of an existing record: the Idea to Ready record stamps only ADR-0046 among ADRs, and its design is delivered.
-- **The Lair.** Unchanged: the council adds no unattended outcome, which belongs to the follow-on initiative.
+- **standard-delivery, pr-feedback-remediation and analysis-only.** They never consult. Their bundled `BRIEF_SCHEMA` gains the field, 42 characters each, so their planners may set it, to no effect.
+- **The script engine and its launches.** `## Engine`, every workflow, synapse, the Synapse Runner Gate, the local review tool and `plugin/agents/cerebrate.md` are untouched.
+- **hivemind:design-review.** Only step 7 changes, and until #618 merges ADR-0046's interim rule applies. The confirming round of step 4 checks each council-taken decision's strength like any decision listed for veto, and the lost-round rule is unchanged.
+- **The guide.** Its own decisions follow the rule by citation. A design decision a guide run raises as a planner question follows the existing planner-question rules; this initiative adds no council path for it.
+- **Tier A.** "A question with no recommendation" stays always surfaced, after the council (ADR-0047 Status).
+- **Existing review records.** No stamp changes: the Idea to Ready record stamps only ADR-0046 among ADRs, and its design is delivered.
+- **The Lair.** Unchanged: the council adds no unattended outcome.
 
 ## Failure modes
 
-- **A member fails, times out or returns off schema.** Detected by the workflow's schema check of each result. It is dropped and Abathur weighs the rest; too few usable opinions is no result (Council workflow result).
-- **Synapse fails in setting mode.** No runner member, and every Overseer runs on its own model; the result says so.
-- **An Overseer on a configured model returns null.** It re-runs once on Overseer's own model, and `members` names the model it ran on; a second null drops it as a failed member.
-- **The member model setting is malformed.** Setting mode prints `setting=invalid`; every Overseer runs on its own model, and the result names the setting as invalid.
-- **No second model is configured.** `second_model` is false (Council result contract). Neither Codex nor Fable is needed.
-- **The runner member's tool cannot run, or changes the work tree.** `skipped: <reason>` and no reply file (Runner member script): the member is dropped as a failed member.
-- **A clean-mode run fails.** The reply file stays in the gitignored `.hivemind/` folder, and no result changes.
-- **Abathur fails or returns off schema.** No result (Council workflow result).
-- **A scan fails, times out or is unusable.** No result (Council workflow result); the attempt counts toward the cap.
-- **A scan flags a suspect.** Terminal: Suspect (Council workflow result), ending the consult as (PRD, Council) states.
-- **The gate read fails or trips.** No usable read: the composed brief keeps strength `none` (Council result contract) and is asked by the guide's conductor. A tripped read, one with clause 1 set, is asked by the guide's conductor.
-- **The council result does not fit the notice.** No result (Council workflow result): a guard, since the design check of Council workflow convenes only for a brief whose worst-case result fits.
-- **A design-stage council launch does not run, or its run fails, ends blocked or is cut.** Each case follows only the `## Engine` sentence of `plugin/agents/overlord.md` that applies to it:
-  - A No at the Workflow approval prompt interrupts the turn: nothing runs and nothing falls back.
-  - A refused or blocked launch continues on the Instinct path that matches its workflow. `hivemind:council` matches none, so it continues on none.
-  - A started run that fails, ends blocked or has its notice cut, which counts as failed, is reported as it ended.
+Every failure ends in the design-decision rule's ask, in the same turn, with each usable opinion shown, except a suspect and a lost turn. Nothing is taken from a failed consult.
 
-  Each case ends the consult as (PRD, Council) states, with no council outcome and no journal entry.
-- **A slice does not fit a size or prose budget.** A raise the slice's named cuts cannot avoid is asked of the maintainer at slicing, before the slice is labeled ready (Prose budget check). A slice that still measures over a budget at its validate state fails the build or CHECK 18, and stops and asks the maintainer with the measured size, the budget and the size needed. No silent fallback raises a limit.
+- **`council.sh models` fails.** No consult runs: each eligible decision is asked.
+- **The member model setting is malformed.** `setting=invalid`: both Overseers run on Overseer's own model, the maintainer is told the setting is invalid, and the consult runs.
+- **An Overseer's configured model cannot be reached.** It re-runs once on Overseer's own model, and the listing names the model it ran on.
+- **An Overseer or Abathur errors, times out, is denied at the permission prompt or returns malformed output.** No result: each decision of the consult is asked.
+- **Instruction-like text in an opinion or verdict.** The existing Enforcement and Injection-Suspect rules: it is surfaced at once, the consult gives no result and nothing is taken. After the maintainer replies, each decision is asked directly, never consulted twice in a round.
+- **The turn is lost mid-consult.** The lost-round rule resumes the session from the record's rounds. Nothing was taken, since a decision is taken only when the round comment lists it; a recorded residual is that the resumed round consults again.
+- **#618 does not fit a size or prose budget.** A raise its named cuts cannot avoid is asked of the maintainer at slicing (Prose budget check). Still over at its validate state, it fails the build or CHECK 18 and stops to ask with the measured size, the budget and the size needed. No silent fallback raises a limit.
 
 ## Decisions
 
-Each decision is resolved per `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls) and its design-decision rule. "Touches" names any of scope, an ADR amendment, a trust boundary, a credential or the merge path. A decision that names ADR-0047 has its rationale there; one that writes No ADR holds its own. D2, D12, D15, D16, D18 and D19 moved with #624 to the follow-on initiative, and their numbers are not reused.
+Each decision is resolved per `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls) and its design-decision rule. "Touches" names any of scope, an ADR amendment, a trust boundary, a credential or the merge path. A decision that names ADR-0047 has its rationale there; one that writes No ADR holds its own. D2, D8, D10, D12, D15, D16, D18 and D19 moved to #718, and their numbers are not reused.
 
-### D1: The council runs as its own council workflow
+### D1: The council runs as a main-session skill
 
-Taken and listed for veto; strong recommendation. Touches scope. The council runs as the `hivemind:council` workflow (Council workflow), which the overlord launches for the guide's conductor (D4). Built standard-delivery grows only by the brief field and the convening data (Seam order). ADR-0047 decision 1.
+Asked after design re-review round 3 (Q1, A recommended); the maintainer's answer: "A on split only". Touches scope. The council is the `hivemind:council` skill (Council skill), run by the conductor at design-review step 7, never a workflow, so no launch boundary needs a contract. Built standard-delivery grows only by the brief field. ADR-0047 decision 1.
 
-### D3: Council-only result shape; the shared brief gains only needs_user_fact
+### D3: The shared brief gains only needs_user_fact, and the forms live in the agents
 
-Taken and listed for veto; strong recommendation. Touches none of the five. The dissent and each member's angle and model live in the council result shape (Council result contract), bundled only into the council workflow. The shared decision brief gains only `needs_user_fact` (Brief field). ADR-0047 decision 4.
+Taken and listed for veto; strong recommendation. Touches none of the five. The brief gains only `needs_user_fact` (Brief field), and the opinion and verdict forms live in the agent definitions (Opinion and verdict forms), with no council result schema. ADR-0047 decision 4.
 
 ### D4: One decision service, called from the design stages
 
-Idea to Ready D12. Taken and listed for veto; strong recommendation, set by the PRD. Touches scope. One service, called from the design stages (Design-stage consult) on the design decisions (PRD, Convening) makes eligible. The guide's conductor decides to convene; the council workflow does the rest (Council workflow). ADR-0047 decision 2.
+Idea to Ready D12. Taken and listed for veto; strong recommendation, set by the PRD. Touches scope. One service, called from the design stages (Design-stage consult) on the design decisions (PRD, Convening) makes eligible. The conductor convenes it and launches its members (Council skill); #718 adds the delivery caller. ADR-0047 decision 2.
 
-### D5: Convening rule as data with a per-run cap
+### D5: One council per review round
 
-Idea to Ready D13. Taken and listed for veto; strong recommendation, set by the PRD. Touches scope. The convening rule is the `council_consult` data of Convening rule, with the cap and never-sent set of (PRD, Convening). ADR-0047 decision 7.
+Idea to Ready D13, rewritten. Taken and listed for veto; strong recommendation. Touches scope. Each review round runs at most one consult, holding every eligible design decision of the round: at most three agent runs, plus one model re-run per Overseer, bounded by the design-review round cap. No consult count and no convening data exist; they moved to #718 (D22). ADR-0047 decision 7.
 
 ### D6: Council member named Overseer
 
@@ -217,68 +137,63 @@ Idea to Ready D14. Taken and listed for veto; strong recommendation. Touches non
 
 Idea to Ready D16. Taken and listed for veto; strong recommendation, set by the PRD. Touches none of the five. ADR-0046 records the process and ADR-0047 the council, so the council can be amended alone. ADR-0047.
 
-### D8: Initial convening values
-
-Idea to Ready D18. Taken and listed for veto; strong recommendation. Touches none of the five. `consult` at `high`, `skip` at `balanced` and `low`, `per_run_cap` 2. Each consult costs at least seven agent runs (three Overseers, setting-mode synapse, Abathur and two scans), nine with the runner member (its opinion-mode and clean-mode synapse runs) and ten with a gate read, plus the council workflow's approval prompt, bounded by `per_run_cap`. No ADR: fails hard to reverse, because the values are table data.
-
 ### D9: Accepted-ADR amendments recorded in ADR-0047 only
 
-Idea to Ready D21. Asked, answer Q2 A, narrowed by D14. Touches ADR amendments. ADR-0047's Status is the one list of this initiative's amendments of accepted ADRs, and of those it leaves unamended; it edits none of their files. The follow-on initiative records its own. ADR-0047.
+Idea to Ready D21. Asked, answer Q2 A, narrowed by D14. Touches ADR amendments. ADR-0047's Status is the one list of this initiative's amendments of accepted ADRs, and of those it leaves unamended; it edits none of their files. #718 records its own. ADR-0047.
 
-### D10: Runner member through a sixth runner-gate script
+### D11: The overlord gains the two read-only agents
 
-Idea to Ready D22. Asked, answer Q3 A. Touches a trust boundary. The runner member runs as `council-member.sh`, the sixth Synapse Runner Gate script (Runner member script, Synapse Runner Gate seam), with its inputs rule seeded (answer Q7 A). It runs whenever `run-review.sh` could run a reviewer: the `codex-plugin` preset now takes a prompt (ADR-0042, Amendment 2026-11-26), so the preset counts, not only a JSON argv list. Its `model` value is `runner:` plus the tool name, never a model (ADR-0042 decision 7). ADR-0047 decision 9.
+Idea to Ready D23. Asked, answer Q4 A, which allowed adding `hivemind:abathur` and `hivemind:overseer` to the overlord's Agent allowlist. Touches a trust boundary. The allowlist gains both (Overlord allowlist), each holding only Read, Glob and Grep; the Write grant is unchanged. ADR-0047 decision 11.
 
-### D11: Overlord may launch the council agents
+### D13: Two Overseers on risk and fit, Abathur on a split only
 
-Idea to Ready D23. Asked, answer Q4 A, which allowed adding `hivemind:abathur` and `hivemind:overseer` to the overlord's Agent allowlist. Taken and listed for veto, strong recommendation, touching a trust boundary by narrowing it: under D1 the overlord launches the council workflow, whose script launches the agents, as workflow scripts launch synapse today. The allowlist and the Write grant are unchanged. ADR-0047 decision 11.
-
-### D13: Council workflow composes the brief
-
-Idea to Ready D26. Taken and listed for veto; strong recommendation. Touches a trust boundary. The council workflow's code, not Abathur, composes the brief (Council result contract) from Abathur's output, its own launch records and the gate of (PRD, Every gate stays the producer's): the input's gate, or for a switched option the fresh hivemind:cerebrate gate read it requests, which stands as the producer's gate. ADR-0047 decisions 3 and 4.
+Idea to Ready D26, rewritten. Asked after design re-review round 3 (Q1, A recommended); the maintainer's answer: "A on split only". Touches a trust boundary. The conductor launches two Overseers on the angles risk and fit, and Abathur only when they split (Council skill). It reads Promotion Gate clause 1 itself, with no gate-read agent (Outcome rule). ADR-0047 decisions 3 and 5.
 
 ### D14: Council settles unmarked weak or unanswered questions
 
-Idea to Ready D30. Asked in Idea to Ready design review round 2, answers Q6 A, Q7 A and Q8 A, and in this design's review round 1, answer A. Touches scope. In the design stages the council weighs every design decision with no strong recommendation that (PRD, Convening) makes eligible, with the results of (PRD, Outcomes). Q6 A set the explicit `needs_user_fact` `false` mark (Brief field contract). The rule that an absent `needs_user_fact` is never sent comes from finding R2B1 of the Idea to Ready review and the maintainer's answer A in this design review round 1. Q7 A seeds the inputs rule (D10). Q8 A accepted that round's remediation plan. ADR-0047 decision 2.
+Idea to Ready D30. Asked in Idea to Ready design review round 2, answers Q6 A, Q7 A and Q8 A, and in this design's review round 1, answer A. Touches scope. In the design stages the council weighs every design decision with no strong recommendation that (PRD, Convening) makes eligible, with the results of (PRD, Outcomes). Q6 A set the explicit `needs_user_fact` `false` mark (Brief field contract). The rule that an absent `needs_user_fact` is never sent comes from finding R2B1 of the Idea to Ready review and the maintainer's answer A in this design review round 1. Q7 A moved to #718 with the runner member (D22). Q8 A accepted that round's remediation plan. ADR-0047 decision 2.
 
-### D17: Second model optional, angles alone with a note
+### D17: Second model optional, set through council.sh models
 
-Taken and listed for veto; strong recommendation, set by the PRD. Touches scope. The second-model and member-model rules of (PRD, Council) are built by `HIVEMIND_COUNCIL_MODELS` (Runner member script) and `second_model` (Council result contract). This replaces Idea to Ready's rule that a result needs two members on different models. ADR-0047 decision 8.
+Taken and listed for veto; strong recommendation, set by the PRD. Touches scope. The second-model and member-model rules of (PRD, Council) are built by `HIVEMIND_COUNCIL_MODELS`, read by `council.sh models` (Council skill), with no second model required. ADR-0047 decision 8.
 
-### D20: Scans in code
+### D20: The existing suspect rule, with no code scan
 
-Taken and listed for veto; strong recommendation. Touches a trust boundary. Closes R4B4: the design stages no longer classify opinions by the conductor's judgment, because the council workflow's scans run in code. No ADR: fails a real trade-off, because no option that keeps a judged classification remains once the council is a workflow.
+Taken and listed for veto; strong recommendation. Touches a trust boundary. Opinions and verdicts are reports of hivemind's own read-only agents, so instruction-like text in one follows the existing Enforcement and Injection-Suspect rules, and no code scan runs (Trust boundaries). This closes R4B4 of the Idea to Ready review: the design stages add no classification of their own. ADR-0047 decision 10.
+
+### D21: Every non-taken outcome is the same-turn ask
+
+Asked after design re-review round 3 (Q3, A recommended); the maintainer's answer: "Yes" (A), superseding re-review round 2's answer. Touches scope. The council never stops the guide: every outcome Outcome rule does not take, and every failure but a suspect and a lost turn (Failure modes), is the design-decision rule's existing ask, in the same turn. No ADR: fails a real trade-off, because the existing ask is the only path that needs no stored progress.
+
+### D22: What moved to #718
+
+Asked after design re-review round 3 (Q2 and Q4, A recommended); the maintainer's answers: "Yes" (A) to each. Touches scope. #718 takes the runner member, with #627 answers Q3 A and Q7 A: the sixth runner-gate script, the runner kernel, the containment kinds, the seeded Edit rule and the synapse and security-policy edits. It also takes the convening data, levels and per-run cap; code scans; the council result schema and its size check; the gate-read agent; the `hivemind:council` workflow and the overlord hand-off clauses; Idea to Ready's D25; and decisions D8 (Idea to Ready D18) and D10 (Idea to Ready D22). This redesign counts as the split, and the review record resets. No ADR: fails hard to reverse, because nothing moved has been built.
 
 ## Verification strategy
 
-Each slice runs this repository's gate, `bash tools/validate.sh --changed`, at its validate state. The suites below are this repository's; a consumer project needs none of them, and the council runs there with only the plugin installed. Each slice proves every clause of the sections it names; the cases listed are only those no section implies.
+#618 runs this repository's gate, `bash tools/validate.sh --changed`, at its validate state. The suites are this repository's; a consumer project needs none of them, and the council runs there with only the plugin installed.
 
-- **#618:** `tests/workflow-scripts/` contract and trust tests prove Council workflow, Council result contract, Council workflow result, Trust boundaries, Failure modes and (PRD, Council). `tests/workflow-scripts/data.test.mjs` proves Brief field contract, the council result schema bounds, and Convening rule with `council_consult` projected into every built script. `tests/workflow-scripts/overlord-contract.test.mjs` pins #618's clauses of Overlord hand-off rule. `tools/test_run_review.sh` proves Runner member script and stays green with the kernel moved; `tools/test_synapse_gate.sh`, `tests/policy/safety-synapse-gate.json`, `tools/test_shared_libs.sh` (kinds `council` and `council-reply`), `tools/test_seed_hive.sh` and `tests/policy/safety-navigator-transport-rules.json` prove Synapse Runner Gate seam, including that the seeded `Edit(.hivemind/council-inputs-*.json)` rule does not match the reply leaf and that synapse's Write rejects kind `council-reply`. A `tests/policy/safety-*.json` fixture pins the Abathur and Overseer `tools:` lists. The council workflow tests also prove, in place of S2's skill checks, the design eligibility check and cap of Council workflow: a design decision with `needs_user_fact` true or absent, a strong recommendation, a gate with clause 1 set, a derived level whose `council_consult` is set to `skip`, or `consults` at and past `per_run_cap` convenes nothing, and one with only clause 2 or 3 set convenes. #618 also adds a slow-tool runner test, in which opinion mode's deadline ends the tool before synapse's Bash timeout; a runner test in which opinion mode's stdout never holds the tool's reply text; two councils run at once in one checkout, each on its own token and inputs file; and both null-member paths: a member on a configured model that returns null re-runs once on Overseer's own model and is dropped on a second null, and a member on Overseer's own model that returns null is dropped.
-- **S2:** the guide's skill checks prove Design-stage consult and each (PRD, Outcomes) criterion as the guide applies it: the design hand-off value with its brief and `consults`, a switched option with a clean and a tripped gate read, a split asked with the dissent, and Promotion Gate clause 1 only, in the eligibility check and the switched-option read, including a design decision with only clause 2 or 3 set, which does not trip. The existing `tests/policy/safety-design-decision-rule.json`, which pins the design-decision rule today, is updated with the rule's edit to pin the changed rule in `plugin/governance/decision-autonomy.md` and each consumer that names it (P3). One consumer pin there is step 7's changed sentence in `plugin/skills/design-review/SKILL.md`, its citation of the changed rule. The step 7 pins of `tests/policy/safety-design-review-rules.json` stay: the critical and high dispositions, the record-edit fix and the later-round rejection.
-- **Live smoke:** the PRD's live smoke, run after S2.
+- **Policy pins.** A new `tests/policy/safety-*.json` fixture, in the form of `tests/policy/safety-planner-no-write.json`, pins the Overseer and Abathur `tools:` lists to exactly Read, Glob and Grep. `tests/policy/safety-design-decision-rule.json` is updated to pin the changed rule and each consumer that names it (P3), including step 7's citation in design-review SKILL.md and idea-to-ready's citation. The step 7 pins of `tests/policy/safety-design-review-rules.json` stay: the critical and high dispositions, the record-edit fix and the later-round rejection.
+- **Shell test.** A new `tools/test_council.sh`, routed in `tools/validate.sh` as `tools/test_design_review.sh` is, proves `council.sh models`: unset, one entry, two valid entries, an entry outside the pattern and more than two entries.
+- **Build.** The build's size limits and drift check prove (PRD, Size) with the brief field.
+- **In use.** The confirming round checks each council-taken decision listed for veto, the maintainer's veto listing shows each member's angle, model and pick, and the PRD's live smoke runs after #618 merges.
 
 ### Prose budget check
 
-Every slice that edits a budgeted file measures it as its check measures: bytes with CR stripped for CHECK 18 of `tools/policy_check.sh`, and for each built script `countProseCharacters` against its literal budget and the length against `MAX_BUILT_SCRIPT_LENGTH`. It fits by cutting per P25. If it cannot, it stops and asks the maintainer, showing the measured size, the budget and the size needed. No raise is pre-approved, and a raise lands only with a user-approved entry in `tests/policy/prose-budget-raises.json`. A new file, such as `plugin/workflows/council.js` or the two agents, takes a new budget entry, which needs no raise. Each tight file, measured under Prose budgets in Context and code truth, has its slices' estimated byte growth and the passage of that file each slice cuts per P25, read from the file. A raise the cuts leave needed is asked of the maintainer at slicing, before the slice is labeled ready:
+#618 measures each budgeted file it edits as CHECK 18 of `tools/policy_check.sh` measures it, bytes with CR stripped, and each built script against `MAX_BUILT_SCRIPT_LENGTH`. It fits by cutting per P25; a raise lands only with a user-approved entry in `tests/policy/prose-budget-raises.json`, and a raise the named cuts leave needed is asked of the maintainer at slicing, before the slice is labeled ready. Each new Markdown file, the council skill and the two agents, takes a new budget entry, which needs no raise. The four tight files, measured under Prose budgets in Context and code truth:
 
-- `plugin/agents/overlord.md`, 45 free. #618 adds about 300 bytes (its clauses of Overlord hand-off rule) and cuts, in `## Engine`, the sentence "Resume args hold only the launch args, the keys of `resume_args` and `reply`.", which restates the resume rule (78 bytes), and "(today `answers` and `build`)" in that rule (30 bytes). #618 still asks a raise for the rest. S2, re-estimated from its remaining clauses, adds about 110 bytes and cuts ", and returns to the guide, which re-derives its stage" in `## Review Remediation Posture` (Default post-PR watch), a copy of the guide-run paragraph of `## Engine` (54 bytes); it still asks a raise of about 60.
-- `plugin/agents/synapse.md`, 1 free. #618 adds about 40 bytes (`inputs_file` for a council opinion) and cuts the separate `comment_file` bullet of `## Input` into the bullet before it, dropping its repeated `{path, content}` (about 20 bytes). It asks a raise of about 20.
-- `plugin/governance/security-policy.md`, 78 free. #618 adds about 250 bytes (the sixth script, the `council` Write kind, the seeded rule and the two widened residual bullets) and cuts, in Synapse Runner Gate, the single-source sentence "This subsection is the one canonical statement of the synapse runner gate." (75 bytes) and ", not restated here" in the Cross-script use residual (19 bytes). It asks a raise of about 80.
-- `plugin/agents/cerebrate.md`, 0 free. #618 adds about 200 bytes (the gate-read task, which cites Scope Mode's closing restriction sentence instead of writing its own) and cuts the rationale sentence opening the Accuracy Note under `## Output`, "The implement loop runs independent steps as parallel waves, scheduled from `depends_on` and `files`." (101 bytes). It asks a raise of about 100.
-- `plugin/governance/decision-autonomy.md`, 14 free. S2 adds about 150 bytes (the design-decision rule's council path in Review Calls) and cuts "(brenpike/hivemind#638 may change that only by its own ADR)" from that rule (60 bytes), the history S2 ends. It asks a raise of about 80.
-- `plugin/skills/idea-to-ready/SKILL.md`, 16 free. S2 adds about 250 bytes (the guide's council launch) and cuts, in `## Guide runs`, the copy of the design-decision rule after its citation, ": a strong recommendation is taken and listed for veto; a weak or absent one, or an action irreversible now, is asked" (117 bytes). It asks a raise of about 120.
-- `plugin/skills/design-review/SKILL.md`, 23 free. S2 replaces step 7's copied ask clause (98 bytes) with a citation of the changed rule in Review Calls, adding about 30 bytes, and cuts, in step 9, "; a `missing` path is not stamped", a copy of the Stamps rule of `plugin/skills/design-review/references/record-format.md` (33 bytes). It asks no raise.
+- `plugin/agents/overlord.md`, 45 free. Adds about 37 bytes (the two allowlist entries) and cuts, in `## Review Remediation Posture` (Default post-PR watch), ", and returns to the guide, which re-derives its stage", a copy of the guide-run paragraph of `## Engine` (54 bytes). It asks no raise.
+- `plugin/governance/decision-autonomy.md`, 14 free. Adds about 150 bytes (the rule's council path) and cuts "(brenpike/hivemind#638 may change that only by its own ADR)" from that rule (59 bytes), the history #618 ends. It asks a raise of about 80.
+- `plugin/skills/idea-to-ready/SKILL.md`, 16 free. Adds nothing and cuts, in `## Guide runs`, the copy of the design-decision rule after its citation, ": a strong recommendation is taken and listed for veto; a weak or absent one, or an action irreversible now, is asked" (117 bytes). It asks no raise.
+- `plugin/skills/design-review/SKILL.md`, 23 free. Replaces step 7's copied ask clause (98 bytes) with a citation of the rule, adding about 25 bytes, and cuts, in step 9, "; a `missing` path is not stamped", a copy of the Stamps rule of `plugin/skills/design-review/references/record-format.md` (33 bytes). It asks no raise.
 
 ## Seam order
 
-Slices start in this order; a slice waits on its blockers. Standard-delivery lengths are measured from the length in Context and code truth; a slice that adds code measures its own result and holds it under 193000.
+One slice. Standard-delivery's length is measured from Context and code truth.
 
 | Slice | Blocked by | standard-delivery length after it | Headings it implements |
 |---|---|---|---|
-| #618 Council workflow and contract | none | 192907 (93 free) before the `council_result` key: `needs_user_fact` 42 characters and the `council_consult` data 95, plus that key when the build keeps it in the script; pr-feedback-remediation 178013, analysis-only 63863 | Council workflow; Abathur agent; Overseer agent; Runner member script; Brief field; Convening rule; Overlord council rules; State and ownership; Brief field contract; Hand-off value; Council result contract; Council workflow result; Overlord hand-off rule; Synapse Runner Gate seam; Trust boundaries; Failure modes; Prose budget check; D1: The council runs as its own council workflow; D3: Council-only result shape; the shared brief gains only needs_user_fact; D4: One decision service, called from the design stages; D5: Convening rule as data with a per-run cap; D6: Council member named Overseer; D7: Separate ADR for the council; D8: Initial convening values; D10: Runner member through a sixth runner-gate script; D11: Overlord may launch the council agents; D13: Council workflow composes the brief; D17: Second model optional, angles alone with a note; D20: Scans in code |
-| S2 Design-stage consult (split from #618) | #618 | unchanged: it edits no workflow source | Design-stage consult; Design-stage consult lifecycle; Overlord hand-off rule; Prose budget check; D9: Accepted-ADR amendments recorded in ADR-0047 only; D14: Council settles unmarked weak or unanswered questions |
-
-#618 lands first, then S2, which ends ADR-0046's interim rule; #618 measures its own result with the `council_result` key and holds it under 193000, and the follow-on initiative sizes its hand-off against the 93 free characters.
+| #618 Council skill and design-stage consult | none | 192812 (188 free): only the 42-character `needs_user_fact` field; pr-feedback-remediation 177918, analysis-only 63768 | Council skill; Overseer agent; Abathur agent; Brief field; Overlord allowlist; Design-stage consult; Brief field contract; Opinion and verdict forms; Outcome rule; D1: The council runs as a main-session skill; D3: The shared brief gains only needs_user_fact, and the forms live in the agents; D4: One decision service, called from the design stages; D5: One council per review round; D6: Council member named Overseer; D7: Separate ADR for the council; D9: Accepted-ADR amendments recorded in ADR-0047 only; D11: The overlord gains the two read-only agents; D13: Two Overseers on risk and fit, Abathur on a split only; D14: Council settles unmarked weak or unanswered questions; D17: Second model optional, set through council.sh models; D20: The existing suspect rule, with no code scan; D21: Every non-taken outcome is the same-turn ask; D22: What moved to #718 |
 
 ## Open questions
 
