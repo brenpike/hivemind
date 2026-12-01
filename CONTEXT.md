@@ -35,7 +35,7 @@ The runner agent — a haiku relay that runs one committed hivemind script (fact
 _Avoid_: runner, shell agent
 
 **Council**:
-The decision service for a choice with no strong recommendation, which is a recommendation of strength weak or none. Its caller launches two read-only **Overseer** agents and, on a split, **Abathur**. A taken decision is listed for veto with each member's angle, model and pick.
+The decision service for a choice with no strong recommendation, which is a recommendation of strength weak or none. Its caller launches two read-only **Overseer** agents and, on a split, **Abathur**.
 _Alias_: Abathur council
 _Avoid_: panel, jury, second opinion, consensus
 

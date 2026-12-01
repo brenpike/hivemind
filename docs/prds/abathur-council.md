@@ -31,10 +31,10 @@ It has one caller, the design stages (Design stages). #718 adds the delivery cal
   - Each Overseer's model comes from `HIVEMIND_COUNCIL_MODELS` with the design reviewer's fallback: an unreachable model falls back to the agent's own, and a malformed setting is reported. With none configured, members differ by angle only and the veto listing says so. Abathur runs on its own model.
   - Neither Codex nor Fable is required.
   - Abathur never selects the members it judges; the conductor launches them.
-- **Convening.**
+- **Convening.** This criterion is the one home of the never-sent set.
   - Eligibility is the conductor's judgment under the design-decision rule, `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
   - A decision is eligible only when it has no strong recommendation (strength weak or none) and its `needs_user_fact` is explicitly `false`. An absent or `true` field is never sent (origin R2B1 of the Idea to Ready review, and the maintainer's answer A in this initiative's design review round 1).
-  - Never sent: a Tier A ask (except the weak or absent recommendation itself, which makes a decision eligible), an action irreversible now, or an ask another rule sets, per ADR-0046 decision 8's list; and a decision that touches a trust boundary or credentials. Such a decision is always asked of the maintainer and never sent to the council (origin: the maintainer's answer A to the diminishing-returns question of design re-review round 2).
+  - Never sent: a Tier A ask (except the weak or absent recommendation itself, which makes a decision eligible), an action irreversible now, or an ask another rule sets, per ADR-0046 decision 8's list; and a decision that touches security or credentials. Such a decision is always asked of the maintainer and never sent to the council (origin: the maintainer's answer A to the diminishing-returns question of design re-review round 2).
   - An attempt is one run of a review round. A round that `hivemind:design-review`'s existing lost-round rule resumes after a lost session is a new attempt and consults again, because no store records that a consult began and nothing was taken.
   - One council per attempt: every eligible decision of the attempt goes in one consult, and each Overseer gives one opinion per decision.
   - At most 3 agent runs per attempt at a round, plus at most one model-fallback re-run per Overseer per attempt.
