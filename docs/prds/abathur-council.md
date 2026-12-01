@@ -27,8 +27,8 @@ It has one caller, the design stages (Design stages). #718 adds the delivery cal
 
 - **Council.**
   - Takes the existing decision brief, which gains only the optional `needs_user_fact` field.
-  - Its members are two Overseers, plus Abathur on a split.
-  - Each member's model comes from `HIVEMIND_COUNCIL_MODELS` with the design reviewer's fallback: an unreachable model falls back to the agent's own, and a malformed setting is reported. With none configured, members differ by angle only and the veto listing says so.
+  - Its members are the two Overseers. Abathur is launched only on a split, judges the members and is not one.
+  - Each Overseer's model comes from `HIVEMIND_COUNCIL_MODELS` with the design reviewer's fallback: an unreachable model falls back to the agent's own, and a malformed setting is reported. With none configured, members differ by angle only and the veto listing says so. Abathur runs on its own model.
   - Neither Codex nor Fable is required.
   - Abathur never selects the members it judges; the conductor launches them.
 - **Convening.**
@@ -54,14 +54,14 @@ It has one caller, the design stages (Design stages). #718 adds the delivery cal
 
 - **Agents.** Abathur and Overseer are two new read-only agents, each with `tools:` Read, Glob, Grep. Synapse keeps its name as the runner agent and is not a member.
 - **Runner member and inputs transport.** Moved to #718, which carries #627 answers Q3 A and Q7 A.
-- **Overlord launch.** The overlord's Agent allowlist gains `hivemind:overseer` and `hivemind:abathur` (#627 answer Q4 A).
+- **Overlord launch.** The overlord's Agent allowlist and its Safety Rails "Delegate only to" rail both gain `hivemind:overseer` and `hivemind:abathur`, the rail for the council consult only (#627 answer Q4 A).
 - **Every gate stays the producer's.** The council never writes or relaxes a gate. The producer is the conductor, which reads Promotion Gate clause 1 itself, per the design-decision rule; there is no gate-read agent.
-- **Own ADR.** ADR-0047 holds this initiative's decisions and amends only ADR-0026 decision 2 (#627 answer Q2 A), so its Status is this initiative's one list of amended ADRs. It ends ADR-0046's interim rule when #618 merges. #718 records its own amendments in its own ADR.
+- **Own ADR.** ADR-0047 holds this initiative's decisions, and its Status is this initiative's one list of amended ADRs: ADR-0026 decision 2 (#627 answer Q2 A) and ADR-0046 decision 8. When #618 merges it ends ADR-0046 decision 8's bullet "a weak recommendation or none is asked, never deferred; #638 may change this" (answer Q16 A). #718 records its own amendments in its own ADR.
 - **Ordering.** One slice, #618, which does not rely on #607.
 
 ## Testing Decisions
 
-- **Policy pins:** the `tools:` lists of the Overseer and Abathur agents, and the council's rule text.
+- **Policy pins:** the `tools:` lists of the Overseer and Abathur agents, and the council's rule text where it lives: the design-decision rule in `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
 - **Shell test:** `council.sh models` over a set, unset and malformed `HIVEMIND_COUNCIL_MODELS`, and `council.sh` refusing any argument but `models`.
 - **Confirming pass:** the design review's confirming pass checks each consult's take or ask.
 - **Veto:** the maintainer's veto audits each taken decision from its listing.
@@ -82,11 +82,11 @@ Each metric is computed from the review records' veto listings and Decisions ask
 - #623, which stays under the Lair epic #603.
 - Any UI or prototype.
 - Requiring a second model, Codex, Fable or consumer CI. Each is detected and degrades.
-- Changing the Ask Set or the promotion gate.
+- Changing the promotion gate.
 
 ## Further Notes
 
 - **Slices.** #618 (decision brief in, recommendation and dissent out) moves under the council epic from #614. #624 (council consulted mid-delivery) belongs to #718 (Out of Scope).
 - **Placement and slice order.** See the solution design, D1, D22 and Seam order.
-- **Interim.** Until #618 merges, design decisions follow ADR-0046 decision 8.
+- **Interim.** Until #618 merges, design decisions follow ADR-0046 decision 8's bullet "a weak recommendation or none is asked, never deferred; #638 may change this".
 - **Sources.** The council parts of the Idea to Ready PRD as first committed, and the decisions under "Moved to #638 with the council" in the Idea to Ready review record.

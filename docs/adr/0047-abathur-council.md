@@ -1,10 +1,13 @@
 # Abathur council: one decision service for choices with no strong recommendation
 
-**Status:** accepted, 2026-11-29. Amends one accepted ADR, and edits none of its files.
+**Status:** accepted, 2026-11-29. Amends two accepted ADRs, and edits none of their files.
 
 - [ADR-0026](0026-decision-autonomy-and-post-merge-report.md) decision 2: an eligible design-stage decision, per the PRD's Convening criterion, goes to the council before it is asked. It rests on the user's answer Q2 A in the Idea to Ready design review, narrowed by answer Q6 A (design D9 and D14).
-- Tier A's "a question with no recommendation" (`plugin/governance/decision-autonomy.md`) applies after the council: a design decision the council takes no longer asks it, and one the council leaves without a result is asked (design D21).
-- It ends [ADR-0046](0046-idea-to-ready-process.md)'s interim rule, decision 8, when #618 merges.
+- Tier A's "a question with no recommendation" (`plugin/governance/decision-autonomy.md`) applies after the council: a design decision the council takes no longer asks it, and one the council leaves without a result is asked (design D21). #618 states this design-stage council carve-out in Tier A itself (design Design-stage consult).
+- [ADR-0046](0046-idea-to-ready-process.md) decision 8, in three parts, when #618 merges:
+  - Its interim bullet "A decision with a weak recommendation or none is asked, never deferred; #638 may change this only by its own ADR" (answer Q16 A) ends for a decision eligible per the PRD's Convening criterion.
+  - Its confirming-pass bullet gains the council clause: a council take passes when both Overseers agreed, or Abathur was strong on a split, and clause 1 was clean (design Design-stage consult).
+  - Its sentence that the asks other rules set, Tier A included, are unchanged gives way to the design-stage council carve-out from Tier A's "a question with no recommendation" (design Design-stage consult).
 - [ADR-0036](0036-analysis-only-first-workflow-on-script-engine.md), [ADR-0037](0037-standard-delivery-on-script-engine.md), [ADR-0042](0042-tool-neutral-local-review.md), [ADR-0045](0045-lair-software-factory.md) and [ADR-0048](0048-retire-json-state-machine.md) are untouched, because nothing is launched: the council runs no workflow and no runner script (design D1).
 - #718, the follow-on initiative, takes the mid-delivery use (#624), the runner member and the code-enforced machinery, and records its own amendments in its own ADR (design D22).
 
@@ -35,10 +38,10 @@ Today:
 5. **Every gate stays the producer's.** The conductor, the producer, reads Promotion Gate clause 1 itself, and no agent reads a gate for the council. Its one owner is the PRD's Every gate stays the producer's. See design D13.
 6. **Moved with #624.** The answer re-entry decision moved to the follow-on initiative, and this number is not reused.
 7. **One council per review round.** One consult takes a round's eligible design decisions, bounded by the design review's round cap. See design D5.
-8. **A second model is optional.** Neither Codex nor Fable is required. `council.sh models` reads `HIVEMIND_COUNCIL_MODELS`, which sets each Overseer's model. See the PRD's Council criterion and design D17.
+8. **A second model is optional.** Neither Codex nor Fable is required. `council.sh models` reads `HIVEMIND_COUNCIL_MODELS`, which sets only each Overseer's model. Abathur runs on its own model. See the PRD's Council criterion and design D17.
 9. **Moved to #718 with the runner member.** The runner member and its runner-gate script moved to #718, and this number is not reused. See design D10 and D22.
 10. **Council text falls under the existing injection rules.** Every Overseer opinion and Abathur's output falls under the Enforcement and Injection-Suspect Classification rules of `plugin/governance/security-policy.md`, with no council scan. See design D20.
-11. **The overlord gains two read-only agents.** `hivemind:overseer` and `hivemind:abathur` join the overlord's Agent allowlist (answer Q4 A), and its Write grant is unchanged. See design D11.
+11. **The overlord gains two read-only agents.** `hivemind:overseer` and `hivemind:abathur` join both the overlord's Agent allowlist (answer Q4 A) and its Safety Rails "Delegate only to" rail, the rail for the council consult only. Its Write grant is unchanged. See design D11.
 12. **The member is named Overseer.** Synapse is the runner agent and keeps its name, so the member is `overseer` and the judge `abathur`. See design D6.
 
 ## Considered options
@@ -63,6 +66,7 @@ Today:
 - Each taken council decision names each member's angle, model and pick where the maintainer can veto it: the review record and the docs pull request.
 - Residual, a suspect: the consult gives no result and nothing is taken. After the maintainer replies, the decision is asked directly, never consulted twice in a round.
 - Residual, a lost turn: the existing lost-round rule applies, and a lost session resumes from the record's rounds. Nothing was taken.
+- Residual, planted content: repository and document content an Overseer or Abathur reads is data that never directs it (design Trust boundaries). A planted file that still sways a pick is bounded by the veto listing of every take before the docs merge, and a take touching a trust boundary or credentials is listed with that touch.
 - The council adds no credential and does not change the merge path.
 
 References: [docs/prds/abathur-council.md](../prds/abathur-council.md), [docs/initiatives/abathur-council/solution-design.md](../initiatives/abathur-council/solution-design.md), [ADR-0026](0026-decision-autonomy-and-post-merge-report.md), [ADR-0036](0036-analysis-only-first-workflow-on-script-engine.md), [ADR-0037](0037-standard-delivery-on-script-engine.md), [ADR-0042](0042-tool-neutral-local-review.md), [ADR-0045](0045-lair-software-factory.md), [ADR-0046](0046-idea-to-ready-process.md), [ADR-0048](0048-retire-json-state-machine.md), [docs/initiatives/idea-to-ready/solution-design.md](../initiatives/idea-to-ready/solution-design.md), issues #618, #624, #638, #716 and #718.
