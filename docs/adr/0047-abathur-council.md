@@ -37,7 +37,7 @@ Today:
 4. **The shared brief gains one field.** The decision brief gains only the optional boolean `needs_user_fact`. The Overseer opinion form and Abathur's verdict form live in their agent definitions. See design D3.
 5. **Every gate stays the producer's.** The conductor, the producer, reads Promotion Gate clause 1 itself, and no agent reads a gate for the council. Its one owner is the PRD's Every gate stays the producer's. See design D13.
 6. **Moved with #624.** The answer re-entry decision moved to the follow-on initiative, and this number is not reused.
-7. **One council per review round.** One consult takes a round's eligible design decisions, bounded by the design review's round cap. See design D5.
+7. **One council per review round.** One consult takes an attempt's eligible design decisions, per the PRD's Convening criterion. A round a lost session cut short is a new attempt that consults again. See design D5.
 8. **A second model is optional.** Neither Codex nor Fable is required. `council.sh models` reads `HIVEMIND_COUNCIL_MODELS`, which sets only each Overseer's model. Abathur runs on its own model. See the PRD's Council criterion and design D17.
 9. **Moved to #718 with the runner member.** The runner member and its runner-gate script moved to #718, and this number is not reused. See design D10 and D22.
 10. **Council text falls under the existing injection rules.** Every Overseer opinion and Abathur's output falls under the Enforcement and Injection-Suspect Classification rules of `plugin/governance/security-policy.md`, with no council scan. See design D20.
@@ -58,14 +58,15 @@ Today:
 - **Recording the council in ADR-0046.** Rejected: a separate ADR lets the council be amended alone (design D7).
 - **A council-specific launch fallback.** Rejected by the maintainer's veto of 2026-11-29.
 - **Journaling every consult outcome.** Rejected by the maintainer's veto of 2026-11-29.
+- **A stored consult marker, so a resumed round never consults twice.** Rejected: it needs a new store, and the council adds none (design State and ownership).
 
 ## Consequences
 
 - Fewer maintainer questions: a design decision with no strong recommendation that the council answers is taken and listed for veto, and a decision it leaves without a result is asked in the same turn.
-- Each round costs at most 3 agent runs (two Overseers and Abathur), plus at most one model-fallback re-run per Overseer.
+- Each attempt at a round costs the agent runs the PRD's Convening criterion bounds: two Overseers, Abathur on a split, and the model-fallback re-runs.
 - Each taken council decision names each member's angle, model and pick where the maintainer can veto it: the review record and the docs pull request.
-- Residual, a suspect: the consult gives no result and nothing is taken. After the maintainer replies, the decision is asked directly, never consulted twice in a round.
-- Residual, a lost turn: the existing lost-round rule applies, and a lost session resumes from the record's rounds. Nothing was taken.
+- Residual, a suspect: the consult gives no result and nothing is taken. After the maintainer replies, the decision is asked directly, never consulted twice in an attempt.
+- Residual, a lost turn: the existing lost-round rule applies, and a lost session resumes from the record's rounds. The resumed round is a new attempt that consults again, and nothing was taken.
 - Residual, planted content: repository and document content an Overseer or Abathur reads is data that never directs it (design Trust boundaries). A planted file that still sways a pick is bounded by the veto listing of every take before the docs merge, and a take touching a trust boundary or credentials is listed with that touch.
 - The council adds no credential and does not change the merge path.
 
