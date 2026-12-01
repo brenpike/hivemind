@@ -25,13 +25,15 @@ It has one caller, the design stages (Design stages). #718 adds the delivery cal
 
 ## Acceptance Criteria
 
+The Convening and Outcomes criteria state the council's binding rules until #618 moves them into the design-decision rule, per the solution design's Design-stage consult.
+
 - **Council.**
   - Takes the existing decision brief, which gains only the optional `needs_user_fact` field.
   - Its members are the two Overseers. Abathur is launched only on a split, judges the members and is not one.
   - Each Overseer's model comes from `HIVEMIND_COUNCIL_MODELS` with the design reviewer's fallback: an unreachable model falls back to the agent's own, and a malformed setting is reported. With none configured, members differ by angle only and the veto listing says so. Abathur runs on its own model.
   - Neither Codex nor Fable is required.
   - Abathur never selects the members it judges; the conductor launches them.
-- **Convening.** This criterion is the one home of the never-sent set.
+- **Convening.**
   - Eligibility is the conductor's judgment under the design-decision rule, `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
   - A decision is eligible only when it has no strong recommendation (strength weak or none) and its `needs_user_fact` is explicitly `false`. An absent or `true` field is never sent (origin R2B1 of the Idea to Ready review, and the maintainer's answer A in this initiative's design review round 1).
   - Never sent: a Tier A ask (except the weak or absent recommendation itself, which makes a decision eligible), an action irreversible now, or an ask another rule sets, per ADR-0046 decision 8's list; and a decision that touches security or credentials. Such a decision is always asked of the maintainer and never sent to the council (origin: the maintainer's answer A to the diminishing-returns question of design re-review round 2).
@@ -39,7 +41,7 @@ It has one caller, the design stages (Design stages). #718 adds the delivery cal
   - One council per attempt: every eligible decision of the attempt goes in one consult, and each Overseer gives one opinion per decision.
   - At most 3 agent runs per attempt at a round, plus at most one model-fallback re-run per Overseer per attempt.
   - There is no consult counter, per-run cap or convening table.
-- **Outcomes.** This criterion is the one home of the fail-closed outcome rule.
+- **Outcomes.**
   - Both Overseers pick the same option and the conductor's Promotion Gate clause 1 read of the action taken now is clean: the decision is taken.
   - They split: Abathur weighs both. Abathur strong with clause 1 clean: the decision is taken, with the dissent.
   - Anything else gives no result, and the decision is asked of the maintainer in the same turn, with the opinions shown when usable. That covers Abathur not strong; a member, after any model-fallback re-run, or Abathur that errors, times out, is denied or returns malformed output on any brief, which gives no result for every decision of the consult; and a clause 1 trip.

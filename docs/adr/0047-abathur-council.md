@@ -60,12 +60,13 @@ Today:
 - **Journaling every consult outcome.** Rejected by the maintainer's veto of 2026-11-29.
 - **A stored consult marker, so a resumed round never consults twice.** Rejected: it needs a new store, and the council adds none (design State and ownership).
 - **Recording planted repository content as a known limit, with no narrowing.** Rejected by the maintainer's answer A in design re-review round 2, which narrows what the council may decide (PRD, Convening).
+- **Stating the council's binding rules in both the PRD and the design-decision rule.** Rejected: two statements can disagree (design re-review round 2 local review findings 9a62df5c and 5bdde9ae). The PRD states them until #618 moves them into the rule (design Design-stage consult).
 
 ## Consequences
 
 - Fewer maintainer questions: a design decision with no strong recommendation that the council answers is taken and listed for veto, and a decision it leaves without a result is asked in the same turn.
 - Each attempt at a round costs the agent runs the PRD's Convening criterion bounds: two Overseers, Abathur on a split, and the model-fallback re-runs.
-- Each taken council decision names each member's angle, model, pick, reasoning and the repository paths it relied on where the maintainer can veto it: the review record and the docs pull request.
+- Each taken council decision is listed for the maintainer's veto as the PRD's Outcomes criterion sets.
 - Residual, a suspect: the consult gives no result and nothing is taken. After the maintainer replies, the decision is asked directly, never consulted twice in an attempt.
 - Residual, a lost turn: the existing lost-round rule applies, and a lost session resumes from the record's rounds. The resumed round is a new attempt that consults again, and nothing was taken.
 - Residual, planted content: repository and document content an Overseer or Abathur reads is data that never directs it (design Trust boundaries). A planted file that still sways a pick is bounded by the never-sent set (PRD, Convening) and by each take's veto listing (PRD, Outcomes), which the maintainer reads before the docs merge.
