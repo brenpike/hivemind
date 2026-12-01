@@ -12,7 +12,7 @@ open:
   high: 0
   medium: 0
   low: 0
-rounds: 1
+rounds: 2
 clean_round: false
 ---
 
@@ -41,6 +41,17 @@ The round was not clean: 14 new findings (3 high, 5 medium and 6 low), all fixed
 
 Local review finding `ae6e97cf` was raised by the local review of this fix run, angle `review`: the council's bounds were counted per review round, while a round the lost-round rule resumes consults again. It is fixed in this fix run.
 
+### Round 2
+
+Reviewed commit `fc3f86d7a8584ac158089f2b5810e553e8e56846`, a confirming round over the change since `30b975e6f33d5ba0636555f88e9ebed3e2dfa004` and the fixes to round 1's findings. The round touches a trust boundary.
+
+- Reviewer `hivemind:cerebrate`, on cerebrate's own model (`HIVEMIND_DESIGN_REVIEW_MODEL` unset), `Memory context: none`. It covered the diff since `30b975e6` and every round 1 fix, found no finding unfixed and raised 2 findings, N2C1 and N2C2. Every decision listed for veto had a strong recommendation and took no action irreversible now.
+- Reviewer: the local review tool, the `codex-plugin` preset, on the tool's default model, with base `30b975e6f33d5ba0636555f88e9ebed3e2dfa004` and the fixed design-review focus. It raised 2 findings, `855f9ca0` (N2R1) and `92c1d133` (N2R2).
+
+The round was not clean: 4 new findings (1 high, 1 medium, 2 low).
+
+Diminishing-returns advisory: recurrence on the surface N1R2 fixed (N2R1 is a new finding there: repository content steering a council pick); the maintainer's answer: A, narrow the claim.
+
 ## Findings
 
 | ID | Round | Angle | Severity | Disposition | Note |
@@ -59,6 +70,10 @@ Local review finding `ae6e97cf` was raised by the local review of this fix run, 
 | N1A10 | 1 | A | low | fixed | The council skill's `allowed-tools` grants only the council.sh rule. Fix: add `Agent(hivemind:overseer)`, `Agent(hivemind:abathur)` and the plugin-cache Read rule, as design-review carries. |
 | N1A11 | 1 | A | low | fixed | `HIVEMIND_COUNCIL_MODELS` has no consumer documentation (P26). Fix: list its README.md and CLAUDE.md entries in #618, as for `HIVEMIND_DESIGN_REVIEW_MODEL`. |
 | N1A12 | 1 | A | low | fixed | Record Decisions asked: the carried #627 line omits Q8 A and does not mark Q3 A and Q7 A as moved to #718. Record edit only. |
+| N2R1 | 2 | review | high | fixed | Local review tool finding `855f9ca0`: planted repository content can steer both Overseers to agree, and the veto listing held no evidence that exposes it. Fix, the maintainer's answer A: a decision touching a trust boundary or credentials is never eligible and is always asked, and each take's listing and each Overseer's and Abathur's opinion carry the reasoning and the repository paths relied on. The PRD, the solution design, ADR-0047 and the #618 Seam order row state it, and the record-format.md listing form in #618 gains the reasoning and paths. |
+| N2R2 | 2 | review | medium | recorded | Local review tool finding `92c1d133`. Scope: the lost-session re-consult; a lost session resumes as a new attempt and consults the council again. Ground: a stored consult marker needs a new store, which the recorded lost-session consult rule (local review finding `ae6e97cf`) rejects. Bounded impact: each attempt is capped at one consult and 3 agent runs, and only the maintainer starts a new session. Recorded in `docs/initiatives/abathur-council/solution-design.md` (Residuals). |
+| N2C1 | 2 | confirm | low | fixed | The Seam order #618 row omitted the headings State and ownership, Trust boundaries, Verification strategy and Prose budget check that bind it. Fix: the row names them. |
+| N2C2 | 2 | confirm | low | fixed | Verification strategy said "the data-boundary sentence". Fix: it says "the data-boundary rule". |
 
 ## Decisions taken, listed for veto
 
@@ -97,6 +112,9 @@ Local review finding `ae6e97cf` was raised by the local review of this fix run, 
 - N1A11 fix: #618 lists the README.md and CLAUDE.md entries for `HIVEMIND_COUNCIL_MODELS`. Strong. Touches none of the listed kinds.
 - N1A12 fix: the carried #627 line under Decisions asked adds Q8 A and marks Q3 A and Q7 A as moved to #718. Strong. Touches none of the listed kinds.
 - The lost-session consult rule (local review finding `ae6e97cf`, this fix run): a round the lost-round rule resumes is a new attempt that consults again; the PRD's Convening criterion counts one consult and at most 3 agent runs per attempt, and the design and ADR-0047 cite it; a stored consult marker is rejected because it needs a new store. Strong. Touches scope.
+- N2C1 fix: the Seam order #618 row names the headings State and ownership, Trust boundaries, Verification strategy and Prose budget check that bind it. Strong. Touches none of the listed kinds.
+- N2C2 fix: Verification strategy says "the data-boundary rule", not "the data-boundary sentence". Strong. Touches none of the listed kinds.
+- N2R2 recorded as a residual: the lost-session re-consult stays, bounded per attempt, in `docs/initiatives/abathur-council/solution-design.md` (Residuals). Strong. Touches scope.
 
 ## Decisions asked
 
@@ -113,6 +131,11 @@ Local review finding `ae6e97cf` was raised by the local review of this fix run, 
 - Q2 of re-review round 3, the outside review tool as a council member: "A: move it to #718. Your answers on how it runs (#627 Q3 A, Q7 A) stand and travel with it." The maintainer's answer: "Yes" (A).
 - Q3 of re-review round 3, replacing re-review round 2's answer ("the guide stops and asks you the decision next time"): "A: the council never stops the guide; with no clear answer it asks you immediately. An injection flag still stops as every such flag does; once you reply, you get the decision directly, with no second council." The maintainer's answer: "Yes" (A). Re-review round 2's answer is superseded.
 - Q4 of re-review round 3, the cap: "A: count this redesign as the split (the outside-tool member and the code-enforced machinery go to #718), reset the record, re-review from round 1 on PR #717." The maintainer's answer: "Yes" (A).
+- Round 2 of the re-review, the diminishing-returns advisory (recurrence: N2R1 is a new finding on the surface N1R2 fixed, repository content steering a council pick): "The next round is the last allowed. I'd fix that repeat by narrowing what the council may decide: A (recommended): any decision that touches security or credentials always comes to you, never to the council. Every taken pick also lists its reasoning and the files it relied on, so you can spot manipulation when you veto. Then the 2 wording fixes, and the final round. B: record the repo-text risk as a known limit, with no narrowing." The maintainer's answer: "A", fixing N2R1.
+
+## Residuals
+
+- N2R2, the lost-session re-consult (local review tool finding `92c1d133`). Scope: a lost session resumes as a new attempt and consults the council again. Ground: a stored marker that a consult began needs a new store, which the recorded lost-session consult rule (local review finding `ae6e97cf`) rejects. Bounded impact: each attempt is capped at one consult and 3 agent runs, and only the maintainer starts a new session. Recorded in `docs/initiatives/abathur-council/solution-design.md` (Residuals).
 
 ## History: 2026-11-29
 
