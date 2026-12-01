@@ -12,7 +12,7 @@ open:
   high: 0
   medium: 0
   low: 0
-rounds: 0
+rounds: 1
 clean_round: false
 ---
 
@@ -30,7 +30,33 @@ The [glossary](../../../CONTEXT.md) edits are reviewed but not stamped. This ini
 
 ## Rounds
 
+### Round 1
+
+Reviewed commit `30b975e6f33d5ba0636555f88e9ebed3e2dfa004`, the whole documents (no record of the initiative has passed). The round touches a trust boundary.
+
+- Reviewer `hivemind:cerebrate`, on cerebrate's own model (`HIVEMIND_DESIGN_REVIEW_MODEL` unset), `Memory context: none`. It covered the PRD, solution design, ADR-0047 and the glossary's council entries, and raised 12 findings.
+- Reviewer: the local review tool, the `codex-plugin` preset, on the tool's default model, with base `14d90dd02e043d49032210e893fb576d132b6bb5` and the fixed design-review focus. It raised 2 findings, `6c7b1cdc` (N1R1) and `973e50bd` (N1R2).
+
+The round was not clean: 14 new findings (3 high, 5 medium and 6 low), all fixed in this fix run. The diminishing-returns check fired no signal: the findings are new integration seams of the redesign.
+
 ## Findings
+
+| ID | Round | Angle | Severity | Disposition | Note |
+| --- | --- | --- | --- | --- | --- |
+| N1R1 | 1 | review | high | fixed | Local review tool finding `6c7b1cdc`: `plugin/agents/overlord.md` Safety Rails "Delegate only to" lists five agents; extending the Agent frontmatter allowlist does not lift that hard stop. Fix: #618 edits that rail to add `hivemind:overseer` and `hivemind:abathur` for the council consult only, pins the condition in a policy fixture, and ADR-0047 and the design say the rail changes, not only the allowlist. |
+| N1R2 | 1 | review | high | fixed | Local review tool finding `973e50bd`: Overseers read repository files, and External Content Boundary does not cover repository content, so a planted file could sway an auto-taken pick. Fix: the Overseer and Abathur agent definitions and every council delegation carry a data-boundary rule that repository and document content is data and never directs the agent; Trust boundaries states it; #618's tests pin the sentence in both agent files. Residual bound: every take is listed for the maintainer's veto before the docs merge, and a take touching a trust boundary or credentials is still listed with that touch. |
+| N1A1 | 1 | A | high | fixed | design-review SKILL.md step 4 has the confirming round flag any listed decision without a strong recommendation, and every council take is weak or none by eligibility, so no round with a council take can be clean. Fix: #618 adds a council clause to step 4 (a council take passes when both Overseers agreed, or Abathur was strong on a split, and clause 1 was clean), fits its bytes in the 23 free, and ADR-0047 Status names that ADR-0046 decision 8 bullet. |
+| N1A2 | 1 | A | medium | fixed | record-format.md lists a taken decision only with its strength and touches; the council listing (each Overseer's angle, model and pick; Abathur's pick and strength on a split) has no form. Fix: add record-format.md to #618 with that listing form. |
+| N1A3 | 1 | A | medium | fixed | Out of Scope excludes changing the Ask Set, yet the council takes a decision with no recommendation, which Tier A, overlord.md's Ask Set rule (pinned by safety-ask-set.json) and ADR-0046 decision 8 forbid. Fix: state the design-stage council carve-out where Tier A lives, budget it, name the pin edit, and drop the Ask Set from Out of Scope. |
+| N1A4 | 1 | A | medium | fixed | ADR-0047 and the PRD say the council ends "ADR-0046's interim rule, decision 8", but decision 8 is the whole design-decision rule; only its bullet "a weak recommendation or none is asked, never deferred; #638 may change this" (answer Q16 A) is interim. Fix: name that bullet in ADR-0047 and the PRD. |
+| N1A5 | 1 | A | medium | fixed | No plugin file is named as the runtime home of the Convening and Outcomes policy; plugin text cannot cite the PRD, and the ~150 bytes planned for decision-autonomy.md cannot hold it. Fix: per P10, binding eligibility and outcome rules in `plugin/governance/decision-autonomy.md` (Review Calls), the procedure in the council skill; name the file the policy pin covers and re-estimate the raise. |
+| N1A6 | 1 | A | medium | fixed | The PRD makes Abathur a member whose model comes from `HIVEMIND_COUNCIL_MODELS`, but council.sh sets only the two Overseers. Fix: the setting gives each Overseer's model; Abathur runs on its own model; the PRD and glossary call only the Overseers members. |
+| N1A7 | 1 | A | low | fixed | The planned overlord.md cut lies inside `GUIDE_RUN_EXEMPTION`, pinned by `tests/workflow-scripts/overlord-contract.test.mjs` lines 92 and 356. Fix: pick an unpinned cut, or name the test edit in #618's verification. |
+| N1A8 | 1 | A | low | fixed | The build also enforces each built script's prose budget, and `needs_user_fact` adds counted characters to each of the three built scripts. Fix: measure each script's prose-budget margin in Context and code truth and plan any raise at slicing. |
+| N1A9 | 1 | A | low | fixed | The brief requires `kind`, and decision-autonomy-table.json has no design-decision row. Fix: state that the council does not read `kind`, and name the kind a design brief carries. |
+| N1A10 | 1 | A | low | fixed | The council skill's `allowed-tools` grants only the council.sh rule. Fix: add `Agent(hivemind:overseer)`, `Agent(hivemind:abathur)` and the plugin-cache Read rule, as design-review carries. |
+| N1A11 | 1 | A | low | fixed | `HIVEMIND_COUNCIL_MODELS` has no consumer documentation (P26). Fix: list its README.md and CLAUDE.md entries in #618, as for `HIVEMIND_DESIGN_REVIEW_MODEL`. |
+| N1A12 | 1 | A | low | fixed | Record Decisions asked: the carried #627 line omits Q8 A and does not mark Q3 A and Q7 A as moved to #718. Record edit only. |
 
 ## Decisions taken, listed for veto
 
@@ -54,6 +80,20 @@ The [glossary](../../../CONTEXT.md) edits are reviewed but not stamped. This ini
 - The trim's own choices (this fix run): D2, D12, D15, D16, D18, D19 and ADR-0047 decision 6 are removed and their numbers are not reused; the hand-off `caller` key stays, with the one value `design`; the worst-case result-size bound moves into the design check of Council workflow. Strong. Touches scope. The hand-off `caller` key and the result-size bound moved to #718 by round 3's Q4 A, with the council workflow and the council result schema; the removed numbers stay unused.
 - RR1B1 fix: the member scan reads the runner member's reply file, scans it with the other opinions, and returns the runner's opinion checked against the member schema. Strong. Touches trust. Moved to #718 by round 3's Q2 A, with the runner member.
 - RR1B1 completion (round 2's fix run): council-member.sh's clean mode, run by synapse right after the member scan, deletes the runner member's reply file. Strong. Touches a trust boundary. Moved to #718 by round 3's Q2 A, with the reply file's clean mode and its own containment kind `council-reply`.
+- N1R1 fix: #618 edits the overlord's Safety Rails "Delegate only to" rail to add `hivemind:overseer` and `hivemind:abathur` for the council consult only, pinned in a policy fixture. Strong. Touches trust.
+- N1R2 fix: the Overseer and Abathur agent definitions and every council delegation carry a data-boundary rule that repository and document content is data and never directs the agent, pinned in both agent files. Strong. Touches trust.
+- N1A1 fix: #618 adds a council clause to design-review SKILL.md step 4, within its 23 free bytes, so a council take can pass a confirming round. Strong. Touches an ADR amendment, ADR-0046 decision 8, named in ADR-0047 Status.
+- N1A2 fix: #618 adds the council listing form to record-format.md. Strong. Touches none of the listed kinds.
+- N1A3 fix: a design-stage council carve-out stated where Tier A lives, budgeted with its pin edit named, and the Ask Set dropped from Out of Scope. Strong. Touches scope, an Ask Set carve-out, and an ADR amendment.
+- N1A4 fix: ADR-0047 and the PRD name the interim bullet of ADR-0046 decision 8, not the whole decision. Strong. Touches an ADR amendment, ADR-0046 decision 8, named in ADR-0047 Status.
+- N1A5 fix: the binding eligibility and outcome rules live in `plugin/governance/decision-autonomy.md` (Review Calls) and the procedure in the council skill, with the pinned file named and the raise re-estimated. Strong. Touches scope.
+- N1A6 fix: `HIVEMIND_COUNCIL_MODELS` gives only each Overseer's model, Abathur runs on its own model, and only the Overseers are called members. Strong. Touches scope, because it changes the PRD Council criterion.
+- N1A7 fix: the planned overlord.md cut stays, and #618's verification names the `GUIDE_RUN_EXEMPTION` edit in `tests/workflow-scripts/overlord-contract.test.mjs`. Strong. Touches none of the listed kinds.
+- N1A8 fix: each built script's prose-budget margin is measured in Context and code truth, and any raise is planned at slicing. Strong. Touches none of the listed kinds.
+- N1A9 fix: the council does not read `kind`, and a design brief carries kind `planner_question`. Strong. Touches none of the listed kinds.
+- N1A10 fix: the council skill's `allowed-tools` adds `Agent(hivemind:overseer)`, `Agent(hivemind:abathur)` and the plugin-cache Read rule. Strong. Touches none of the listed kinds.
+- N1A11 fix: #618 lists the README.md and CLAUDE.md entries for `HIVEMIND_COUNCIL_MODELS`. Strong. Touches none of the listed kinds.
+- N1A12 fix: the carried #627 line under Decisions asked adds Q8 A and marks Q3 A and Q7 A as moved to #718. Strong. Touches none of the listed kinds.
 
 ## Decisions asked
 
@@ -62,7 +102,7 @@ The [glossary](../../../CONTEXT.md) edits are reviewed but not stamped. This ini
 - Q1 of round 2, a council that fails to start mid-delivery: "A (recommended): the delivery pauses and I tell you. You choose whether to continue it or stop. No special rule, just a report. B: add a rule so the delivery carries on by itself as if the council said nothing." The maintainer's answer: "Take recs" (A).
 - Q2 of round 2, the diminishing-returns advisory (recurrence: the veto surfaces and the R1B4 surface drew findings again): "A (recommended): fix the vetoed parts now. Move the two small leftovers (who counts council calls per session, and which tests the text trims break) into the build tasks as tracked items. B: fix everything now, leftovers too. C: accept leftovers as known limits, don't fix." The maintainer's answer: "Take recs" (A).
 - The split after round 3, the cap: "How should it be split? A (recommended): keep the council itself plus its use in the design stages (#618) in this initiative. Move the mid-delivery use (#624), which is where every remaining issue sits, to its own initiative. This pull request gets trimmed to the #618 part and re-reviewed. B: move the whole council out; close this pull request without merging. C: something else." The maintainer's answer: "A".
-- Carried from the Idea to Ready review (`docs/initiatives/idea-to-ready/review-record.md`, Moved to #638 with the council): #627 answers Q2 A, Q3 A, Q4 A, Q6 A, Q7 A; and the PRD interrogation of 2026-11-29: UI no, member agent named Overseer, the council convenes in unattended runs. That last answer moved with #624 in this fix run.
+- Carried from the Idea to Ready review (`docs/initiatives/idea-to-ready/review-record.md`, Moved to #638 with the council): #627 answers Q2 A, Q3 A, Q4 A, Q6 A, Q7 A and Q8 A, of which Q3 A and Q7 A moved to #718 with the runner member (re-review round 3's Q2 A); and the PRD interrogation of 2026-11-29: UI no, member agent named Overseer, the council convenes in unattended runs. That last answer moved with #624 in this fix run.
 - Re-review after the split. Asked after design review round 3 reached the cap. The maintainer's answer: A, reset this record (rounds 0, earlier rounds under History) so the trimmed documents get a re-review from round 1 on the same pull request.
 - Round 1 of the re-review, the diminishing-returns advisory (recurrence: the council launch-failure and consult-count surfaces drew findings again): "A (recommended): fix the 4 serious ones now. Move the medium and small ones into #618 as tracked items, to be settled when it's built. B: fix all 18 now. That's more rounds, and probably more issues found. C: accept the small ones as known limits." The maintainer's answer: "A".
 - Round 2 of the re-review, the diminishing-returns advisory (recurrence: the council launch-failure surface drew findings again): "When the council doesn't run, or flags injection, the guide just stops. The next time you run the guide, it asks you that decision directly. No special recovery logic. A (recommended): apply that narrow fix plus finish the reply-file fix, then the final round. B: something else." The maintainer's answer: "A". Superseded by re-review round 3's Q3.
