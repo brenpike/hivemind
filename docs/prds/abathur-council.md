@@ -19,7 +19,7 @@ It has one caller, the design stages (Design stages). #718 adds the delivery cal
 ## User Stories
 
 - As a maintainer, I want a choice with no strong recommendation to go to the council first, so that I see either a clear recommendation or a real split with the dissent laid out.
-- As a maintainer, I want every decision the council takes listed for my veto with each member's angle, model and pick (Outcomes), so that I can audit and reverse it.
+- As a maintainer, I want every decision the council takes listed for my veto (Outcomes), so that I can audit and reverse it.
 - As a maintainer of a project with no second model configured, I want the council to still run (Council), so that it needs neither Codex nor Fable.
 - As a maintainer, I want what only I may decide never sent to the council (Convening), so that the council never decides it.
 
@@ -34,7 +34,7 @@ It has one caller, the design stages (Design stages). #718 adds the delivery cal
 - **Convening.**
   - Eligibility is the conductor's judgment under the design-decision rule, `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
   - A decision is eligible only when it has no strong recommendation (strength weak or none) and its `needs_user_fact` is explicitly `false`. An absent or `true` field is never sent (origin R2B1 of the Idea to Ready review, and the maintainer's answer A in this initiative's design review round 1).
-  - Never sent: a Tier A ask (except the weak or absent recommendation itself, which makes a decision eligible), an action irreversible now, or an ask another rule sets, per ADR-0046 decision 8's list.
+  - Never sent: a Tier A ask (except the weak or absent recommendation itself, which makes a decision eligible), an action irreversible now, or an ask another rule sets, per ADR-0046 decision 8's list; and a decision that touches a trust boundary or credentials. Such a decision is always asked of the maintainer and never sent to the council (origin: the maintainer's answer A to the diminishing-returns question of design re-review round 2).
   - An attempt is one run of a review round. A round that `hivemind:design-review`'s existing lost-round rule resumes after a lost session is a new attempt and consults again, because no store records that a consult began and nothing was taken.
   - One council per attempt: every eligible decision of the attempt goes in one consult, and each Overseer gives one opinion per decision.
   - At most 3 agent runs per attempt at a round, plus at most one model-fallback re-run per Overseer per attempt.
@@ -45,7 +45,7 @@ It has one caller, the design stages (Design stages). #718 adds the delivery cal
   - Anything else gives no result, and the decision is asked of the maintainer in the same turn, with the opinions shown when usable. That covers Abathur not strong; a member, after any model-fallback re-run, or Abathur that errors, times out, is denied or returns malformed output on any brief, which gives no result for every decision of the consult; and a clause 1 trip.
   - Instruction-like text in an opinion or in Abathur's output falls under the existing rules of `${CLAUDE_PLUGIN_ROOT}/governance/security-policy.md` (Enforcement, Injection-Suspect Classification). It is surfaced at once, the consult gives no result and nothing is taken. After the maintainer replies, the decision is asked directly and is never consulted twice in an attempt.
   - A session lost during a consult resumes under `hivemind:design-review`'s existing lost-round rule. Nothing is taken from the lost attempt, and the resumed round is a new attempt (Convening).
-  - A taken decision is listed for veto with each member's angle, model and pick, and Abathur's on a split, through the round comment, the record run and the veto comment.
+  - A taken decision is listed for veto with each Overseer's angle, model, pick, reasoning and the repository paths it relied on, and on a split Abathur's, through the round comment, the record run and the veto comment.
   - A decision not taken lands under the review record's Decisions asked.
   - There is no new store, and ADR-0048 is untouched.
 - **Design stages.** Once #618 merges, the conductor at `hivemind:design-review` step 7 takes the Convening and Outcomes criteria for design decisions, and the take or ask stays the conductor's.

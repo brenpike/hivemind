@@ -32,7 +32,7 @@ Today:
 ## Decision
 
 1. **The council is a main-session skill.** `hivemind:council` runs in the main session, at the design-review step where the conductor holds a round's design decisions. No workflow is added, and the overlord's `## Engine` is unchanged. See design D1.
-2. **One service, called from the design stages.** The design stages consult it on a design decision eligible per the PRD's Convening criterion. #718 adds the delivery caller. See design D4 and D14.
+2. **One service, called from the design stages.** The design stages consult it on a design decision eligible per the PRD's Convening criterion. A design decision that touches a trust boundary or credentials is never sent to the council and is always asked, per that criterion (the maintainer's answer A in design re-review round 2). #718 adds the delivery caller. See design D4 and D14.
 3. **The conductor launches the members.** The conductor launches two Overseers in parallel, and Abathur only when they split, under the PRD's Outcomes. Abathur never picks the members it judges. See design D13 and D21.
 4. **The shared brief gains one field.** The decision brief gains only the optional boolean `needs_user_fact`. The Overseer opinion form and Abathur's verdict form live in their agent definitions. See design D3.
 5. **Every gate stays the producer's.** The conductor, the producer, reads Promotion Gate clause 1 itself, and no agent reads a gate for the council. Its one owner is the PRD's Every gate stays the producer's. See design D13.
@@ -59,15 +59,16 @@ Today:
 - **A council-specific launch fallback.** Rejected by the maintainer's veto of 2026-11-29.
 - **Journaling every consult outcome.** Rejected by the maintainer's veto of 2026-11-29.
 - **A stored consult marker, so a resumed round never consults twice.** Rejected: it needs a new store, and the council adds none (design State and ownership).
+- **Recording planted repository content as a known limit, with no narrowing.** Rejected by the maintainer's answer A in design re-review round 2: a decision that touches a trust boundary or credentials is never sent to the council.
 
 ## Consequences
 
 - Fewer maintainer questions: a design decision with no strong recommendation that the council answers is taken and listed for veto, and a decision it leaves without a result is asked in the same turn.
 - Each attempt at a round costs the agent runs the PRD's Convening criterion bounds: two Overseers, Abathur on a split, and the model-fallback re-runs.
-- Each taken council decision names each member's angle, model and pick where the maintainer can veto it: the review record and the docs pull request.
+- Each taken council decision names each member's angle, model, pick, reasoning and the repository paths it relied on where the maintainer can veto it: the review record and the docs pull request.
 - Residual, a suspect: the consult gives no result and nothing is taken. After the maintainer replies, the decision is asked directly, never consulted twice in an attempt.
 - Residual, a lost turn: the existing lost-round rule applies, and a lost session resumes from the record's rounds. The resumed round is a new attempt that consults again, and nothing was taken.
-- Residual, planted content: repository and document content an Overseer or Abathur reads is data that never directs it (design Trust boundaries). A planted file that still sways a pick is bounded by the veto listing of every take before the docs merge, and a take touching a trust boundary or credentials is listed with that touch.
+- Residual, planted content: repository and document content an Overseer or Abathur reads is data that never directs it (design Trust boundaries). A planted file that still sways a pick is bounded in two ways. A decision that touches a trust boundary or credentials never reaches the council. Every take's listing shows each opinion's reasoning and source paths for the maintainer's veto before the docs merge.
 - The council adds no credential and does not change the merge path.
 
 References: [docs/prds/abathur-council.md](../prds/abathur-council.md), [docs/initiatives/abathur-council/solution-design.md](../initiatives/abathur-council/solution-design.md), [ADR-0026](0026-decision-autonomy-and-post-merge-report.md), [ADR-0036](0036-analysis-only-first-workflow-on-script-engine.md), [ADR-0037](0037-standard-delivery-on-script-engine.md), [ADR-0042](0042-tool-neutral-local-review.md), [ADR-0045](0045-lair-software-factory.md), [ADR-0046](0046-idea-to-ready-process.md), [ADR-0048](0048-retire-json-state-machine.md), [docs/initiatives/idea-to-ready/solution-design.md](../initiatives/idea-to-ready/solution-design.md), issues #618, #624, #638, #716 and #718.
