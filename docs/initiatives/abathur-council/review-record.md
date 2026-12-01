@@ -39,6 +39,8 @@ Reviewed commit `30b975e6f33d5ba0636555f88e9ebed3e2dfa004`, the whole documents 
 
 The round was not clean: 14 new findings (3 high, 5 medium and 6 low), all fixed in this fix run. The diminishing-returns check fired no signal: the findings are new integration seams of the redesign.
 
+Local review finding `ae6e97cf` was raised by the local review of this fix run, angle `review`: the council's bounds were counted per review round, while a round the lost-round rule resumes consults again. It is fixed in this fix run.
+
 ## Findings
 
 | ID | Round | Angle | Severity | Disposition | Note |
@@ -94,6 +96,7 @@ The round was not clean: 14 new findings (3 high, 5 medium and 6 low), all fixed
 - N1A10 fix: the council skill's `allowed-tools` adds `Agent(hivemind:overseer)`, `Agent(hivemind:abathur)` and the plugin-cache Read rule. Strong. Touches none of the listed kinds.
 - N1A11 fix: #618 lists the README.md and CLAUDE.md entries for `HIVEMIND_COUNCIL_MODELS`. Strong. Touches none of the listed kinds.
 - N1A12 fix: the carried #627 line under Decisions asked adds Q8 A and marks Q3 A and Q7 A as moved to #718. Strong. Touches none of the listed kinds.
+- The lost-session consult rule (local review finding `ae6e97cf`, this fix run): a round the lost-round rule resumes is a new attempt that consults again; the PRD's Convening criterion counts one consult and at most 3 agent runs per attempt, and the design and ADR-0047 cite it; a stored consult marker is rejected because it needs a new store. Strong. Touches scope.
 
 ## Decisions asked
 
