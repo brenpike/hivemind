@@ -12,7 +12,7 @@ open:
   high: 0
   medium: 0
   low: 0
-rounds: 2
+rounds: 3
 clean_round: false
 ---
 
@@ -54,6 +54,17 @@ Diminishing-returns advisory: recurrence on the surface N1R2 fixed (N2R1 is a ne
 
 Local review findings `9a62df5c` and `5bdde9ae` were raised by the local reviews of this fix run, angle `review`. `9a62df5c`: the maintainer's security exclusion was narrowed to the term trust boundary and copied at several sites; `5bdde9ae` returned to the exclusion after that fix. Both share one root: no document was the binding home of the council's rules, because the PRD claimed it while the design planned a runtime restatement. Both are fixed in this fix run at the root, by the maintainer's answer B, which removes the restating decision: the PRD states the rules until #618 moves them into the design-decision rule and leaves citations.
 
+### Round 3
+
+Reviewed commit `81da046574a30263bd310c7ed56d83cea3b50ff6`, a confirming round over the change since `fc3f86d7a8584ac158089f2b5810e553e8e56846` and the fixes to round 2's findings. The round touches a trust boundary.
+
+- Reviewer `hivemind:cerebrate`, on cerebrate's own model (`HIVEMIND_DESIGN_REVIEW_MODEL` unset), `Memory context: none`. It covered the diff since `fc3f86d7` and every round 2 fix, found no finding unfixed and raised 6 findings, N3C1 to N3C6. Every decision this diff listed for veto had a strong recommendation and took no action irreversible now.
+- Reviewer: the local review tool, the `codex-plugin` preset, on the tool's default model, with base `fc3f86d7a8584ac158089f2b5810e553e8e56846` and the fixed design-review focus. It raised 2 findings, `b94f9a09` (N3R1) and `698297a0` (N3R2).
+
+The round was not clean: 4 new findings (2 medium, 2 low) beyond the 2 record-only and 2 rejected ones. Round 3 is the cap and the review did not converge. The review stops there with verdict `fail`, and the maintainer merges #717 by hand.
+
+Diminishing-returns advisory: recurrence and trend fired. N3C3 recurs on N2C1's surface (the #618 Seam order row) and N3C2 on N2R1's (the taken-decision listing); severity fell from 3 high in round 1 to 1 high in round 2 to none new in round 3, while each fix added surface. The maintainer's answer: A, narrow: N3C1 to N3C4 go to #618, the record-only items are fixed, and the review stops at the cap.
+
 ## Findings
 
 | ID | Round | Angle | Severity | Disposition | Note |
@@ -73,9 +84,17 @@ Local review findings `9a62df5c` and `5bdde9ae` were raised by the local reviews
 | N1A11 | 1 | A | low | fixed | `HIVEMIND_COUNCIL_MODELS` has no consumer documentation (P26). Fix: list its README.md and CLAUDE.md entries in #618, as for `HIVEMIND_DESIGN_REVIEW_MODEL`. |
 | N1A12 | 1 | A | low | fixed | Record Decisions asked: the carried #627 line omits Q8 A and does not mark Q3 A and Q7 A as moved to #718. Record edit only. |
 | N2R1 | 2 | review | high | fixed | Local review tool finding `855f9ca0`: planted repository content can steer both Overseers to agree, and the veto listing held no evidence that exposes it. Fix: the maintainer's answer A, under Decisions asked. The exclusion and the listing's contents are stated in the PRD's Convening and Outcomes criteria until #618 moves them into the design-decision rule; the other documents cite them, and the record-format.md listing form in #618 gains the reasoning and paths. It narrows the residual bound of the N1R2 row. |
-| N2R2 | 2 | review | medium | recorded | Local review tool finding `92c1d133`. Scope: the lost-session re-consult; a lost session resumes as a new attempt and consults the council again. Ground: a stored consult marker needs a new store, which the recorded lost-session consult rule (local review finding `ae6e97cf`) rejects. Bounded impact: each attempt is capped at one consult and 3 agent runs, and only the maintainer starts a new session. Recorded in `docs/initiatives/abathur-council/solution-design.md` (Residuals). |
+| N2R2 | 2 | review | medium | recorded | Local review tool finding `92c1d133`. Scope: the lost-session re-consult; a lost session resumes as a new attempt and consults the council again. Ground: a stored consult marker needs a new store, which the recorded lost-session consult rule (local review finding `ae6e97cf`) rejects. Bounded impact: each attempt is capped at one consult and at most 5 agent runs, counting the model-fallback re-runs, and only the maintainer starts a new session. Recorded in `docs/initiatives/abathur-council/solution-design.md` (Residuals). |
 | N2C1 | 2 | confirm | low | fixed | The Seam order #618 row omitted the headings State and ownership, Trust boundaries, Verification strategy and Prose budget check that bind it. Fix: the row names them. |
 | N2C2 | 2 | confirm | low | fixed | Verification strategy said "the data-boundary sentence". Fix: it says "the data-boundary rule". |
+| N3R1 | 3 | review | high | rejected | Local review tool finding `b94f9a09`: the record says `verdict: fail` and `clean_round: false` after round 2, so no clean confirming round has run. Rejected: only a later round can close it, and this round is that round; its result is recorded here. |
+| N3R2 | 3 | review | high | rejected | Local review tool finding `698297a0`: reasoning and paths in a take's listing are self-reported by the agents planted content could steer. Rejected as a repeat: it contests the maintainer's round 2 answer A under Decisions asked (trust and credentials decisions always asked; every take lists reasoning and source paths), which fixed N2R1. |
+| N3C1 | 3 | confirm | medium | deferred | #618 replaces the moved PRD bullets with citations, which changes the PRD blob a passing record of this initiative would stamp; `plugin/skills/_shared/record-verify.sh` stamp equality then fails #618's pull request, and stage derivation reads the record as stale. Deferred to #618, which makes that PRD edit: plan the confirming round over its PRD change and the record-only re-stamp, or move the PRD edit to a run whose record check allows it. #618 |
+| N3C2 | 3 | confirm | medium | deferred | The taken-decision listing (reasoning and paths, the evidence half of N2R1's fix) has no single home after #618: the PRD Outcomes bullet, the design and the record-format.md draft disagree on Abathur's entry, and no pin covers reasoning and paths. Deferred to #618, which builds the listing: name one home, match the PRD bullet to it, pin reasoning and paths there. #618 |
+| N3C3 | 3 | confirm | low | deferred | Solution design Seam order: the #618 row omits the headings Failure modes (with its Residuals) and Design-stage consult lifecycle that bind it. Deferred to #618, the slice the row names: its slice issue's Design section names them. #618 |
+| N3C4 | 3 | confirm | low | deferred | design-review step 4's planned council clause passes a take on agreement or a strong Abathur and a clean clause 1, but never checks eligibility, so a take of a never-sent decision would pass the confirming round. Deferred to #618, which adds the clause: it also cites eligibility under the design-decision rule, with its bytes in Prose budget check. #618 |
+| N3C5 | 3 | confirm | low | fixed | Record Decisions taken, listed for veto: the round 2 fix run's decision to leave CONTEXT.md unchanged had no entry. Fix: it is listed, with that fix run's Residuals subsection decision. Record edit only. |
+| N3C6 | 3 | confirm | low | fixed | Record N2R2 row and Residuals: the per-attempt cap omitted the model-fallback re-runs, so the real cap is 5 agent runs, not 3. Fix: both read one consult and at most 5 agent runs per attempt, counting the model-fallback re-runs. Record edit only. |
 
 ## Decisions taken, listed for veto
 
@@ -113,11 +132,13 @@ Local review findings `9a62df5c` and `5bdde9ae` were raised by the local reviews
 - N1A10 fix: the council skill's `allowed-tools` adds `Agent(hivemind:overseer)`, `Agent(hivemind:abathur)` and the plugin-cache Read rule. Strong. Touches none of the listed kinds.
 - N1A11 fix: #618 lists the README.md and CLAUDE.md entries for `HIVEMIND_COUNCIL_MODELS`. Strong. Touches none of the listed kinds.
 - N1A12 fix: the carried #627 line under Decisions asked adds Q8 A and marks Q3 A and Q7 A as moved to #718. Strong. Touches none of the listed kinds.
-- The lost-session consult rule (local review finding `ae6e97cf`, this fix run): a round the lost-round rule resumes is a new attempt that consults again; the PRD's Convening criterion counts one consult and at most 3 agent runs per attempt, and the design and ADR-0047 cite it; a stored consult marker is rejected because it needs a new store. Strong. Touches scope.
+- The lost-session consult rule (local review finding `ae6e97cf`, this fix run): a round the lost-round rule resumes is a new attempt that consults again; the PRD's Convening criterion counts one consult and at most 3 agent runs per attempt, plus at most one model-fallback re-run per Overseer per attempt, and the design and ADR-0047 cite it; a stored consult marker is rejected because it needs a new store. Strong. Touches scope.
 - N2C1 fix: the Seam order #618 row names the headings State and ownership, Trust boundaries, Verification strategy and Prose budget check that bind it. Strong. Touches none of the listed kinds.
 - N2C2 fix: Verification strategy says "the data-boundary rule", not "the data-boundary sentence". Strong. Touches none of the listed kinds.
 - N2R2 recorded as a residual: the lost-session re-consult stays, bounded per attempt, in `docs/initiatives/abathur-council/solution-design.md` (Residuals). Strong. Touches scope.
 - Move, never copy (local review findings `9a62df5c` and `5bdde9ae`, this fix run): the PRD's Convening and Outcomes criteria state the council's rules until #618 moves them into the design-decision rule and replaces each moved bullet with a citation of that rule, so one document states each rule at any time; the solution design states the transfer at Design-stage consult, and the PRD, ADR-0047 and this record cite it. Decided by the run after the maintainer's answer B, strong. Touches scope.
+- The round 2 fix run's decision to leave CONTEXT.md unchanged: the PRD's Outcomes criterion stays the one home of what the listing holds. Strong. Touches none of the listed kinds.
+- The round 2 fix run's decision to add a Residuals subsection at the end of the solution design's Failure modes section, holding the residual's scope, ground and bound. Strong. Touches scope.
 
 ## Decisions asked
 
@@ -136,10 +157,11 @@ Local review findings `9a62df5c` and `5bdde9ae` were raised by the local reviews
 - Q4 of re-review round 3, the cap: "A: count this redesign as the split (the outside-tool member and the code-enforced machinery go to #718), reset the record, re-review from round 1 on PR #717." The maintainer's answer: "Yes" (A).
 - Round 2 of the re-review, the diminishing-returns advisory (recurrence: N2R1 is a new finding on the surface N1R2 fixed, repository content steering a council pick): "The next round is the last allowed. I'd fix that repeat by narrowing what the council may decide: A (recommended): any decision that touches security or credentials always comes to you, never to the council. Every taken pick also lists its reasoning and the files it relied on, so you can spot manipulation when you veto. Then the 2 wording fixes, and the final round. B: record the repo-text risk as a known limit, with no narrowing." The maintainer's answer: "A", fixing N2R1.
 - The two remediation questions of round 2's fix run, on local review findings `9a62df5c` and `5bdde9ae`: keep patching this class, change approach, or stop and ship what closes. The maintainer's answer: "B", change approach: remove or narrow the decision that creates the findings, not how they are answered.
+- Round 3 of the re-review, the cap, with the diminishing-returns advisory (recurrence and trend: N3C3 recurs on N2C1's surface and N3C2 on N2R1's): "A (recommended): move the 4 issues into #618, which is the step that builds those parts, and fix the 2 record slips. The review is recorded as 'stopped at the round limit, remaining items in #618'. The guide won't mark the docs PR ready, so you merge #717 yourself. B: fix the 4 now, reset the review again, and run up to 2 more rounds. C: stop here. #717 stays a draft." The maintainer's answer: "A".
 
 ## Residuals
 
-- N2R2, the lost-session re-consult (local review tool finding `92c1d133`). Scope: a lost session resumes as a new attempt and consults the council again. Ground: a stored marker that a consult began needs a new store, which the recorded lost-session consult rule (local review finding `ae6e97cf`) rejects. Bounded impact: each attempt is capped at one consult and 3 agent runs, and only the maintainer starts a new session. Recorded in `docs/initiatives/abathur-council/solution-design.md` (Residuals).
+- N2R2, the lost-session re-consult (local review tool finding `92c1d133`). Scope: a lost session resumes as a new attempt and consults the council again. Ground: a stored marker that a consult began needs a new store, which the recorded lost-session consult rule (local review finding `ae6e97cf`) rejects. Bounded impact: each attempt is capped at one consult and at most 5 agent runs, counting the model-fallback re-runs, and only the maintainer starts a new session. Recorded in `docs/initiatives/abathur-council/solution-design.md` (Residuals).
 
 ## History: 2026-11-29
 
