@@ -34,6 +34,19 @@ _Avoid_: UI agent, stylist
 The runner agent — a haiku relay that runs one committed hivemind script (facts, commit, push or pull request) and reports its output word for word. Only workflow scripts start it; the overlord never delegates to it. A plugin `PreToolUse` hook allows it the five exact runner commands with no prompt and denies any other command that names one of those scripts, for every agent. Not a bioform.
 _Avoid_: runner, shell agent
 
+**Council**:
+The decision service for a choice with no strong recommendation, which is a recommendation of strength weak or none. Its caller launches two read-only **Overseer** agents and, on a split, **Abathur**.
+_Alias_: Abathur council
+_Avoid_: panel, jury, second opinion, consensus
+
+**Abathur**:
+The read-only council agent that weighs the two Overseers' opinions into one recommendation and its strength, only when they split. Not a bioform.
+_Avoid_: judge, arbiter
+
+**Overseer**:
+One of two read-only council member agents: gives one opinion per decision from its assigned angle, on its configured model or its own. Not a bioform.
+_Avoid_: council member agent
+
 **Local-Reviewer**:
 The agent that runs pre-PR Codex review in a loop, classifies findings, and reports terminal results to the overlord before the PR is opened.
 _Avoid_: linter, pre-check
