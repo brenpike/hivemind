@@ -1,6 +1,6 @@
 # Idea to Ready: two tracks, one readiness check and a reviewed design
 
-**Status:** accepted, 2026-11-21. Amends three accepted ADRs. [ADR-0037](0037-standard-delivery-on-script-engine.md) decision 16 is narrowed: a failed validation whose failures carry a `record-verify-failed: ` line for a review record path stops the run blocked, with no fix round (asked after design review round 4, answer Q13 A). [ADR-0026](0026-decision-autonomy-and-post-merge-report.md) decision 2 is amended for design-stage decisions only: a decision with a weak recommendation or none is asked, never deferred; #638 may change this only by its own ADR (asked after design review round 4, answer Q16 A). ADR-0026 decision 3 is narrowed for design-stage decisions only: the design-decision gate reads Promotion Gate clause 1 only, applied to the action taken now (first narrowed by answer Q18 A; narrowed to clause 1 by the amendment of 2026-11-22 (#649)). The two 2026-11-22 amendments below change decision 8 further; the second also adds decision 12, the UI prototype, and corrects decisions 3 and 7 for the Lair. The 2026-11-28 amendment below narrows decision 6's clean-round rule. [ADR-0039](0039-instinct-delivery-path.md) decision 4 is narrowed for guide-launched runs: a standard-delivery run the guide launched that fails or ends blocked returns to the guide, which re-derives the stage, with no Instinct takeover (asked in re-review round 1, answer Q19 A). The guide is an orchestrator under [ADR-0013](0013-decoupled-leaf-pipeline-skills.md)'s carve-out. Lair admission is [ADR-0045](0045-lair-software-factory.md) decision 10, as amended by #625.
+**Status:** accepted, 2026-11-21. Amends three accepted ADRs. [ADR-0037](0037-standard-delivery-on-script-engine.md) decision 16 is narrowed: a failed validation whose failures carry a `record-verify-failed: ` line for a review record path stops the run blocked, with no fix round (asked after design review round 4, answer Q13 A). [ADR-0026](0026-decision-autonomy-and-post-merge-report.md) decision 2 is amended for design-stage decisions only: a decision with a weak recommendation or none is asked, never deferred; #638 may change this only by its own ADR (asked after design review round 4, answer Q16 A). ADR-0026 decision 3 is narrowed for design-stage decisions only: the design-decision gate reads Promotion Gate clause 1 only, applied to the action taken now (first narrowed by answer Q18 A; narrowed to clause 1 by the amendment of 2026-11-22 (#649)). The two 2026-11-22 amendments below change decision 8 further; the second also adds decision 12, the UI prototype, and corrects decisions 3 and 7 for the Lair. The 2026-11-28 amendment below narrows decision 6's clean-round rule. The 2026-12-04 amendment below makes a human merge accept a review record that does not pass, so trunk reads no pass-rule clause. [ADR-0039](0039-instinct-delivery-path.md) decision 4 is narrowed for guide-launched runs: a standard-delivery run the guide launched that fails or ends blocked returns to the guide, which re-derives the stage, with no Instinct takeover (asked in re-review round 1, answer Q19 A). The guide is an orchestrator under [ADR-0013](0013-decoupled-leaf-pipeline-skills.md)'s carve-out. Lair admission is [ADR-0045](0045-lair-software-factory.md) decision 10, as amended by #625.
 
 ## Context
 
@@ -234,3 +234,28 @@ Option not taken: design review never raising such findings. It would leave the 
 The delivered Idea to Ready design is not edited (decision 9): where it states the earlier clean-round rule, this amendment governs.
 
 This amends this ADR's decision 6 at the maintainer's direction (#651, answer A of 2026-11-28).
+
+### 2026-12-04: a human merge accepts a review record that did not pass
+
+A review record on trunk that fails the pass rule got there by a human merge. The guide keeps such a docs pull request a draft (decision 7, Draft until pass), and `merge-approved.sh` refuses it ([ADR-0044](0044-settled-approval-and-opt-in-auto-merge.md) decision 25). That merge is the maintainer's acceptance of the design as merged, with any remaining items deferred or tracked.
+
+So at trunk no reader applies a pass-rule clause:
+
+- Decision 3: the readiness check accepts a record that parses, whatever its `verdict`, open counts, `rounds` or `clean_round`. `record_not_passed`, `record_rounds_exceeded` and `record_open` leave its closed set. A record that is missing or malformed still fails.
+- Decision 12: the slicing refusal of `hivemind:prd-to-issues` reads no pass-rule clause at trunk.
+- Stage derivation: trunk is current with such a record, and the guide moves on to slicing and triage.
+- Decision 7: staleness reads only the stamps of a record whose `verdict` is `pass`. A failing record's stamps are its round-1 baseline, so they are not compared. A record whose `verdict` is `pass` but which breaks another pass-rule clause is accepted, and its stamps are still checked.
+
+Nothing before merge changes: decision 6's three-round cap, the pass rule, the draft-until-pass rule, verify and the auto-merge record gate. At a docs pull request head, a failing record still sends the guide to the review stage, and only a human merge can accept it.
+
+The Residual "Human merge of a record that does not pass" becomes this decision.
+
+New residual: after such a merge, a later edit to a stamped document is not flagged stale. Bound: that edit reaches trunk only through its own human-reviewed merge.
+
+Reason: designs merged with a review stopped at the cap could never be sliced or labeled ready (#719).
+
+Option not taken: re-running the review on a new docs pull request with a reset record.
+
+The delivered Idea to Ready design is not edited (decision 9): where it, or this ADR's Consequences, says otherwise, this amendment governs.
+
+This amends this ADR's decisions 3, 6, 7 and 12 and its Residuals at the maintainer's direction (#719, answer of 2026-12-04). Every earlier decision and amendment text is unchanged.

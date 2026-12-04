@@ -1067,16 +1067,24 @@ create_repo DG_REPO; copy_prd "$DG_REPO" design-gate-prd-ui-yes.md; commit_paths
 assert_design_case "design-gate:no-initiative-dir-refuse" "$DG_REPO" yes refuse \
   '["prototype_missing","record_missing"]'
 
-# Each pass-rule clause maps to its own code.
+# A record on trunk that parses counts whatever its verdict, open counts or rounds: the merge
+# accepted the design.
 create_repo DG_REPO; stage_passing_design "$DG_REPO"
 write_record "$DG_REPO" fail 2 0 true "$DG_INDEX" "$DG_NOTES"; commit_paths "$DG_REPO"
-assert_design_case "design-gate:verdict-fail-refuse" "$DG_REPO" yes refuse '["record_not_passed"]'
+assert_design_case "design-gate:verdict-fail-pass" "$DG_REPO" yes pass '[]'
 create_repo DG_REPO; stage_passing_design "$DG_REPO"
 write_record "$DG_REPO" pass 4 0 true "$DG_INDEX" "$DG_NOTES"; commit_paths "$DG_REPO"
-assert_design_case "design-gate:rounds-4-refuse" "$DG_REPO" yes refuse '["record_rounds_exceeded"]'
+assert_design_case "design-gate:rounds-4-pass" "$DG_REPO" yes pass '[]'
 create_repo DG_REPO; stage_passing_design "$DG_REPO"
 write_record "$DG_REPO" pass 2 1 true "$DG_INDEX" "$DG_NOTES"; commit_paths "$DG_REPO"
-assert_design_case "design-gate:open-medium-refuse" "$DG_REPO" yes refuse '["record_open"]'
+assert_design_case "design-gate:open-medium-pass" "$DG_REPO" yes pass '[]'
+
+# A record whose verdict is fail is not checked for stale stamps: a prototype file edited after
+# stamping still passes.
+create_repo DG_REPO; stage_passing_design "$DG_REPO"
+write_record "$DG_REPO" fail 2 0 true "$DG_INDEX" "$DG_NOTES"
+write_file "$DG_REPO" "$DG_INDEX" $'edited after review\n'; commit_paths "$DG_REPO"
+assert_design_case "design-gate:verdict-fail-stale-pass" "$DG_REPO" yes pass '[]'
 
 # A record stamping only index.html leaves notes.md unstamped.
 create_repo DG_REPO; stage_passing_design "$DG_REPO"
