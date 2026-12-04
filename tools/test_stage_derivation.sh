@@ -795,7 +795,7 @@ test_no_gh() {
 # shellcheck disable=SC2016
 Q_SEEDS='query($q:String!){search(query:$q,type:ISSUE,first:100){pageInfo{hasNextPage} nodes{... on Issue{number state body author{login __typename}}}}}'
 # shellcheck disable=SC2016
-Q_PULL_REQUESTS='query($q:String!){search(query:$q,type:ISSUE,first:100){pageInfo{hasNextPage} nodes{... on PullRequest{number headRefName headRefOid isDraft headRepository{nameWithOwner} author{login __typename}}}}}'
+Q_PULL_REQUESTS='query($q:String!){search(query:$q,type:ISSUE,first:100){pageInfo{hasNextPage} nodes{... on PullRequest{number state headRefName headRefOid isDraft headRepository{nameWithOwner} author{login __typename}}}}}'
 # shellcheck disable=SC2016
 Q_REFS='query($owner:String!,$name:String!,$q:String!){repository(owner:$owner,name:$name){refs(refPrefix:"refs/heads/",query:$q,first:100){pageInfo{hasNextPage} nodes{name target{oid} associatedPullRequests(states:[OPEN,CLOSED,MERGED]){totalCount}}}}}'
 # shellcheck disable=SC2016
@@ -821,7 +821,8 @@ ROUTE_LINES_JQ='to_entries[]
 
 # EVIDENCE_GH_JQ turns expanded evidence JSON v1 into the replies gh would give for it: each seed's
 # author is the User `seed-author-<n>` and each pull request's `pr-author-<n>`, each a writer per
-# its author_can_write, and each ready event's actor a writer per its actor_can_write. A null epic,
+# its author_can_write, each pull request's state is OPEN, as evidence holds only open ones, and
+# each ready event's actor a writer per its actor_can_write. A null epic,
 # which a recorded fixture gives when it has no slice, becomes an epic with no sub-issue for each
 # seed, as gh mode reads the resolved seed's epic.
 # shellcheck disable=SC2016
@@ -834,7 +835,7 @@ def permission($writer): {json: {permission: (if $writer then "write" else "read
 | {seeds: reply({search: page([$ev.seeds[]
      | {number, state, body, author: {login: "seed-author-\(.number)", __typename: "User"}}])}),
    "pull-requests": reply({search: page([$ev.pull_requests[]
-     | {number, headRefName: .head_ref, headRefOid: .head_oid, isDraft: .draft,
+     | {number, state: "OPEN", headRefName: .head_ref, headRefOid: .head_oid, isDraft: .draft,
         headRepository: (if .head_repository == null then null else {nameWithOwner: .head_repository} end),
         author: {login: "pr-author-\(.number)", __typename: "User"}}])}),
    refs: reply({repository: {refs: page([$ev.branches[]

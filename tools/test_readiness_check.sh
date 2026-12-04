@@ -277,8 +277,8 @@ test_codes() {
   total="$(wc -l <"$CALL_OUT")"
   unique="$(sort -u "$CALL_OUT" | wc -l)"
   parameterized="$(grep -c ':$' "$CALL_OUT")"
-  if [ "$CALL_RC" = 0 ] && [ "$total" -eq 40 ] && [ "$unique" -eq 40 ] && [ "$parameterized" -eq 10 ]; then
-    pass "codes:closed-set" "40 unique lines, 10 parameterized"
+  if [ "$CALL_RC" = 0 ] && [ "$total" -eq 37 ] && [ "$unique" -eq 37 ] && [ "$parameterized" -eq 10 ]; then
+    pass "codes:closed-set" "37 unique lines, 10 parameterized"
   else
     failed "codes:closed-set" "rc $CALL_RC, $total lines, $unique unique, $parameterized parameterized"
   fi

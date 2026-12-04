@@ -799,10 +799,77 @@
     "expect": {
       "result": "fail",
       "reasons": [
-        "record_not_current",
         "no_slices"
       ],
       "slices": []
+    }
+  },
+  {
+    "name": "pass-record-failing-accepted",
+    "trunk": {
+      "docs": {
+        "docs/prds/demo.md": "prd",
+        "docs/initiatives/demo/solution-design.md": "design-full"
+      },
+      "records": [
+        {
+          "verdict": "fail",
+          "clean_round": false,
+          "stamps": [
+            "docs/prds/demo.md",
+            {
+              "path": "docs/initiatives/demo/solution-design.md",
+              "doc": "design"
+            }
+          ]
+        }
+      ]
+    },
+    "evidence": {
+      "slices": [
+        {
+          "number": 22,
+          "blocked_by": [
+            {
+              "number": 40,
+              "state": "OPEN"
+            },
+            {
+              "number": 41,
+              "state": "CLOSED"
+            }
+          ]
+        },
+        {
+          "number": 21
+        }
+      ]
+    },
+    "expect": {
+      "result": "pass",
+      "reasons": [],
+      "slices": [
+        {
+          "issue": 21,
+          "result": "pass",
+          "claimable": true,
+          "reasons": []
+        },
+        {
+          "issue": 22,
+          "result": "pass",
+          "claimable": false,
+          "reasons": [
+            "blocked_by:40"
+          ]
+        }
+      ]
+    },
+    "derive": {
+      "stage": "handoff",
+      "status": "done",
+      "next": "deliver",
+      "reasons": []
     }
   },
   {

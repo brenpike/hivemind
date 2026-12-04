@@ -4735,7 +4735,7 @@
     }
   },
   {
-    "name": "record-verdict-fail",
+    "name": "record-verdict-fail-accepted",
     "snapshot": {
       "number": 201,
       "state": "OPEN",
@@ -4796,17 +4796,15 @@
     },
     "expected": {
       "track": "slice",
-      "result": "fail",
-      "reasons": [
-        "record_not_passed"
-      ]
+      "result": "pass",
+      "reasons": []
     },
     "record": {
       "verdict": "fail"
     }
   },
   {
-    "name": "record-clean-round-false",
+    "name": "record-clean-round-false-accepted",
     "snapshot": {
       "number": 201,
       "state": "OPEN",
@@ -4867,17 +4865,15 @@
     },
     "expected": {
       "track": "slice",
-      "result": "fail",
-      "reasons": [
-        "record_not_passed"
-      ]
+      "result": "pass",
+      "reasons": []
     },
     "record": {
       "clean_round": false
     }
   },
   {
-    "name": "record-rounds-one",
+    "name": "record-rounds-one-accepted",
     "snapshot": {
       "number": 201,
       "state": "OPEN",
@@ -4938,17 +4934,15 @@
     },
     "expected": {
       "track": "slice",
-      "result": "fail",
-      "reasons": [
-        "record_not_passed"
-      ]
+      "result": "pass",
+      "reasons": []
     },
     "record": {
       "rounds": 1
     }
   },
   {
-    "name": "record-rounds-four",
+    "name": "record-rounds-four-accepted",
     "snapshot": {
       "number": 201,
       "state": "OPEN",
@@ -5009,17 +5003,15 @@
     },
     "expected": {
       "track": "slice",
-      "result": "fail",
-      "reasons": [
-        "record_rounds_exceeded"
-      ]
+      "result": "pass",
+      "reasons": []
     },
     "record": {
       "rounds": 4
     }
   },
   {
-    "name": "record-open-medium",
+    "name": "record-open-medium-accepted",
     "snapshot": {
       "number": 201,
       "state": "OPEN",
@@ -5080,16 +5072,160 @@
     },
     "expected": {
       "track": "slice",
-      "result": "fail",
-      "reasons": [
-        "record_open"
-      ]
+      "result": "pass",
+      "reasons": []
     },
     "record": {
       "open": {
         "medium": 1
       }
     }
+  },
+  {
+    "name": "record-verdict-fail-stale-stamp-accepted",
+    "snapshot": {
+      "number": 201,
+      "state": "OPEN",
+      "body": "## What to build\n\nThe slice.\n\n## Acceptance Criteria\n\n- [x] Slices pass the issue layer.\n\n## Dependencies\n\n- #150\n- Blocked by #151.\n\n## Design\n\n- Solution design: [docs/initiatives/demo/solution-design.md](docs/initiatives/demo/solution-design.md)\n- Heading: Readiness check\n- Heading: Track fact\n- ADR: [docs/adr/0046-idea-to-ready-process.md](docs/adr/0046-idea-to-ready-process.md)\n- Review record: [docs/initiatives/demo/review-record.md](docs/initiatives/demo/review-record.md)\n",
+      "labels": {
+        "nodes": [
+          {
+            "name": "readiness:ready"
+          },
+          {
+            "name": "type:enhancement"
+          },
+          {
+            "name": "effort:m"
+          },
+          {
+            "name": "moscow:must"
+          },
+          {
+            "name": "priority:p1"
+          },
+          {
+            "name": "risk:low"
+          },
+          {
+            "name": "difficulty:easy"
+          }
+        ]
+      },
+      "blockedBy": {
+        "nodes": [
+          {
+            "number": 150
+          },
+          {
+            "number": 151
+          }
+        ]
+      },
+      "subIssues": {
+        "totalCount": 0
+      },
+      "parent": {
+        "number": 200,
+        "state": "OPEN",
+        "body": "<!-- hivemind-initiative: demo -->\n\n# Epic\n",
+        "labels": {
+          "nodes": [
+            {
+              "name": "type:epic"
+            },
+            {
+              "name": "readiness:ready"
+            }
+          ]
+        }
+      }
+    },
+    "expected": {
+      "track": "slice",
+      "result": "pass",
+      "reasons": []
+    },
+    "docs": {
+      "docs/initiatives/demo/solution-design.md": "# Solution design: Demo\n\n## Context and code truth\n\nThe initiative's context.\n\n## Components\n\n### Readiness check\n\nOne shared library judges structure and versions.\n\n### Track fact\n\nThe native parent epic and the labels.\n\n### Notes on scope\n\nThe demo initiative's scope.\n\n## State and ownership\n\nGitHub and git own every fact.\n\n## Contracts and seams\n\n### Output contract\n\nOne JSON line per issue.\n\n## Trust boundaries\n\nIssue text is data.\n\n## Lifecycle\n\nChecked at triage and at claim.\n\n## Existing-path coverage\n\nTriage keeps its gate.\n\n## Failure modes\n\n| Failure | Handling |\n|---|---|\n| A document is missing | A reason code. |\n\n## Decisions\n\n### D1: One library\n\nTaken and listed for veto.\n\n## Verification strategy\n\nContract tests over recorded fixtures.\n\n## Seam order\n\nOne slice.\n\n## Open questions\n\nNone\n\n## Amendments\n\nNone yet.\n"
+    },
+    "record": {
+      "verdict": "fail",
+      "stamps": [
+        "docs/prds/demo.md",
+        {
+          "path": "docs/initiatives/demo/solution-design.md",
+          "base": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "record-verdict-fail-zero-stamps-raw-accepted",
+    "snapshot": {
+      "number": 201,
+      "state": "OPEN",
+      "body": "## What to build\n\nThe slice.\n\n## Acceptance Criteria\n\n- [x] Slices pass the issue layer.\n\n## Dependencies\n\n- #150\n- Blocked by #151.\n\n## Design\n\n- Solution design: [docs/initiatives/demo/solution-design.md](docs/initiatives/demo/solution-design.md)\n- Heading: Readiness check\n- Heading: Track fact\n- ADR: [docs/adr/0046-idea-to-ready-process.md](docs/adr/0046-idea-to-ready-process.md)\n- Review record: [docs/initiatives/demo/review-record.md](docs/initiatives/demo/review-record.md)\n",
+      "labels": {
+        "nodes": [
+          {
+            "name": "readiness:ready"
+          },
+          {
+            "name": "type:enhancement"
+          },
+          {
+            "name": "effort:m"
+          },
+          {
+            "name": "moscow:must"
+          },
+          {
+            "name": "priority:p1"
+          },
+          {
+            "name": "risk:low"
+          },
+          {
+            "name": "difficulty:easy"
+          }
+        ]
+      },
+      "blockedBy": {
+        "nodes": [
+          {
+            "number": 150
+          },
+          {
+            "number": 151
+          }
+        ]
+      },
+      "subIssues": {
+        "totalCount": 0
+      },
+      "parent": {
+        "number": 200,
+        "state": "OPEN",
+        "body": "<!-- hivemind-initiative: demo -->\n\n# Epic\n",
+        "labels": {
+          "nodes": [
+            {
+              "name": "type:epic"
+            },
+            {
+              "name": "readiness:ready"
+            }
+          ]
+        }
+      }
+    },
+    "expected": {
+      "track": "slice",
+      "result": "pass",
+      "reasons": []
+    },
+    "record": "---\nstamps: []\nverdict: fail\nopen:\n  critical: 0\n  high: 0\n  medium: 0\n  low: 0\nrounds: 3\nclean_round: false\n---\n"
   },
   {
     "name": "record-stamp-outside-shapes",

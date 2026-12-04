@@ -13,6 +13,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [14.9.10] - 2026-12-04
+
+### Changed
+
+- The readiness check's closed reason-code set drops `record_not_passed`, `record_rounds_exceeded` and `record_open` (ADR-0046 amendment of 2026-12-04).
+
+### Fixed
+
+- `hivemind:idea-to-ready` stage evidence keeps only pull requests GitHub reports open, read from each pull request's own `state`, and the guide fetches only the heads it reads. A merged docs pull request whose branch was deleted is read from trunk instead of failing to fetch its head.
+- A review record that a human merged without passing now counts as accepted in stage derivation, the readiness check and the `hivemind:prd-to-issues` design gate, so its initiative moves on to slicing and triage. On trunk a record that parses is accepted whatever its verdict, open counts, rounds or clean round; a missing or malformed record still blocks. Only a record whose verdict is `pass` is still checked for stale or unstamped documents. Nothing before merge changes: at a docs pull request head a failing record still sends the guide to review, and the auto-merge record gate still refuses it.
+
+No prose budget raised.
+
+Issues: #719.
+
 ## [14.9.9] - 2026-11-28
 
 ### Fixed

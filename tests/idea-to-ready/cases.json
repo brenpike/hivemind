@@ -271,6 +271,18 @@
     "docs/sigma": 1
    }
   },
+  "kappa": {
+   "slug": "kappa",
+   "trunk": {
+    "README.md": "readme",
+    "docs/prds/{{slug}}.md": "prd-no",
+    "docs/initiatives/{{slug}}/solution-design.md": "design-edited",
+    "docs/initiatives/{{slug}}/review-record.md": "record-r3",
+    "docs/adr/0099-{{slug}}-choice.md": "adr"
+   },
+   "docs": [],
+   "branches": {}
+  },
   "long": {
    "slug": "guided-initiative-command-title-from-slug-cut-at-limit-overflow",
    "trunk": {
@@ -708,6 +720,62 @@
     "rc": 2,
     "stdout": "",
     "stderr": "idea-to-ready-error: docs-head-moved\n"
+   }
+  },
+  {
+   "name": "stage-merged-failing-record-accepted",
+   "scenario": "kappa",
+   "args": [
+    "stage",
+    "--slug",
+    "kappa"
+   ],
+   "routes": [
+    "repo-view",
+    "trunk",
+    "lib-seeds-kappa",
+    "lib-pulls-kappa-merged",
+    "lib-refs-kappa-none",
+    "perm-alice",
+    "lib-epic-1"
+   ],
+   "compare": "derive",
+   "expect": {
+    "rc": 0,
+    "stdout_has": [
+     "\"stage\":\"docs-pull-request\"",
+     "\"status\":\"done\"",
+     "\"next\":\"slice\"",
+     "\"reasons\":[]"
+    ]
+   }
+  },
+  {
+   "name": "stage-merged-used-branch-not-fetched",
+   "scenario": "kappa",
+   "args": [
+    "stage",
+    "--slug",
+    "kappa"
+   ],
+   "routes": [
+    "repo-view",
+    "trunk",
+    "lib-seeds-kappa",
+    "lib-pulls-kappa-merged",
+    "lib-refs-kappa-used",
+    "perm-alice",
+    "lib-epic-1"
+   ],
+   "compare": "derive",
+   "expect": {
+    "rc": 0,
+    "stdout_has": [
+     "\"stage\":\"docs-pull-request\"",
+     "\"status\":\"done\"",
+     "\"next\":\"slice\"",
+     "\"reasons\":[]"
+    ]
    }
   },
   {
