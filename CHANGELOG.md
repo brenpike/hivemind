@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `hivemind:idea-to-ready` stage evidence keeps only pull requests GitHub reports open, read from each pull request's own `state`, and the guide fetches only the heads it reads. A merged docs pull request whose branch was deleted is read from trunk instead of failing to fetch its head.
 - A review record that a human merged without passing now counts as accepted in stage derivation, the readiness check and the `hivemind:prd-to-issues` design gate, so its initiative moves on to slicing and triage. On trunk a record that parses is accepted whatever its verdict, open counts, rounds or clean round; a missing or malformed record still blocks. Only a record whose verdict is `pass` is still checked for stale or unstamped documents. Nothing before merge changes: at a docs pull request head a failing record still sends the guide to review, and the auto-merge record gate still refuses it.
+- `hivemind:triage-backlog` readiness takes no commit. It fetches trunk and reads at the fetched tip, so an off-trunk commit can no longer pass a review record that does not pass. Migration: the `<commit>` argument is removed and a positional commit is refused; call `readiness --overlay <json>`, and `--remote <name>` picks the remote to fetch trunk from (default `origin`).
 
 No prose budget raised.
 

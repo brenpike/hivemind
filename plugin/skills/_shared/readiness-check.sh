@@ -103,9 +103,13 @@
 #       fetches each issue with hivemind_readiness_fetch_snapshot, then evaluates the snapshots,
 #       in argument order, with snapshot mode's evaluator. Any failure leaves stdout empty.
 #
-# REVIEW RECORD RULE (ADR-0046 amendment 2026-12-04): a review record read at the commit, the
-# trunk commit every caller passes, is accepted by the human merge that put it there, so no
-# pass-rule clause (verdict, open counts, rounds, clean_round) gives a code. A record that is
+# REVIEW RECORD RULE (ADR-0046 amendment 2026-12-04): a review record read at the commit is
+# accepted by the human merge that put it there, so no pass-rule clause (verdict, open counts,
+# rounds, clean_round) gives a code. The library accepts a record that does not pass at whatever
+# commit it is given and cannot check that the commit is on trunk. Each caller therefore derives
+# the commit from its own fetch of trunk and passes none an agent supplied: idea-to-ready.sh
+# read_trunk, the subissue-ops.sh design-gate and the triage-ops.sh readiness. A later caller,
+# such as Lair admission, owes the same. A record that is
 # missing gives record_missing and one whose front matter does not parse gives record_malformed.
 # A record whose verdict is pass gives record_stale:<path> and record_unstamped:<path>. A record
 # whose verdict is not pass gives no record code: its stamps are its round-1 baseline.
@@ -730,9 +734,11 @@ _hivemind_rc_doc_eval() {
 }
 
 # _hivemind_rc_record_codes <commit> <record-path> <required-path>...: prints the review record's
-# reason codes, one per line. The record is read at <commit>, the trunk commit every caller
-# passes, so a human merge has accepted it and no pass-rule clause applies (ADR-0046 amendment
-# 2026-12-04). A record whose verdict is pass gives a stale code per stamp whose path fails the
+# reason codes, one per line. The record is read at <commit>, so a human merge has accepted it
+# and no pass-rule clause applies (ADR-0046 amendment 2026-12-04). This accepts a record that
+# does not pass at whatever <commit> is given and cannot check that <commit> is on trunk: each
+# caller derives <commit> from its own fetch of trunk, never from an agent (REVIEW RECORD RULE).
+# A record whose verdict is pass gives a stale code per stamp whose path fails the
 # Document existence test or holds another blob, and an unstamped code per required path. A
 # record whose verdict is not pass gives no code: its stamps are its round-1 baseline, so neither
 # its stamps nor the required paths are read.

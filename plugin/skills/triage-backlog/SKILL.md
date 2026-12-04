@@ -177,13 +177,13 @@ Rate each issue by the rubric, per the Stability model, and infer `depends-on`.
 
 ### 4. Readiness check
 
-Fetch trunk (the repository's default branch) from the remote (`git fetch <remote>
-<trunk>`) and pass its fetched commit id (`git rev-parse FETCH_HEAD`), never a branch
-name or local ref. Run one check over every issue proposed `readiness:ready`, including
-one that keeps `ready`:
+Readiness takes no commit: the script fetches trunk (the default branch) from `origin`,
+or the remote `--remote <name>` names, and reads at the fetched tip. Run no `git fetch`
+or `git rev-parse` and pass no commit. Run one check over every issue proposed
+`readiness:ready`, including one that keeps `ready`:
 
 ```
-"${CLAUDE_PLUGIN_ROOT}/skills/triage-backlog/scripts/triage-ops.sh" readiness <commit> --overlay '<json>'
+"${CLAUDE_PLUGIN_ROOT}/skills/triage-backlog/scripts/triage-ops.sh" readiness --overlay '<json>'
 ```
 
 The overlay is keyed by issue number; each value holds the issue's proposed family
@@ -245,7 +245,7 @@ Then, for the unlocked, non-excluded issues, in order:
    "${CLAUDE_PLUGIN_ROOT}/skills/triage-backlog/scripts/triage-ops.sh" deps-add --issue-id <NODE_ID> --blocked-by-id <NODE_ID>
    ```
 
-3. Re-run `readiness` on the same commit with an overlay holding exactly
+3. Re-run `readiness` with an overlay holding exactly
    `{"targets":{"readiness":"ready"}}` for each pending-ready issue.
 4. Run `apply-labels` with `{"readiness":"ready"}` only for issues whose line passes.
    Name each dropped issue with its reasons. If the re-check exits non-zero, apply no

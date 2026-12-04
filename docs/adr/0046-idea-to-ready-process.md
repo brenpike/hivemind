@@ -248,6 +248,8 @@ So at trunk no reader applies a pass-rule clause:
 
 Nothing before merge changes: decision 6's three-round cap, the pass rule, the draft-until-pass rule, verify and the auto-merge record gate. At a docs pull request head, a failing record still sends the guide to the review stage, and only a human merge can accept it.
 
+Trunk provenance: a record that does not pass is accepted only at a trunk commit the caller fetched itself. `idea-to-ready.sh`, the `hivemind:prd-to-issues` design gate and the triage `readiness` subcommand each fetch trunk and read the fetched tip; none takes a commit id from an agent. This amends decision 3's wording "Each caller fetches and passes the remote trunk commit id" only for triage, whose agent used to pass the id. The readiness library cannot check that a commit is on trunk, so a later caller owes the same: it derives the trunk commit itself.
+
 The Residual "Human merge of a record that does not pass" becomes this decision.
 
 New residual: after such a merge, a later edit to a stamped document is not flagged stale. Bound: that edit reaches trunk only through its own human-reviewed merge.
