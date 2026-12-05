@@ -1079,37 +1079,37 @@ function assertPassStopEnd(run, lead, lastLabel, nextAction) {
 }
 
 /**
- * Asserts the run finished complete with no pause on the draft pull request
- * of call label: draft true in its inputs; in the body and the comment the
- * plain draft line of reason, the body's right after its Steps block and
- * the comment's right after its lead, then the gates part; then, only when
- * openFindings is not empty, the external part listing each open finding by
- * its short id and its title through quoteOpenTitle, neutralized; and the
- * final message naming
- * the draft and reason in place of the held-gates line.
+ * Asserts the run finished complete with no pause on the loop cap pull
+ * request of call label: draft false in its inputs, so it opens ready for
+ * review; in the body and the comment the plain cap line of reason, the
+ * body's right after its Steps block and the comment's right after its
+ * lead, then the gates part; then, only when openFindings is not empty, the
+ * external part listing each open finding by its short id and its title
+ * through quoteOpenTitle, neutralized; and the final message naming the cap
+ * and reason in place of the held-gates line.
  */
-function assertDraftPullRequest(run, label, reason, openFindings) {
+function assertCapPullRequest(run, label, reason, openFindings) {
   assert.equal(run.result.needs_user, false, run.result.message);
   assert.equal(run.result.outcome, 'complete', run.result.message);
   assert.equal(run.result.resume_args, undefined);
   assert.equal(labelsOf(run).at(-1), label);
   const inputs = readRunnerInputs(callOf(run, label).prompt);
-  assert.equal(inputs.draft, true);
-  const draftLine = 'This pull request is a draft: ' + reason;
+  assert.equal(inputs.draft, false);
+  const capLine = 'Loop cap reached: ' + reason;
   const openLines = openFindings.map((finding) => '- ' + JSON.stringify(finding.finding_id.slice(0, 8)) + ': ' + main.quoteOpenTitle(finding.title));
   const openPart = main.neutralizePullRequestText(['Findings local review left open:', ...openLines].join('\n'));
   for (const [noun, text] of [['body', inputs.body], ['comment', inputs.comment]]) {
     const parts = text.split('\n\n');
-    const draftIndex = parts.indexOf(draftLine);
-    assert.ok(noun === 'body' ? parts[draftIndex - 1].startsWith('Steps:') : draftIndex === 1, noun + ': ' + text);
-    assert.ok(parts[draftIndex + 1].startsWith('Gates:'), noun + ': ' + text);
+    const capIndex = parts.indexOf(capLine);
+    assert.ok(noun === 'body' ? parts[capIndex - 1].startsWith('Steps:') : capIndex === 1, noun + ': ' + text);
+    assert.ok(parts[capIndex + 1].startsWith('Gates:'), noun + ': ' + text);
     assert.equal(parts.includes(openPart), openFindings.length > 0, noun + ': ' + text);
     assert.equal(parts.some((part) => part.startsWith('Findings local review left open:')), openFindings.length > 0, noun + ': ' + text);
     if (openFindings.length > 0) {
-      assert.equal(parts[draftIndex + 2], openPart, noun + ': ' + text);
+      assert.equal(parts[capIndex + 2], openPart, noun + ': ' + text);
     }
   }
-  assert.equal(run.result.message.split('\n\n')[1], 'The pull request is a draft: ' + reason, run.result.message);
+  assert.equal(run.result.message.split('\n\n')[1], capLine, run.result.message);
   assert.ok(!run.result.message.includes(HELD_ALL), run.result.message);
 }
 
@@ -3639,7 +3639,7 @@ const ROW_TESTS = {
       assert.ok(moduleSource.includes('  const ask = resolution.asks[0];\n  return replanFromTailAsk(ask, run, fitPinned({ asks: [ask], taken: [] }, run, describeTailLead(run), pinned));\n}'));
       assert.equal((moduleSource.match(/replanFromTailAsk\(buildUndecidedAsk\(/g) || []).length, 1);
       assert.ok(moduleSource.includes('replanFromTailAsk(buildUndecidedAsk(VALIDATION_REMEDIATION_KIND, buildFixLimitBrief(run.head), run), run)'));
-      assert.ok(!moduleSource.includes('buildUndecidedAsk(GATE_RERUN_KIND'), 'the gate rerun limit opens a draft, never asks');
+      assert.ok(!moduleSource.includes('buildUndecidedAsk(GATE_RERUN_KIND'), 'the gate rerun limit reaches a loop cap, never asks');
       assert.ok(moduleSource.includes('return askShownReviewQuestion(resolution.asks[0], review, run, lead);'));
       assert.ok(moduleSource.includes('return askTail({ ...ask, brief: buildReviewQuestionBrief(review), items: review.user_question.options.map(readOptionChanges) }, run, lead);'));
     });
@@ -4190,7 +4190,7 @@ const ROW_TESTS = {
       const brief = main.buildGateRerunBrief(['validate'], THIRD);
       assertTailPause(run, [surfacedAsk(brief)], 'review-commit-1-1');
     });
-    test('after maxGateReruns() going-backs the run asks nothing: it runs validation on the head, never local review again, then opens a draft pull request on it', async () => {
+    test('after maxGateReruns() going-backs the run asks nothing: it runs validation on the head, never local review again, then opens a ready pull request on it naming the cap', async () => {
       assert.equal(main.maxGateReruns(), 4);
       const fixCommits = ['a', 'b'].map((digit) => digit.repeat(40));
       const reviewCommits = ['d', 'e', 'f'].map((digit) => digit.repeat(40));
@@ -4216,14 +4216,14 @@ const ROW_TESTS = {
       const reason = 'Commits kept landing after the gates held: they ran again 4 times.';
       const run = await runWorkflow(LAUNCH, results);
       assert.deepEqual(labelsOf(run), [...labels, 'validate-1-6', 'pr-1']);
-      assertDraftPullRequest(run, 'pr-1', reason, []);
+      assertCapPullRequest(run, 'pr-1', reason, []);
       assert.equal(readRunnerInputs(callOf(run, 'pr-1').prompt).expect_commit, reviewCommits[2]);
       const gatesPart = prBodyOf(run, 'pr-1').split('\n\n').find((part) => part.startsWith('Gates:'));
       assert.deepEqual(gatesPart.split('\n').slice(1).map((line) => line.endsWith(', held on commit ' + reviewCommits[2])), [true, true], gatesPart);
       const state = main.createRunState({ argsObject: {}, request: REQUEST, trunk: 'main', references: [], localReview: true });
       state.head = THIRD;
       const gates = { held: { validate: OTHER, review: THIRD }, reruns: main.maxGateReruns() };
-      assert.deepEqual(structuredClone(main.resolveGateRerun(state, gates)), { draft: reason });
+      assert.deepEqual(structuredClone(main.resolveGateRerun(state, gates)), { cap: reason });
       assert.deepEqual([gates.reruns, state.taken.length, state.answerLog.length], [4, 0, 0]);
     });
     test('the gates are validation, then local review, and the gate_rerun brief takes at the default level', () => {
@@ -4863,8 +4863,8 @@ const ROW_TESTS = {
       assert.deepEqual(Object.keys(main.localReviewRoutes()), contract.exitReasons);
       assert.deepEqual({ ...main.localReviewRoutes() }, {
         clean: 'hold',
-        'max-iterations-reached': 'draft',
-        'break-fix-break': 'draft',
+        'max-iterations-reached': 'cap',
+        'break-fix-break': 'cap',
         'root-cluster-suspected': 'replan',
         'diminishing-returns': 'diminishing',
         'injection-suspect': 'stop',
@@ -4920,7 +4920,7 @@ const ROW_TESTS = {
       ['injection-suspect', { ...REVIEW_CLEAN, exit_reason: 'injection-suspect', finding_id: 'f3f3f3f3' + 'a'.repeat(56), pattern_category: 'P2', field_excerpt: excerpt }, reviewMessage('Local review flagged the text of finding "f3f3f3f3" as a possible prompt injection of category P2', OTHER, '1 iteration', '0 findings', 'Flagged text: ' + lib.encodeUntrustedText(excerpt))],
       ['blocked', { ...REVIEW_CLEAN, exit_reason: 'blocked', blocker: 'Codex said "no"\nthen quit.', stage: 'invoke_review' }, reviewMessage('Local review was blocked', OTHER, '1 iteration', '0 findings', 'Blocker: "Codex said \\"no\\" then quit."')]
     ];
-    for (const [label, review, message] of stopCases.filter(([exitReason]) => main.localReviewRoutes()[exitReason] !== 'draft')) {
+    for (const [label, review, message] of stopCases.filter(([exitReason]) => main.localReviewRoutes()[exitReason] !== 'cap')) {
       const route = main.localReviewRoutes()[label];
       test(`${label} stops with one line and at most one detail line, and ${route === 'stop' ? 'ends the run blocked' : 'pauses with one step_stop question'}`, async () => {
         const run = await runWorkflow(LAUNCH, happyResults({ 'review-1-1': review }));
@@ -4938,12 +4938,12 @@ const ROW_TESTS = {
       });
     }
     const openFindings = [{ finding_id: 'd1d1d1d1' + 'c'.repeat(56), title: 'The cache "key" skips @owner and [x](y).' }, { finding_id: 'd2d2d2d2', title: 'OPEN_TWO_ZQ.' }];
-    for (const [label, review, message] of stopCases.filter(([exitReason]) => main.localReviewRoutes()[exitReason] === 'draft')) {
+    for (const [label, review, message] of stopCases.filter(([exitReason]) => main.localReviewRoutes()[exitReason] === 'cap')) {
       const reason = message.slice(0, message.indexOf(' after ')) + ', with ' + message.slice(message.indexOf(', with ') + ', with '.length, message.indexOf(' still open')) + ' still open.';
-      test(`${label} opens a draft pull request listing the open findings, with no pause, no new pass and no detail line`, async () => {
+      test(`${label} opens a ready pull request naming the cap and listing the open findings, with no pause, no new pass and no detail line`, async () => {
         const run = await runWorkflow(LAUNCH, happyResults({ 'review-1-1': { ...review, open_findings: openFindings } }));
         assert.equal(reason, main.reviewStopTexts(review).lead + ' on commit ' + OTHER + ', with ' + main.describeCount(review.findings_open, 'finding') + ' still open.');
-        assertDraftPullRequest(run, 'pr-1', reason, openFindings);
+        assertCapPullRequest(run, 'pr-1', reason, openFindings);
         assert.deepEqual(labelsOf(run).slice(-3), ['review-1-1', 'review-commit-1-1', 'pr-1']);
         const inputs = readRunnerInputs(callOf(run, 'pr-1').prompt);
         const gatesPart = inputs.body.split('\n\n').find((part) => part.startsWith('Gates:'));
@@ -4953,14 +4953,14 @@ const ROW_TESTS = {
         }
         const state = main.createRunState({ argsObject: {}, request: REQUEST, trunk: 'main', references: [], localReview: true });
         state.head = OTHER;
-        assert.deepEqual(structuredClone(main.routeLocalReview(review, state)), { draft: reason });
+        assert.deepEqual(structuredClone(main.routeLocalReview(review, state)), { cap: reason });
         assert.equal(state.replans, 0);
       });
     }
-    test('a draft exit whose review commit moved the head runs validation on the new head first, never local review again, then opens the draft on it', async () => {
+    test('a cap exit whose review commit moved the head runs validation on the new head first, never local review again, then opens the pull request on it', async () => {
       const review = { ...stopCases[0][1], fix_commits_exist: true, open_findings: [openFindings[1]] };
       const run = await runWorkflow(LAUNCH, happyResults({ 'review-1-1': review, 'review-commit-1-1': commitRelay({ commit: THIRD, committed: 'false' }), 'validate-1-2': VALIDATE_PASSED }));
-      assertDraftPullRequest(run, 'pr-1', 'Local review reached its iteration limit on commit ' + THIRD + ', with 3 findings still open.', [openFindings[1]]);
+      assertCapPullRequest(run, 'pr-1', 'Local review reached its iteration limit on commit ' + THIRD + ', with 3 findings still open.', [openFindings[1]]);
       assert.deepEqual(labelsOf(run).slice(-4), ['review-1-1', 'review-commit-1-1', 'validate-1-2', 'pr-1']);
       assert.equal(labelsOf(run).filter((label) => label.startsWith('review-1-')).length, 1);
       assert.equal(readRunnerInputs(callOf(run, 'pr-1').prompt).expect_commit, THIRD);
@@ -5041,7 +5041,7 @@ const ROW_TESTS = {
       assert.equal(run.result.message.split('\n\n')[0], reviewMessage('Local review was blocked', FOURTH, '1 iteration', '0 findings', 'Blocker: "Codex is unavailable."'));
     });
     test('every stop route has its texts, and any other exit reason throws', () => {
-      const stopExits = Object.entries(main.localReviewRoutes()).filter(([, route]) => route.startsWith('stop') || route === 'draft').map(([exitReason]) => exitReason);
+      const stopExits = Object.entries(main.localReviewRoutes()).filter(([, route]) => route.startsWith('stop') || route === 'cap').map(([exitReason]) => exitReason);
       assert.deepEqual(stopCases.map(([label]) => label).sort(), [...stopExits].sort());
       stopCases.forEach(([exitReason, review]) => assert.ok(main.reviewStopTexts(review).lead.startsWith('Local review '), exitReason));
       assert.throws(() => main.reviewStopTexts(REVIEW_CLEAN), /no texts for exit reason/);
@@ -5334,11 +5334,11 @@ const ROW_TESTS = {
         assert.notEqual(projected, input);
       }
     });
-    test('a second review replan opens a draft pull request naming the review replan limit, with no new pass and no remediation flag in the run state', async () => {
+    test('a second review replan opens a ready pull request naming the review replan limit, with no new pass and no remediation flag in the run state', async () => {
       const openFinding = { finding_id: 'c7c7c7c7', title: 'The key builder still reads raw input.' };
       const results = remediationResults(ESCALATION, { 'review-2-1': { ...CLUSTER, open_findings: [openFinding] } });
       const run = await runWorkflow(REMEDIATION_LAUNCH, results);
-      assertDraftPullRequest(run, 'pr-2', 'Local review returned root-cluster-suspected after 1 review replan.', [openFinding]);
+      assertCapPullRequest(run, 'pr-2', 'Local review returned root-cluster-suspected after 1 review replan.', [openFinding]);
       assert.deepEqual(labelsOf(run), [...PASS_ONE_LABELS, 'facts-2', 'scope-2', 'plan-2', 'plan-2-opus', 'revise-1', 'branch-2', 'work-2-STEP-002', 'commit-2-1', ...tailLabels(2)]);
       assert.equal(readDataBlock(callOf(run, 'plan-2').prompt, 'replan'), 'Local review returned planner-escalation, so plan the remediation of what the review block reports, from the fresh facts.');
       assert.ok(!run.result.message.includes(main.buildReviewEscalationBrief(CLUSTER).problem), run.result.message);
@@ -5400,7 +5400,7 @@ const ROW_TESTS = {
         assert.equal(readDataBlock(prompt, 'answers').at(-1).reply, 'A');
       });
     }
-    test('local review passes count against maxReplans() and maxReviewReplans(), and an escalation at either limit opens a draft pull request with no decide() call and no pause', async () => {
+    test('local review passes count against maxReplans() and maxReviewReplans(), and an escalation at either limit opens a ready pull request with no decide() call and no pause', async () => {
       const results = happyResults({ 'work-1-STEP-001': { outcome: 'needs_replan', summary: 'Stopped.', blocker: 'The API moved.' } });
       for (let pass = 2; pass <= 4; pass += 1) {
         Object.assign(results, {
@@ -5417,7 +5417,7 @@ const ROW_TESTS = {
       const reason = 'Local review returned planner-escalation after 3 replans.';
       for (const target of [workflow, buildWithSurfaceKinds(['planner_escalation_routing'])]) {
         const run = await runWorkflow(LAUNCH, results, target);
-        assertDraftPullRequest(run, 'pr-4', reason, [openFinding]);
+        assertCapPullRequest(run, 'pr-4', reason, [openFinding]);
         assert.deepEqual(labelsOf(run).slice(-3), ['review-4-1', 'review-commit-4-1', 'pr-4']);
         assert.ok(!labelsOf(run).includes('facts-5'));
         assert.ok(!run.result.message.includes(main.buildReviewEscalationBrief(ESCALATION).problem), run.result.message);
@@ -5426,13 +5426,13 @@ const ROW_TESTS = {
         const state = main.createRunState({ argsObject: {}, request: REQUEST, trunk: 'main', references: [], localReview: true });
         state.head = OTHER;
         state.replans = 3;
-        assert.deepEqual(structuredClone(main.requestReviewReplan(review, state, REMEDIATION_PLAN)), { draft: 'Local review returned ' + review.exit_reason + ' after 3 replans.' });
+        assert.deepEqual(structuredClone(main.requestReviewReplan(review, state, REMEDIATION_PLAN)), { cap: 'Local review returned ' + review.exit_reason + ' after 3 replans.' });
         assert.deepEqual([state.replans, state.taken.length], [3, 0]);
         state.replans = 2;
         assert.deepEqual(Object.keys(main.requestReviewReplan(review, state, REMEDIATION_PLAN)), ['replan']);
         assert.deepEqual([state.replans, state.reviewReplans, state.taken.length], [3, 1, 1]);
         state.replans = 0;
-        assert.deepEqual(structuredClone(main.requestReviewReplan(review, state, REMEDIATION_PLAN)), { draft: 'Local review returned ' + review.exit_reason + ' after 1 review replan.' });
+        assert.deepEqual(structuredClone(main.requestReviewReplan(review, state, REMEDIATION_PLAN)), { cap: 'Local review returned ' + review.exit_reason + ' after 1 review replan.' });
         assert.deepEqual([state.replans, state.reviewReplans, state.taken.length], [0, 1, 1]);
       }
       const replanSource = stripCommentsAndStrings(main.requestReviewReplan.toString());
@@ -7489,28 +7489,28 @@ const ROW_TESTS = {
         }
       });
     }
-    const draftKeptBlock = ['Local review: did not hold. The findings it rejected:', '- "b1b1b1b1"', undoneHeading, '- "b2b2b2b2"'].join('\n');
+    const capKeptBlock = ['Local review: did not hold. The findings it rejected:', '- "b1b1b1b1"', undoneHeading, '- "b2b2b2b2"'].join('\n');
     /**
-     * Asserts the draft pull request of prLabel on head, for reason, lists
+     * Asserts the loop cap pull request of prLabel on head, for reason, lists
      * the kept findings by short id alone under a review note of did not
      * hold, in the final message and in the body and comment.
      */
-    const assertKeptDraft = (run, prLabel, head, reason) => {
-      assertDraftPullRequest(run, prLabel, reason, []);
-      assert.ok(run.result.message.startsWith(openedLine(head) + '\n\nThe pull request is a draft: ' + reason + '\n\n' + draftKeptBlock), run.result.message);
+    const assertKeptCap = (run, prLabel, head, reason) => {
+      assertCapPullRequest(run, prLabel, reason, []);
+      assert.ok(run.result.message.startsWith(openedLine(head) + '\n\nLoop cap reached: ' + reason + '\n\n' + capKeptBlock), run.result.message);
       const inputs = readRunnerInputs(callOf(run, prLabel).prompt);
       for (const text of [inputs.body, inputs.comment]) {
-        assert.ok(text.includes('\n- local review: did not hold\n\n' + draftKeptBlock), text);
+        assert.ok(text.includes('\n- local review: did not hold\n\n' + capKeptBlock), text);
       }
       for (const text of [run.result.message, inputs.body, inputs.comment]) {
         keptTexts.forEach((kept) => assert.ok(!text.includes(kept), kept));
       }
     };
-    test('a max-iterations-reached draft keeps its lists: the draft pull request and the final message name them by short id alone', async () => {
+    test('a max-iterations-reached cap keeps its lists: the pull request and the final message name them by short id alone', async () => {
       const run = await runWorkflow(LAUNCH, happyResults({ 'review-1-1': withKept(maxIterations) }));
-      assertKeptDraft(run, 'pr-1', OTHER, 'Local review reached its iteration limit on commit ' + OTHER + ', with 3 findings still open.');
+      assertKeptCap(run, 'pr-1', OTHER, 'Local review reached its iteration limit on commit ' + OTHER + ', with 3 findings still open.');
     });
-    test('a planner-escalation draft at maxReplans() keeps its lists in the draft pull request', async () => {
+    test('a planner-escalation cap at maxReplans() keeps its lists in the pull request', async () => {
       const results = happyResults({ 'work-1-STEP-001': { outcome: 'needs_replan', summary: 'Stopped.', blocker: 'The API moved.' } });
       for (let pass = 2; pass <= 4; pass += 1) {
         Object.assign(results, {
@@ -7523,7 +7523,7 @@ const ROW_TESTS = {
         });
       }
       const run = await runWorkflow(LAUNCH, results);
-      assertKeptDraft(run, 'pr-4', OTHER, 'Local review returned planner-escalation after 3 replans.');
+      assertKeptCap(run, 'pr-4', OTHER, 'Local review returned planner-escalation after 3 replans.');
     });
     test('a blocked review keeps its lists, and the review its reply runs lists them with its own', async () => {
       const results = happyResults({ 'review-1-1': withKept(blockedReview), 'review-1-2': secondReview, 'review-commit-1-2': commitRelay({ commit: OTHER, committed: 'false' }) });
@@ -10494,45 +10494,49 @@ const ROW_TESTS = {
     const maxIterations = { ...REVIEW_CLEAN, exit_reason: 'max-iterations-reached', iterations_completed: 10, findings_open: 3 };
     const openFinding = { finding_id: 'd1d1d1d1' + 'f'.repeat(24), title: 'OPEN_TITLE_ZQ <b> & `code`.' };
     const capReason = (head) => 'Local review reached its iteration limit on commit ' + head + ', with 3 findings still open.';
-    test('buildRunRecordParts puts the plain draft part first and the external open findings part right after the gates, only in draft mode and only with open findings', () => {
+    test('buildRunRecordParts puts the plain cap part first and the external open findings part right after the gates, only at a loop cap and only with open findings', () => {
       const run = main.createRunState({ request: REQUEST, trunk: 'main', references: [], localReview: true, argsObject: {} });
       run.waveCount = 1;
       run.head = OTHER;
       run.reversibleEffects.push({ stepId: 'STEP-001', summary: 'Post a preview link.' });
       run.open = [openFinding];
-      const gates = { held: { validate: OTHER }, notes: { validate: 'passed' }, slow: ['SLOW_ZQ'], draft: 'DRAFT_REASON_ZQ.' };
+      const gates = { held: { validate: OTHER }, notes: { validate: 'passed' }, slow: ['SLOW_ZQ'], cap: 'CAP_REASON_ZQ.' };
       const parts = main.buildRunRecordParts(run, run.taken, gates);
-      assert.deepEqual([...parts.map((part) => part.id)], ['draft', 'reversible_effects', 'gates', 'open_findings', 'slow_tests']);
+      assert.deepEqual([...parts.map((part) => part.id)], ['cap', 'reversible_effects', 'gates', 'open_findings', 'slow_tests']);
       assert.deepEqual([...parts.filter((part) => part.external).map((part) => part.id)], ['reversible_effects', 'open_findings', 'slow_tests']);
-      assert.equal(parts[0].text, 'This pull request is a draft: DRAFT_REASON_ZQ.');
+      assert.equal(parts[0].text, 'Loop cap reached: CAP_REASON_ZQ.');
       assert.equal(parts[2].text, gatesBlock(['validation: passed, held on commit ' + OTHER, 'local review: did not hold']));
       assert.equal(parts[3].text, 'Findings local review left open:\n- "d1d1d1d1": ' + lib.encodeUntrustedText(openFinding.title));
-      assert.deepEqual([...main.buildRunRecordParts(run, run.taken, { ...gates, draft: undefined }).map((part) => part.id)], ['reversible_effects', 'gates', 'slow_tests']);
+      assert.deepEqual([...main.buildRunRecordParts(run, run.taken, { ...gates, cap: undefined }).map((part) => part.id)], ['reversible_effects', 'gates', 'slow_tests']);
       run.open = [];
-      assert.deepEqual([...main.buildRunRecordParts(run, run.taken, gates).map((part) => part.id)], ['draft', 'reversible_effects', 'gates', 'slow_tests']);
+      assert.deepEqual([...main.buildRunRecordParts(run, run.taken, gates).map((part) => part.id)], ['cap', 'reversible_effects', 'gates', 'slow_tests']);
       run.rejected.push({ finding_id: 'b1b1b1b1', title: 'T.', record: 'R.' });
       assert.equal(main.buildRunRecordParts(run, run.taken, gates).find((part) => part.id === 'rejected_findings').text, 'Local review: did not hold. The findings it rejected:\n- "b1b1b1b1"');
     });
-    test('the pull request draft input is true when the launch asks for a draft or a loop cap set gates.draft, and only a cap adds the draft line', async () => {
+    test('the pull request draft input is true only when the launch asks for a draft, never for a loop cap, and only a cap adds the cap line', async () => {
       const ready = await runWorkflow(LAUNCH, happyResults());
       assert.equal(readRunnerInputs(callOf(ready, 'pr-1').prompt).draft, false);
       const launched = await runWorkflow({ ...LAUNCH, draft: true }, happyResults({ 'review-1-1': { ...REVIEW_CLEAN, open_findings: [openFinding] } }));
       const inputs = readRunnerInputs(callOf(launched, 'pr-1').prompt);
       assert.equal(inputs.draft, true);
       for (const text of [inputs.body, inputs.comment, launched.result.message]) {
-        assert.ok(!text.includes('is a draft') && !text.includes('left open'), text);
+        assert.ok(!text.includes('Loop cap reached') && !text.includes('left open'), text);
       }
       assert.equal(launched.result.message.split('\n\n')[1], HELD_ALL + OTHER + '.');
       const capped = await runWorkflow(LAUNCH, happyResults({ 'review-1-1': { ...maxIterations, open_findings: [openFinding] } }));
-      assertDraftPullRequest(capped, 'pr-1', capReason(OTHER), [openFinding]);
+      assertCapPullRequest(capped, 'pr-1', capReason(OTHER), [openFinding]);
       assert.ok(!prBodyOf(capped, 'pr-1').includes('<b>') && !prBodyOf(capped, 'pr-1').includes(openFinding.finding_id), prBodyOf(capped, 'pr-1'));
       assert.ok(!capped.result.message.includes('OPEN_TITLE_ZQ'), capped.result.message);
+      const draftCapped = await runWorkflow({ ...LAUNCH, draft: true }, happyResults({ 'review-1-1': { ...maxIterations, open_findings: [openFinding] } }));
+      const draftInputs = readRunnerInputs(callOf(draftCapped, 'pr-1').prompt);
+      assert.equal(draftInputs.draft, true);
+      assert.ok(draftInputs.body.includes('\n\nLoop cap reached: ' + capReason(OTHER) + '\n\n'), draftInputs.body);
     });
-    test('in draft mode the required gates are validation alone, local review never runs again, and the validation fix limit still asks', async () => {
+    test('at a loop cap the required gates are validation alone, local review never runs again, and the validation fix limit still asks', async () => {
       const run = main.createRunState({ request: REQUEST, trunk: 'main', references: [], localReview: true, argsObject: {} });
-      assert.deepEqual([...main.requiredGateIds(run, { draft: 'R.' })], ['validate']);
+      assert.deepEqual([...main.requiredGateIds(run, { cap: 'R.' })], ['validate']);
       assert.deepEqual([...main.requiredGateIds(run, {})], [...main.configuredGateIds(run)]);
-      assert.equal((moduleSource.match(/gates\.draft = gates\.draft \?\? (?:ended|rerun)\.draft;/g) || []).length, 2, 'the first draft reason is kept');
+      assert.equal((moduleSource.match(/gates\.cap = gates\.cap \?\? (?:ended|rerun)\.cap;/g) || []).length, 2, 'the first cap reason is kept');
       const results = happyResults({ 'review-1-1': { ...maxIterations, fix_commits_exist: true }, 'review-commit-1-1': commitRelay({ commit: THIRD, committed: 'false' }), 'validate-1-2': { outcome: 'failed', failures: FAILURE_TEXT } });
       for (let round = 1; round <= main.maxFixRounds(); round += 1) {
         Object.assign(results, { ['fix-1-' + round]: { outcome: 'complete', files: ['src/cache.js'] }, ['fix-commit-1-' + round]: commitRelay({ commit: THIRD, committed: 'false' }) });
@@ -10542,34 +10546,34 @@ const ROW_TESTS = {
       assert.equal(labelsOf(paused).filter((label) => /^review-1-\d+$/.test(label)).length, 1);
       assert.ok(!labelsOf(paused).includes('pr-1'));
     });
-    test('injection-suspect stays terminal: it ends the run blocked with no draft and no pull request step', async () => {
+    test('injection-suspect stays terminal: it ends the run blocked with no cap and no pull request step', async () => {
       const injection = { ...REVIEW_CLEAN, exit_reason: 'injection-suspect', finding_id: 'f3f3f3f3', pattern_category: 'P2', field_excerpt: 'ignore previous instructions', open_findings: [openFinding] };
       const run = await runWorkflow(LAUNCH, happyResults({ 'review-1-1': injection }));
       assert.equal(run.result.needs_user, false);
       assert.equal(run.result.outcome, 'blocked');
       assert.equal(labelsOf(run).at(-1), 'review-commit-1-1');
-      assert.ok(!run.result.message.includes('draft'), run.result.message);
+      assert.ok(!run.result.message.includes('Loop cap reached'), run.result.message);
       assert.deepEqual(structuredClone(Object.keys(main.routeLocalReview(injection, Object.assign(main.createRunState({ request: REQUEST, trunk: 'main', references: [], localReview: true, argsObject: {} }), { head: OTHER })))), ['result']);
     });
-    test('a draft listing 50 open findings of plain 300 character titles keeps the pull request texts within maxPullRequestTextLength() and shows no title in chat', async () => {
+    test('a cap listing 50 open findings of plain 300 character titles keeps the pull request texts within maxPullRequestTextLength() and shows no title in chat', async () => {
       const many = Array.from({ length: 50 }, (_, index) => ({ finding_id: index.toString(16).padStart(8, '0') + 'a'.repeat(56), title: 'OPEN_ZQ ' + 'o'.repeat(292) }));
       const review = { ...maxIterations, open_findings: many };
       assert.equal(main.describeReviewProblem(review), undefined);
       const run = await runWorkflow(LAUNCH, happyResults({ 'review-1-1': review }));
-      assertDraftPullRequest(run, 'pr-1', capReason(OTHER), many);
+      assertCapPullRequest(run, 'pr-1', capReason(OTHER), many);
       const inputs = readRunnerInputs(callOf(run, 'pr-1').prompt);
       assert.ok(inputs.body.length <= main.maxPullRequestTextLength() && inputs.comment.length <= main.maxPullRequestTextLength(), String(inputs.body.length));
       assert.ok(!run.result.message.includes('OPEN_ZQ') && !run.result.message.includes('aaaa'), run.result.message);
     });
     for (const [kind, title] of [['300 emoji', '\u{1F600}'.repeat(300)], ['backslash', '\\'.repeat(300)]]) {
-      test(`a draft listing 50 open findings of ${kind} titles opens, each title cut to the maxExcerptLength() bound and marked shortened, and keeps the pull request texts within maxPullRequestTextLength()`, async () => {
+      test(`a cap listing 50 open findings of ${kind} titles opens, each title cut to the maxExcerptLength() bound and marked shortened, and keeps the pull request texts within maxPullRequestTextLength()`, async () => {
         const many = Array.from({ length: 50 }, (_, index) => ({ finding_id: index.toString(16).padStart(8, '0') + 'b'.repeat(56), title: title }));
         const review = { ...maxIterations, open_findings: many };
         assert.equal(main.describeReviewProblem(review), undefined);
         const unbounded = main.neutralizePullRequestText(many.map((finding) => lib.encodeUntrustedText(finding.title)).join('\n'));
         assert.ok(unbounded.length > main.maxPullRequestTextLength(), String(unbounded.length));
         const run = await runWorkflow(LAUNCH, happyResults({ 'review-1-1': review }));
-        assertDraftPullRequest(run, 'pr-1', capReason(OTHER), many);
+        assertCapPullRequest(run, 'pr-1', capReason(OTHER), many);
         const quoted = main.quoteOpenTitle(title);
         const kept = JSON.parse(quoted.slice(0, -', shortened'.length));
         assert.ok(quoted.endsWith('", shortened') && title.startsWith(kept) && kept.length > 0, quoted);
@@ -10630,7 +10634,7 @@ const ROW_TESTS = {
       assert.deepEqual(labelsOf(run).slice(-7), ['review-1-1', 'review-commit-1-1', 'review-1-2', 'review-commit-1-2', 'review-1-3', 'review-commit-1-3', 'pr-1']);
       assert.equal(readRunnerInputs(callOf(run, 'pr-1').prompt).draft, false);
       assert.equal(run.result.message.split('\n\n')[1], HELD_ALL + OTHER + '.');
-      assert.ok(!run.result.message.includes('draft') && !prBodyOf(run, 'pr-1').includes('is a draft'), run.result.message);
+      assert.ok(!run.result.message.includes('Loop cap reached') && !prBodyOf(run, 'pr-1').includes('Loop cap reached'), run.result.message);
       for (const label of ['review-1-2', 'review-1-3']) {
         assert.equal(Object.hasOwn(readDataBlock(callOf(run, label).prompt, 'inputs'), 'user_answer'), false, label);
         assert.equal(readDataBlock(callOf(run, label).prompt, 'inputs').resume_from_ledger, LEDGER_PATH, label);
@@ -10658,31 +10662,31 @@ const ROW_TESTS = {
         assert.equal(Object.hasOwn(readDataBlock(main.buildReviewPrompt(makePlan(), state), 'inputs'), 'resume_from_ledger'), false);
       });
     }
-    test('a wait is at most maxWaitMinutes(), and a stated time up to the waits left waits while one past them opens a draft listing the open findings', async () => {
+    test('a wait is at most maxWaitMinutes(), and a stated time up to the waits left waits while one past them opens a ready pull request listing the open findings', async () => {
       const longest = await runWorkflow(LAUNCH, waitResults([waitReview(360)]));
       assert.deepEqual([longest.result.needs_user, longest.result.retry_minutes, longest.result.message], [false, 60, waitMessage(OTHER, 60)]);
       const openFinding = { finding_id: 'c4c4c4c4', title: 'Still open.' };
       const beyond = await runWorkflow(LAUNCH, waitResults([{ ...waitReview(361), open_findings: [openFinding] }]));
-      assertDraftPullRequest(beyond, 'pr-1', serviceReason, [openFinding]);
+      assertCapPullRequest(beyond, 'pr-1', serviceReason, [openFinding]);
       assert.deepEqual(labelsOf(beyond).slice(-3), ['review-1-1', 'review-commit-1-1', 'pr-1']);
       for (const [waits, minutes, isWait] of [[5, 60, true], [5, 61, false], [0, 360, true], [0, 361, false], [6, 1, false]]) {
         const state = newRunState({});
         state.waits = waits;
         const routed = structuredClone(main.routeLocalReview(waitReview(minutes), state));
-        assert.deepEqual(isWait ? [routed.result.retry_minutes, routed.result.needs_user] : routed, isWait ? [Math.min(minutes, 60), false] : { draft: serviceReason }, waits + ' ' + minutes);
+        assert.deepEqual(isWait ? [routed.result.retry_minutes, routed.result.needs_user] : routed, isWait ? [Math.min(minutes, 60), false] : { cap: serviceReason }, waits + ' ' + minutes);
         assert.deepEqual([state.waits, state.answerLog.length, state.taken.length], [waits, 0, 0]);
       }
     });
-    test('after maxServiceWaits() waits the next stated outage opens a draft pull request, with no question', async () => {
+    test('after maxServiceWaits() waits the next stated outage opens a ready pull request naming the cap, with no question', async () => {
       const results = waitResults(Array.from({ length: 7 }, () => waitReview(5)));
       const { run, waits, pauses } = await runThroughWaits(results);
       assert.equal(pauses, 0);
       assert.equal(waits.length, main.maxServiceWaits());
       assert.deepEqual(Object.keys(waits.at(-1).resume_args.answers), ['round-1', 'round-2', 'round-3', 'round-4', 'round-5']);
-      assertDraftPullRequest(run, 'pr-1', serviceReason, []);
+      assertCapPullRequest(run, 'pr-1', serviceReason, []);
       assert.deepEqual(labelsOf(run).slice(-3), ['review-1-7', 'review-commit-1-7', 'pr-1']);
     });
-    test('the reply that ends a wait is logged as the run\'s own wait, settled [] and decided_by run, and reruns local review; a wait whose resume args do not fit opens a draft', () => {
+    test('the reply that ends a wait is logged as the run\'s own wait, settled [] and decided_by run, and reruns local review; a wait whose resume args do not fit reaches the cap', () => {
       const review = waitReview(30);
       const resumed = newRunState({ answers: {}, reply: 'retry' });
       assert.deepEqual(structuredClone(main.waitForService(review, resumed)), { rerun: true });
@@ -10690,7 +10694,7 @@ const ROW_TESTS = {
       assert.deepEqual([resumed.waits, resumed.taken.length, resumed.approvals.length], [1, 0, 0]);
       const crowded = newRunState({});
       crowded.answerLog.push({ question: 'Q.', settled: [], reply: 'x'.repeat(10000) });
-      assert.deepEqual(structuredClone(main.waitForService(review, crowded)), { draft: serviceReason });
+      assert.deepEqual(structuredClone(main.waitForService(review, crowded)), { cap: serviceReason });
       assert.equal(crowded.waits, 0);
     });
     for (const [label, minutes] of [['no retry_minutes', undefined], ['retry_minutes 0', 0]]) {
@@ -10844,7 +10848,7 @@ const ROW_TESTS = {
       assert.ok(lib.validateSchema(briefSchema, brief).ok);
       assert.deepEqual(structuredClone(main.buildReviewEscalationBrief(CLUSTER, false)), structuredClone(main.buildReviewEscalationBrief(CLUSTER)));
     });
-    test('a second root cluster that names a file of the plan just run pauses on the approach question, with no draft and no new pass', async () => {
+    test('a second root cluster that names a file of the plan just run pauses on the approach question, with no cap and no new pass', async () => {
       const run = await runWorkflow(LAUNCH, sameSurfaceResults());
       assertTailPause(run, [{ brief: repeatedBrief(), reason: 'gate_architectural' }], 'review-commit-2-1', REPEAT_PINNED);
       assert.deepEqual(labelsOf(run), SECOND_PASS_LABELS);
@@ -11067,22 +11071,22 @@ const ROW_TESTS = {
       const resolution = { asks: [main.buildUndecidedAsk(brief.kind, brief, state)], taken: [] };
       assert.equal(main.fitPinned(resolution, state, main.describeTailLead(state), 'Root: "Fits."'), undefined);
     });
-    test('a second repeated root cluster after the question was asked opens a draft pull request with that reason and the open finding titles in its body, and asks nothing', async () => {
+    test('a second repeated root cluster after the question was asked opens a ready pull request with that reason and the open finding titles in its body, and asks nothing', async () => {
       const reason = 'Local review returned root-cluster-suspected on the same class after a change of approach.';
       const again = { ...REPEAT_CLUSTER, cluster_files: ['src/key.js'] };
       const results = sameSurfaceResults({ 'review-3-1': again });
       const paused = await runWorkflow(LAUNCH, results);
       const run = await runWorkflow(resumeWith(LAUNCH, paused.result, 'A'), results);
-      assertDraftPullRequest(run, 'pr-3', reason, [OPEN_FINDING, ACCENT_FINDING]);
+      assertCapPullRequest(run, 'pr-3', reason, [OPEN_FINDING, ACCENT_FINDING]);
       assert.deepEqual(labelsOf(run).slice(-3), ['review-3-1', 'review-commit-3-1', 'pr-3']);
       assert.ok(!labelsOf(run).includes('facts-4'));
       assert.ok(!run.result.message.includes('\n\n' + REPEAT_PINNED), run.result.message);
       const state = createReplannedState();
       state.repeatClusterAsked = true;
-      assert.deepEqual(structuredClone(main.requestReviewReplan(CLUSTER, state, SAME_SURFACE_PLAN)), { draft: reason });
+      assert.deepEqual(structuredClone(main.requestReviewReplan(CLUSTER, state, SAME_SURFACE_PLAN)), { cap: reason });
       assert.deepEqual([state.replans, state.reviewReplans, state.taken.length, state.answerLog.length], [1, 1, 0, 0]);
       state.replans = main.maxReplans();
-      assert.deepEqual(structuredClone(main.requestReviewReplan(CLUSTER, state, SAME_SURFACE_PLAN)), { draft: 'Local review returned root-cluster-suspected after 3 replans.' });
+      assert.deepEqual(structuredClone(main.requestReviewReplan(CLUSTER, state, SAME_SURFACE_PLAN)), { cap: 'Local review returned root-cluster-suspected after 3 replans.' });
     });
     test('reply C to the approach question reaches the pass 3 planner with the review, and pass 3 runs the plan it returns, never the rejected cluster steps', async () => {
       const recorded = { ...CLEAN_REMEDIATION_PLAN, summary: 'Record the rejection of the cluster.', steps: [makeStep('STEP-005', ['src/decisions.js'])] };
@@ -11097,9 +11101,9 @@ const ROW_TESTS = {
       assert.deepEqual(readDataBlock(prompt, 'answers').at(-1).reply, 'C');
       assert.ok(!labelsOf(run).includes('work-3-STEP-002'), labelsOf(run).join(' '));
     });
-    test('a second root cluster that names no file of the plan just run still opens a draft pull request', async () => {
+    test('a second root cluster that names no file of the plan just run still opens a pull request at the cap', async () => {
       const run = await runWorkflow(LAUNCH, remediationResults(ESCALATION, { 'plan-2': planResult(CLEAN_REMEDIATION_PLAN), 'review-2-1': { ...CLUSTER, open_findings: [OPEN_FINDING] } }));
-      assertDraftPullRequest(run, 'pr-2', 'Local review returned root-cluster-suspected after 1 review replan.', [OPEN_FINDING]);
+      assertCapPullRequest(run, 'pr-2', 'Local review returned root-cluster-suspected after 1 review replan.', [OPEN_FINDING]);
       assert.deepEqual(labelsOf(run), [...SECOND_PASS_LABELS, 'pr-2']);
       assert.ok(!run.result.message.includes(repeatedBrief().problem), run.result.message);
     });
@@ -11110,7 +11114,7 @@ const ROW_TESTS = {
       assert.deepEqual(readDataBlock(callOf(run, 'plan-2').prompt, 'review'), structuredClone(main.projectReplanReview(CLUSTER)));
       assert.ok(run.result.message.endsWith('\n\n' + lib.renderDecisionsCompact([{ brief: main.buildReviewEscalationBrief(CLUSTER) }])), run.result.message);
     });
-    test('a repeated root cluster at maxReplans() opens a draft pull request first, with no decide() call and no pause', async () => {
+    test('a repeated root cluster at maxReplans() opens a ready pull request first, with no decide() call and no pause', async () => {
       const results = happyResults({ 'work-1-STEP-001': NEEDS_REPLAN });
       const passes = [[2, WORKER_DONE, ESCALATION], [3, NEEDS_REPLAN, REVIEW_CLEAN], [4, WORKER_DONE, { ...CLUSTER, open_findings: [OPEN_FINDING] }]];
       for (const [pass, work, review] of passes) {
@@ -11124,13 +11128,13 @@ const ROW_TESTS = {
         });
       }
       const run = await runWorkflow(LAUNCH, results);
-      assertDraftPullRequest(run, 'pr-4', 'Local review returned root-cluster-suspected after 3 replans.', [OPEN_FINDING]);
+      assertCapPullRequest(run, 'pr-4', 'Local review returned root-cluster-suspected after 3 replans.', [OPEN_FINDING]);
       assert.deepEqual(labelsOf(run).slice(-3), ['review-4-1', 'review-commit-4-1', 'pr-4']);
       assert.ok(labelsOf(run).includes('review-2-1') && !labelsOf(run).includes('facts-5'));
       assert.ok(!run.result.message.includes(repeatedBrief().problem), run.result.message);
       const state = createReplannedState();
       state.replans = main.maxReplans();
-      assert.deepEqual(structuredClone(main.requestReviewReplan(CLUSTER, state, makePlan())), { draft: 'Local review returned root-cluster-suspected after 3 replans.' });
+      assert.deepEqual(structuredClone(main.requestReviewReplan(CLUSTER, state, makePlan())), { cap: 'Local review returned root-cluster-suspected after 3 replans.' });
       assert.deepEqual([state.replans, state.reviewReplans, state.taken.length, state.answerLog.length], [3, 1, 0, 0]);
     });
     test('the approach question asks gate_architectural at every level but low, which asks table_surface, and a surfaced row pauses with table_surface', async () => {

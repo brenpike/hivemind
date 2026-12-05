@@ -56,6 +56,14 @@
       "approved_by": "user",
       "date": "2026-11-28",
       "reason": "ADR-0046 decision 6 amendment, #651"
+    },
+    {
+      "path": "plugin/governance/remediation-doctrine.md",
+      "from": 19578,
+      "to": 20243,
+      "approved_by": "user",
+      "date": "2026-12-04",
+      "reason": "Likelihood gate and Default Threat Model so review loops stop chasing unlikely edge cases (ADR-0049); branch feature/realistic-risk-review-loops."
     }
   ]
 }

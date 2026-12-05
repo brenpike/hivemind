@@ -20,8 +20,8 @@
  *          reads (standard-delivery runReviewGate), fixAnswer, which only runFixRound sets
  *          and reads, and slow, the slow test cases of the validation that
  *          last held, [] at the start of each runGates and when it named
- *          none, which buildRunRecordParts (lib/record.js) reads, and draft,
- *          the reason of the first {draft} outcome of the loop, else
+ *          none, which buildRunRecordParts (lib/record.js) reads, and cap,
+ *          the reason of the first {cap} outcome of the loop, else
  *          undefined, which the pull request step and lib/record.js read.
  *          failures maps a head to the kept failed validation on it:
  *          {status, failures, versionOnly, versionLine}.
@@ -54,7 +54,7 @@
  *   sentences.
  *   A gate step returns {held} with a note when it held, {answer} when the user
  *   answered a review question, {rerun: true} when the user replied to its
- *   stop, {draft: reason} when local review hit a cap, or a run
+ *   stop, {cap: reason} when local review hit a cap, or a run
  *   end, {result} or {replan} (isRunEnd).
  *   The steps, as the workflow's meta.js names them:
  *   Validate a gate, after the last wave. A drone runs validation as its
@@ -171,15 +171,16 @@
  *   gates last checked, the run goes back to the first gate: each gate that
  *   held on an earlier commit runs again. Each such going back resolves once
  *   through decide() kind gate_rerun, and after maxGateReruns() of them it
- *   returns {draft: reason}. The pull request step runs only when every
+ *   returns {cap: reason}. The pull request step runs only when every
  *   required gate (requiredGateIds) holds on the head, as the last step of
  *   the gate loop, under label pr-P, then pr-P-N with N counting
  *   gates.runs.pr.
- *   Draft mode (issue 549): the first {draft} outcome, from a gate step or
- *   the gate rerun, sets gates.draft, and later ones keep it. From then the
+ *   Cap mode (issue 549): the first {cap} outcome, from a gate step or
+ *   the gate rerun, sets gates.cap, and later ones keep it. From then the
  *   required gates are the configured gates less local review: validation
  *   still runs first on the head, local review never runs again, then the
- *   pull request step opens a draft. The validation fix limit still asks.
+ *   pull request step runs, its body naming the cap and the open findings.
+ *   The validation fix limit still asks.
  *   A question after the last wave pauses through askTail (lib/tails.js).
  *   Nothing is pushed before every required gate holds on one commit.
  *
@@ -516,10 +517,10 @@ async function runValidateGate(run, plan, facts, gates) {
 
 /**
  * Returns the gates that must hold on the head before the pull request
- * step: the configured gates, less local review once gates.draft is set.
+ * step: the configured gates, less local review once gates.cap is set.
  */
 function requiredGateIds(run, gates) {
-  return gates.draft === undefined ? configuredGateIds(run) : ['validate'];
+  return gates.cap === undefined ? configuredGateIds(run) : ['validate'];
 }
 
 function resolveGateRerun(run, gates) {
@@ -528,7 +529,7 @@ function resolveGateRerun(run, gates) {
     return {};
   }
   if (gates.reruns >= maxGateReruns()) {
-    return { draft: 'Commits kept landing after the gates held: they ran again ' + maxGateReruns() + ' times.' };
+    return { cap: 'Commits kept landing after the gates held: they ran again ' + maxGateReruns() + ' times.' };
   }
   gates.reruns += 1;
   return resolveTailDecision(GATE_RERUN_KIND, buildGateRerunBrief(staleIds, run.head), run);
@@ -552,7 +553,7 @@ async function runGates(run, plan, facts) {
       if (isRunEnd(rerun)) {
         return rerun;
       }
-      gates.draft = gates.draft ?? rerun.draft;
+      gates.cap = gates.cap ?? rerun.cap;
       index = 0;
     }
     const gateList = requiredGateIds(run, gates);
@@ -575,7 +576,7 @@ async function runGates(run, plan, facts) {
     if (isRunEnd(ended)) {
       return ended;
     }
-    gates.draft = gates.draft ?? ended.draft;
+    gates.cap = gates.cap ?? ended.cap;
     if (ended.held && run.headRound === run.answerLog.length) {
       gates.held[stepId] = run.head;
       gates.notes[stepId] = ended.note;
