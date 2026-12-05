@@ -3403,3 +3403,12 @@ The subject is a planner sentence about file layout, not what the commit does, a
 The rest of ADR-0037 is unchanged.
 
 Links: https://github.com/brenpike/hivemind/issues/709, https://github.com/brenpike/hivemind/pull/708, https://github.com/brenpike/hivemind/issues/469.
+
+## Amendment 2026-12-04: a loop cap opens a ready PR, and one edge-case round ends local review (ADR-0049)
+
+[ADR-0049](0049-realistic-risk-and-diminishing-returns.md) amends two parts of this ADR. The rules live in ADR-0049 and their text homes; this section only points there.
+
+- **Amendment 2026-11-07: loop caps open a draft PR and service limits are waited out (issue 549, PR 2), "A draft PR at the loop caps".** A loop cap now opens the PR ready for review, still listing the open findings. A launch that asks for a draft keeps the draft. Instinct still stops at its cap (ADR-0049 decision 6).
+- **Amendment 2026-10-23: local review holds the pull request on every path (issue 444), "Diminishing returns follows the two-round rule".** The two-round gate is dropped: one round whose findings are all edge cases or wording ends local review. The fix-ledger detector keeps its 2-iteration minimum (ADR-0049 decision 5).
+
+The rest of ADR-0037 is unchanged.
