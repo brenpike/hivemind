@@ -119,10 +119,9 @@ be one more containment check on the same untrusted path.
 stop trusting the manifest path — prefer **ground-truth derivation over validating untrusted
 input**. With the manifest path no longer the anchor, containment findings on it cannot exist.
 
-**Lesson:** a found root cause is fixed at its source in the PR that found it, per
+**Lesson:** a root cause that triage keeps is fixed at its source in the PR that found it, per
 `${CLAUDE_PLUGIN_ROOT}/governance/remediation-doctrine.md` (First-Finding Triage), and is never deferred. The reviewer routes the cluster to
-this structural fix in the same PR — never to N more per-finding containment patches, and never
-to a deferral.
+this structural fix in the same PR — never to N more per-finding containment patches.
 
 ## 6. Break-fix instance — per-construct edit recurrence (break-fix, NOT cluster)
 

@@ -13,7 +13,7 @@
  *          commit subjects, and plan.digest, the step ids, outcomes and
  *          files and the optional plan.closes only the body. plan.summary reaches no pull request text.
  *   gates  the gate loop state of runGates (lib/gates.js): held, notes,
- *          draft and runs.pr, the count of this step's runs in the pass.
+ *          cap and runs.pr, the count of this step's runs in the pass.
  *   The constants of the workflow's main.js this file reads: RUN_NAME and
  *   RELAY_SCHEMA. The workflow functions it reads: maxPullRequestTextLength(),
  *   the limit, and the hooks buildPullRequestComment(run, gates), the
@@ -48,9 +48,9 @@
  *           and -body, and, only when the comment hook returns a comment,
  *           --comment-file, the one it builds for that label and -comment.
  *           The inputs_file content is the JSON text of only the title the
- *           code builds and draft, true when the launch asks for a draft or
- *           gates.draft is set. The body_file content is the body the code
- *           builds and the comment_file content, a block sent only with
+ *           code builds and draft, true only when the launch asks for a
+ *           draft, never for a loop cap. The body_file content is the body
+ *           the code builds and the comment_file content, a block sent only with
  *           --comment-file, the comment, each the raw text the script reads
  *           whole, so no free text sits in the JSON a runner copies (issue
  *           592). This runner is the only push the workflow
@@ -177,7 +177,7 @@ function buildPullRequestTitle(plan) {
 
 /**
  * Returns the status of gateId on the Gates: part: its note and held
- * commit, did not hold for a configured gate with no hold (draft mode,
+ * commit, did not hold for a configured gate with no hold (cap mode,
  * gates.js), the describeGateSkip hook text for a gate the run skipped, or
  * not configured for this run.
  */
@@ -335,7 +335,7 @@ async function runPullRequestStep(run, plan, gates) {
   if (commandStop !== undefined) {
     return stopDelivery([commandStop], run);
   }
-  const buildPrompt = (callLabel) => addResumeNote(buildPullRequestPrompt(listPullRequestWords(plan, run, callLabel, texts), texts, run.draft || gates.draft !== undefined, run.pluginRoot), run);
+  const buildPrompt = (callLabel) => addResumeNote(buildPullRequestPrompt(listPullRequestWords(plan, run, callLabel, texts), texts, run.draft, run.pluginRoot), run);
   const relay = await runRunnerRelay(buildPrompt, label, 'PR');
   const checked = checkPullRequestRelay(relay, run.head, texts.comment !== undefined);
   if (checked.problem === undefined) {

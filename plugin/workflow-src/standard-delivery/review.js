@@ -21,8 +21,8 @@
  *
  * Outputs
  *   runReviewGate(run, plan, gates)  {held, note}, {held: false} on a skip,
- *          {replan}, {draft: reason} at a loop cap, so the pull request opens
- *          as a draft, {result}: a pause, a wait or a blocked finish, or
+ *          {replan}, {cap: reason} at a loop cap, so the pull request opens
+ *          naming the cap, {result}: a pause, a wait or a blocked finish, or
  *          {rerun: true} after a wait or a reply to a stop of its commit step
  *          or a blocked review: local review runs again, its commit runner
  *          reading the head.
@@ -79,16 +79,16 @@
  *           short finding id and category in its line and the whole encoded
  *           excerpt, blocked the blocker quoted with a limit equal to its
  *           maxLength. max-iterations-reached and break-fix-break return
- *           {draft} with the lead, the head and the open finding count (issue
+ *           {cap} with the lead, the head and the open finding count (issue
  *           549); an escalation or root cluster at maxReplans(), or at
  *           maxReviewReplans() unless the zoom-out trigger holds, returns
- *           {draft} naming that limit before decide() reads it. blocked with
+ *           {cap} naming that limit before decide() reads it. blocked with
  *           retry_minutes 1 or more waits (waitForService) while the wait fits
  *           the waits left, maxServiceWaits() of at most maxWaitMinutes()
  *           each, and the resume args fit: with no reply it pauses through
  *           pauseForRetry (lib/result.js), and the reply, logged with settled
  *           [] and decided_by run, runs local review again; past the waits it
- *           returns {draft}. blocked with no retry_minutes asks one fix_cause
+ *           returns {cap}. blocked with no retry_minutes asks one fix_cause
  *           step_stop question (askBlockedReview): A, take the stopped step
  *           again, or a reply in the user's own words runs local review again,
  *           and B, read by letter, sets run.reviewSkip to user-reply, so local
@@ -104,7 +104,7 @@
  *           takes it as its step cause, so a commit stop never hides it; a null
  *           result, an agent failure, gets describeUnusableResult (lib/stop.js).
  *           The zoom-out trigger of requestReviewReplan asks the approach
- *           question, gate architectural, once a run: the next returns {draft}
+ *           question, gate architectural, once a run: the next returns {cap}
  *           (SD-87). Its ask pins the encoded root and open titles
  *           (buildFindingsData) only when its pause shows them whole
  *           (fitPinned), and a reply of B adds that choice
@@ -143,8 +143,8 @@
 function localReviewRoutes() {
   return {
     clean: 'hold',
-    'max-iterations-reached': 'draft',
-    'break-fix-break': 'draft',
+    'max-iterations-reached': 'cap',
+    'break-fix-break': 'cap',
     'root-cluster-suspected': 'replan',
     'diminishing-returns': 'diminishing',
     'injection-suspect': 'stop',
@@ -457,19 +457,19 @@ function projectReplanReview(review) {
 }
 
 /**
- * Returns {replan}, {draft} or a pause. The zoom-out trigger is a root
+ * Returns {replan}, {cap} or a pause. The zoom-out trigger is a root
  * cluster, the one review with cluster_files, after a review replan, whose
  * cluster_files names a step file of plan, the plan the run just ran. The
- * run asks it once: a later trigger returns {draft}.
+ * run asks it once: a later trigger returns {cap}.
  */
 function requestReviewReplan(review, run, plan) {
   const returned = 'Local review returned ' + review.exit_reason;
   if (run.replans >= maxReplans()) {
-    return { draft: returned + ' after ' + maxReplans() + ' replans.' };
+    return { cap: returned + ' after ' + maxReplans() + ' replans.' };
   }
   const isRepeat = run.reviewReplans >= 1 && review.cluster_files?.some((file) => plan.steps.some((step) => step.files.includes(file)));
   if (isRepeat ? run.repeatClusterAsked : run.reviewReplans >= maxReviewReplans()) {
-    return { draft: returned + (isRepeat ? ' on the same class after a change of approach.' : ' after ' + describeCount(maxReviewReplans(), 'review replan') + '.') };
+    return { cap: returned + (isRepeat ? ' on the same class after a change of approach.' : ' after ' + describeCount(maxReviewReplans(), 'review replan') + '.') };
   }
   const brief = buildReviewEscalationBrief(review, isRepeat);
   run.repeatClusterAsked = run.repeatClusterAsked || isRepeat === true;
@@ -491,7 +491,7 @@ function requestReviewReplan(review, run, plan) {
  * retry_minutes fits the waits the run has left and the resume args fit:
  * with no reply for the next round, pauses through pauseForRetry for at
  * most maxWaitMinutes(); with one, logs it as the run's own wait, settled
- * [] and decided_by run, and returns {rerun: true}. Else returns {draft}.
+ * [] and decided_by run, and returns {rerun: true}. Else returns {cap}.
  */
 function waitForService(review, run) {
   const resumeArgs = buildResumeArgs(run.answerLog.map((entry) => entry.reply), BUILD_ID);
@@ -500,7 +500,7 @@ function waitForService(review, run) {
    * left bound it to 0 once run.waits reaches maxServiceWaits().
    */
   if (review.retry_minutes > (maxServiceWaits() - run.waits) * maxWaitMinutes() || !canCarry(resumeArgs)) {
-    return { draft: 'Local review was blocked by an outside service, past the waits the run makes.' };
+    return { cap: 'Local review was blocked by an outside service, past the waits the run makes.' };
   }
   const minutes = Math.min(review.retry_minutes, maxWaitMinutes());
   const texts = reviewStopTexts(review);
@@ -546,8 +546,8 @@ function routeLocalReview(review, run, plan) {
       return requestReviewReplan(review, run, plan);
     case 'question':
       return askReviewQuestion(review, run);
-    case 'draft':
-      return { draft: describeReviewOpen(review, run.head, '') + '.' };
+    case 'cap':
+      return { cap: describeReviewOpen(review, run.head, '') + '.' };
     case 'stop_rerun':
       run.resumeLedger = true;
       return review.retry_minutes >= 1 ? waitForService(review, run) : askBlockedReview(review, run);

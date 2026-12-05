@@ -672,7 +672,7 @@ const PLAN_SCHEMA = {
 }
 };
 
-const BUILD_ID = '9658b3b8132fe9ac';
+const BUILD_ID = '4ea3538182c2f1b4';
 
 function supportedSchemaKeywords(){
 return[
@@ -3553,8 +3553,8 @@ return run.rejected.length>0||run.undone.length>0;
 }
 function buildRunRecordParts(run,taken,gates){
 const shown=taken.filter(isShownDecision);
-const isDraft=gates!==undefined&&gates.draft!==undefined;
-const parts=isDraft?[{id:'draft',text:describeDraftLine('This',gates.draft),external:false}]:[];
+const isCapped=gates!==undefined&&gates.cap!==undefined;
+const parts=isCapped?[{id:'cap',text:describeCapLine(gates.cap),external:false}]:[];
 if(run.reversibleEffects.length>0){
 parts.push({id:'reversible_effects',text:renderReversibleEffects(run.reversibleEffects),external:true});
 }
@@ -3564,7 +3564,7 @@ parts.push({id:'gates',text:renderNotRunGates(run.notRunGates),external:false});
 }
 }else{
 parts.push({id:'gates',text:renderPullRequestGates(run,gates),external:false});
-const openLines=(isDraft?run.open??[]:[]).map((finding)=>'- '+quoteShortFindingId(finding.finding_id)+': '+quoteOpenTitle(finding.title));
+const openLines=(isCapped?run.open??[]:[]).map((finding)=>'- '+quoteShortFindingId(finding.finding_id)+': '+quoteOpenTitle(finding.title));
 if(openLines.length>0){
 parts.push({id:'open_findings',text:['Findings local review left open:',...openLines].join('\n'),external:true});
 }
@@ -3583,8 +3583,8 @@ parts.push({id:'decisions',text:renderDecisionsCompact(shown),external:true});
 }
 return parts;
 }
-function describeDraftLine(article,reason){
-return article+' pull request is a draft: '+reason;
+function describeCapLine(reason){
+return'Loop cap reached: '+reason;
 }
 function describeBranchLine(run){
 return'Branch '+encodeUntrustedText(run.branch)+' is at commit '+run.head+'.';
@@ -3627,7 +3627,7 @@ return notConfigured.length===0?line:line+' Not configured: '+joinNames(notConfi
 }
 function finishDeliveryComplete(run,plan,prValues,gates){
 const pr={url:prValues.url,head_ref_oid:prValues.head_ref_oid,created:prValues.created==='true'};
-const blocks=[{text:describePullRequest(prValues)},{text:gates.draft===undefined?describeHeldGates(run):describeDraftLine('The',gates.draft)}];
+const blocks=[{text:describePullRequest(prValues)},{text:gates.cap===undefined?describeHeldGates(run):describeCapLine(gates.cap)}];
 blocks.push(...listGateSkipWarnings(run).map((warning)=>({text:warning})));
 if(prValues.warning!==undefined){
 blocks.push({text:'The pull request step warned: '+prValues.warning+'.'});
@@ -4308,7 +4308,7 @@ gates.fixRounds+=1;
 return runFixRound(run,plan,validation,gates);
 }
 function requiredGateIds(run,gates){
-return gates.draft===undefined?configuredGateIds(run):['validate'];
+return gates.cap===undefined?configuredGateIds(run):['validate'];
 }
 function resolveGateRerun(run,gates){
 const staleIds=requiredGateIds(run,gates).filter((gateId)=>gates.held[gateId]!==undefined&&gates.held[gateId]!==run.head);
@@ -4316,7 +4316,7 @@ if(staleIds.length===0){
 return{};
 }
 if(gates.reruns>=maxGateReruns()){
-return{draft:'Commits kept landing after the gates held: they ran again '+maxGateReruns()+' times.'};
+return{cap:'Commits kept landing after the gates held: they ran again '+maxGateReruns()+' times.'};
 }
 gates.reruns+=1;
 return resolveTailDecision(GATE_RERUN_KIND,buildGateRerunBrief(staleIds,run.head),run);
@@ -4338,7 +4338,7 @@ const rerun=resolveGateRerun(run,gates);
 if(isRunEnd(rerun)){
 return rerun;
 }
-gates.draft=gates.draft??rerun.draft;
+gates.cap=gates.cap??rerun.cap;
 index=0;
 }
 const gateList=requiredGateIds(run,gates);
@@ -4361,7 +4361,7 @@ const ended=await runGateStep(stepId,run,plan,facts,gates);
 if(isRunEnd(ended)){
 return ended;
 }
-gates.draft=gates.draft??ended.draft;
+gates.cap=gates.cap??ended.cap;
 if(ended.held&&run.headRound===run.answerLog.length){
 gates.held[stepId]=run.head;
 gates.notes[stepId]=ended.note;
@@ -4480,7 +4480,7 @@ const commandStop=describeCommandStop('pull request',listPullRequestWords(plan,r
 if(commandStop!==undefined){
 return stopDelivery([commandStop],run);
 }
-const buildPrompt=(callLabel)=>addResumeNote(buildPullRequestPrompt(listPullRequestWords(plan,run,callLabel,texts),texts,run.draft||gates.draft!==undefined,run.pluginRoot),run);
+const buildPrompt=(callLabel)=>addResumeNote(buildPullRequestPrompt(listPullRequestWords(plan,run,callLabel,texts),texts,run.draft,run.pluginRoot),run);
 const relay=await runRunnerRelay(buildPrompt,label,'PR');
 const checked=checkPullRequestRelay(relay,run.head,texts.comment!==undefined);
 if(checked.problem===undefined){
@@ -4735,8 +4735,8 @@ variants:variants
 function localReviewRoutes(){
 return{
 clean:'hold',
-'max-iterations-reached':'draft',
-'break-fix-break':'draft',
+'max-iterations-reached':'cap',
+'break-fix-break':'cap',
 'root-cluster-suspected':'replan',
 'diminishing-returns':'diminishing',
 'injection-suspect':'stop',
@@ -4950,11 +4950,11 @@ return projected;
 function requestReviewReplan(review,run,plan){
 const returned='Local review returned '+review.exit_reason;
 if(run.replans>=maxReplans()){
-return{draft:returned+' after '+maxReplans()+' replans.'};
+return{cap:returned+' after '+maxReplans()+' replans.'};
 }
 const isRepeat=run.reviewReplans>=1&&review.cluster_files?.some((file)=>plan.steps.some((step)=>step.files.includes(file)));
 if(isRepeat?run.repeatClusterAsked:run.reviewReplans>=maxReviewReplans()){
-return{draft:returned+(isRepeat?' on the same class after a change of approach.':' after '+describeCount(maxReviewReplans(),'review replan')+'.')};
+return{cap:returned+(isRepeat?' on the same class after a change of approach.':' after '+describeCount(maxReviewReplans(),'review replan')+'.')};
 }
 const brief=buildReviewEscalationBrief(review,isRepeat);
 run.repeatClusterAsked=run.repeatClusterAsked||isRepeat===true;
@@ -4973,7 +4973,7 @@ return{replan:{reason:returned+', so plan the remediation of what the review blo
 function waitForService(review,run){
 const resumeArgs=buildResumeArgs(run.answerLog.map((entry)=>entry.reply),BUILD_ID);
 if(review.retry_minutes>(maxServiceWaits()-run.waits)*maxWaitMinutes()||!canCarry(resumeArgs)){
-return{draft:'Local review was blocked by an outside service, past the waits the run makes.'};
+return{cap:'Local review was blocked by an outside service, past the waits the run makes.'};
 }
 const minutes=Math.min(review.retry_minutes,maxWaitMinutes());
 const texts=reviewStopTexts(review);
@@ -5010,8 +5010,8 @@ run.resumeLedger=true;
 return requestReviewReplan(review,run,plan);
 case'question':
 return askReviewQuestion(review,run);
-case'draft':
-return{draft:describeReviewOpen(review,run.head,'')+'.'};
+case'cap':
+return{cap:describeReviewOpen(review,run.head,'')+'.'};
 case'stop_rerun':
 run.resumeLedger=true;
 return review.retry_minutes>=1?waitForService(review,run):askBlockedReview(review,run);

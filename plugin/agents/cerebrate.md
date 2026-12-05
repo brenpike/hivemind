@@ -241,7 +241,7 @@ Output: a normal `plan:` block, mapped like any other plan. Its content must est
 
 - the root cause: the one defect the N findings are symptoms of.
 - a closed-by-construction structural fix that dissolves the whole cluster class, per the doctrine's **Closed-by-Construction Preference**, with the ordered preference that fits the cluster's root.
-- an explicit scope boundary: every found root cause, introduced or inherited, is inside the request and fixed now at its source, even outside the reviewed diff. Only a bounded tail that is no found root cause may be deferred, per the doctrine's **Defer-with-Scope**, and a finding becomes a residual only on a ground the doctrine's **Recorded Residual** names.
+- an explicit scope boundary: a realistic, high-impact root cause, introduced or inherited, is fixed now at its source, even outside the reviewed diff; any other found root cause is a one-line PR note, per the doctrine's **First-Finding Triage** and **Bounded-Impact Gating**. Only a bounded tail that is no found root cause may be deferred.
 - the tail's destination per the doctrine's **Defer-with-Scope** and **Recorded Residual**: a tracked issue when the tail is work someone should do, a recorded residual when it is a decision, not work.
 - a bounded-impact rationale for the tail split, per **Bounded-Impact Gating**.
 - the surface the fix adds and removes. Never plan a surface-growing fix as settled: raise it as a question brief per `${CLAUDE_PLUGIN_ROOT}/governance/remediation-doctrine.md` (Surface-Growth Escalation).

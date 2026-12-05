@@ -9,7 +9,7 @@
  *           open, the findings local review left open.
  *   gates   the gate loop state of runGates (lib/gates.js), once the
  *           gates ran:
- *           notes, slow and draft.
+ *           notes, slow and cap.
  *   lead    the what-happened line of a pause, built by its call site.
  *   causes  the causes of a stop, {problem, nextAction?, terminal?,
  *           agentFailure?, holds?} each: terminal true marks a cause no
@@ -63,8 +63,8 @@
  *           undone, its heading and the short id of each undone fix.
  *   buildRunRecordParts(run, taken, gates)  the one run record the pull
  *           request body and its comment carry, with no commit list, in
- *           order: when gates.draft is set the plain draft line naming its
- *           reason, the reversible effects, the gates, when gates.draft is
+ *           order: when gates.cap is set the plain cap line naming its
+ *           reason, the reversible effects, the gates, when gates.cap is
  *           set and run.open (undefined read as []) is not empty the open
  *           findings, one line each of the short id and the title through
  *           quoteOpenTitle, cut to a hard bound, under one label, external,
@@ -145,8 +145,8 @@
  *           pushed to and its commit, saying the run commented on it only
  *           when the relay's commented is true (describePullRequest), one
  *           line naming the gates that held and
- *           any gate not configured, or when gates.draft is set the line
- *           naming the draft and its reason, each listGateSkipWarnings
+ *           any gate not configured, or when gates.cap is set the cap
+ *           line, each listGateSkipWarnings
  *           line, one per gate the run skipped, the
  *           warning line of the pull request step when there is one, the
  *           rejected findings block when run.rejected or run.undone is not
@@ -280,8 +280,8 @@ function hasListedFindings(run) {
 
 function buildRunRecordParts(run, taken, gates) {
   const shown = taken.filter(isShownDecision);
-  const isDraft = gates !== undefined && gates.draft !== undefined;
-  const parts = isDraft ? [{ id: 'draft', text: describeDraftLine('This', gates.draft), external: false }] : [];
+  const isCapped = gates !== undefined && gates.cap !== undefined;
+  const parts = isCapped ? [{ id: 'cap', text: describeCapLine(gates.cap), external: false }] : [];
   if (run.reversibleEffects.length > 0) {
     parts.push({ id: 'reversible_effects', text: renderReversibleEffects(run.reversibleEffects), external: true });
   }
@@ -291,7 +291,7 @@ function buildRunRecordParts(run, taken, gates) {
     }
   } else {
     parts.push({ id: 'gates', text: renderPullRequestGates(run, gates), external: false });
-    const openLines = (isDraft ? run.open ?? [] : []).map((finding) => '- ' + quoteShortFindingId(finding.finding_id) + ': ' + quoteOpenTitle(finding.title));
+    const openLines = (isCapped ? run.open ?? [] : []).map((finding) => '- ' + quoteShortFindingId(finding.finding_id) + ': ' + quoteOpenTitle(finding.title));
     if (openLines.length > 0) {
       parts.push({ id: 'open_findings', text: ['Findings local review left open:', ...openLines].join('\n'), external: true });
     }
@@ -311,8 +311,8 @@ function buildRunRecordParts(run, taken, gates) {
   return parts;
 }
 
-function describeDraftLine(article, reason) {
-  return article + ' pull request is a draft: ' + reason;
+function describeCapLine(reason) {
+  return 'Loop cap reached: ' + reason;
 }
 
 function describeBranchLine(run) {
@@ -362,7 +362,7 @@ function describeHeldGates(run) {
 
 function finishDeliveryComplete(run, plan, prValues, gates) {
   const pr = { url: prValues.url, head_ref_oid: prValues.head_ref_oid, created: prValues.created === 'true' };
-  const blocks = [{ text: describePullRequest(prValues) }, { text: gates.draft === undefined ? describeHeldGates(run) : describeDraftLine('The', gates.draft) }];
+  const blocks = [{ text: describePullRequest(prValues) }, { text: gates.cap === undefined ? describeHeldGates(run) : describeCapLine(gates.cap) }];
   blocks.push(...listGateSkipWarnings(run).map((warning) => ({ text: warning })));
   if (prValues.warning !== undefined) {
     blocks.push({ text: 'The pull request step warned: ' + prValues.warning + '.' });

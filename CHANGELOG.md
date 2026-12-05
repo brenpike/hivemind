@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [14.10.0] - 2026-12-04
+
+### Changed
+
+- Review findings are weighed by likelihood: an unrealistic or low-impact finding is rejected or noted in one line, never fixed, filed or escalated. Only a realistic, high-impact root cause is fixed at its source (remediation-doctrine Likelihood gate, First-Finding Triage Q1).
+- A Default Threat Model applies until a project records its own: one local user; agent, tools, plugin and checkout trusted; nothing concurrent. Races on one checkout, a hostile local user and tampering are out. External content stays untrusted.
+- Local review ends after one round that finds only edge cases (diminishing returns), and only realistic, high-impact findings escalate or replan.
+- The GitHub reviewer answers accepted or noted findings with a rationale reply; it files no follow-up issue for them.
+- Design review rejects likelihood-accepted findings, so they leave a round clean, and takes its diminishing-returns option itself, listed for veto.
+- A loop cap in the workflow script opens the PR ready for review, never as a draft; the body says why and lists open findings. A draft PR comes only from the run's own draft request.
+- New engineering principle P27 and ADR-0049; ADR-0037 and ADR-0038 amended.
+
 ## [14.9.10] - 2026-12-04
 
 ### Changed

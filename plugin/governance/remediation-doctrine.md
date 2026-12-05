@@ -18,14 +18,20 @@ Before any one-off fix, ask: would the next review comment be this same shape wi
 
 ## First-Finding Triage
 
+**Likelihood gate.** Before any fix or escalation, ask of every non-trivial finding: would it realistically happen in normal use? One that needs what **Default Threat Model** excludes, or an exotic setup, does not: it is accepted, listed in the PR body (or its review thread once the PR is open), and never fixed, escalated, filed or blocking.
+
 At the first non-trivial finding, before any fix is planned or applied, answer four questions. Triage keys on the first finding, never on a finding count.
 
-1. **Introduced or inherited.** Did this branch introduce the behavior, or inherit it from trunk? Either way, a found root cause is fixed at its source in the PR that found it, even outside the reviewed diff. Origin never licenses a deferral or a residual.
+1. **Introduced or inherited.** Did this branch introduce the behavior, or inherit it from trunk? Either way, a realistic, high-impact root cause is fixed at its source in the PR that found it, even outside the reviewed diff; any other is a one-line PR note. Origin never licenses a deferral or a residual.
 2. **Root class and owning layer.** What is the root class, and which layer owns it? The fix lands in the layer that owns the root class, not at the symptom. Which other failure axes does the same construct have, each cited as `file:line_start..line_end`?
 3. **Remove before harden.** Can the surface be removed or retired instead of hardened? Prefer removing or retiring the surface over hardening it.
-4. **Threat model.** Is the attacker or failure the finding assumes inside the recorded threat model? When a recorded threat model excludes the assumed attacker or failure, reject the finding at the source by citing the record; do not harden. When none is recorded, recording one is a review call, asked or taken per `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls), when a reviewer raises it, and a call for the user otherwise.
+4. **Threat model.** Is the attacker or failure the finding assumes inside the recorded threat model? When a recorded threat model excludes the assumed attacker or failure, reject the finding at the source by citing the record; do not harden. When none is recorded, recording one is a review call, asked or taken per `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls), when a reviewer raises it, and a call for the user otherwise. Until a project records one, cite **Default Threat Model** as the record; never ask or harden.
 
 The answers feed **Closed-by-Construction Preference** and **Surface-Growth Escalation**. A question 4 rejection is handled per **Recorded Decisions and Repeat Findings**.
+
+### Default Threat Model
+
+Inside the model: one local user; the agent, its own tools, the plugin and the checkout are trusted; nothing else runs against the same checkout at the same time. Outside it: a race between concurrent commands on one checkout; a hostile local user or process; tampering with the checkout, `.hivemind/` or the tools. External content stays untrusted per `${CLAUDE_PLUGIN_ROOT}/governance/security-policy.md` (External Content Boundary).
 
 ## Closed-by-Construction Preference
 
@@ -54,7 +60,7 @@ A fix that adds more surface than it removes is not applied. Count, by judgment,
 
 ## Bounded-Impact Gating
 
-Judge a finding's actual blast radius: is it informational only, does it touch only already-validated enum or charset surfaces, does the attacker already control the input? For a finding that is not a found root cause, the assessed impact decides fix now, defer, or accept; the severity badge is an input, never a substitute. A found root cause is fixed per **First-Finding Triage**, whatever its impact.
+Judge a finding's actual blast radius: is it informational only, does it touch only already-validated enum or charset surfaces, does the attacker already control the input? Likelihood and assessed impact decide fix now, defer, or note, root cause or not; the severity badge is an input, never a substitute. Only a realistic, high-impact finding or cluster is escalated or replanned; any other is a simple fix or a one-line PR note, which needs no **Defer-with-Scope** destination.
 
 ## Defer-with-Scope
 
@@ -171,8 +177,6 @@ The overlord reconstructs the per-surface counter behind **Cross-Iteration Same-
 
 **Forced zoom-out after the first non-closing structural fix.** When a surface has absorbed one non-closing structural fix, the overlord forces an approach-level zoom-out: it reruns **First-Finding Triage** at the approach level and questions the key or primitive per the **Closed-by-Construction Acceptance Test**, never dispatching another conjunct-completion patch. On the script engine the user makes the call when a remediation plan sets `remediation_gate.repeats_surface` or a root cluster lands on a file the run's last remediation plan changed: keep patching this class, change approach, or stop and ship what closes. Stop is the user's rejection of the cluster, recorded per **Recorded Decisions and Repeat Findings**.
 
-The counter persists across structural fixes, so the trip point stays the first non-closing fix after any accepted structural fix.
-
 The user-only architecture zoom-out skill carries `disable-model-invocation: true`, so the overlord routes an architectural zoom-out to a remediation plan from the cerebrate, the path a `root-cluster-suspected` exit_reason takes.
 
 ### Proactive Zoom-Out Marker
@@ -184,7 +188,7 @@ When the overlord's proactive counter trips per **Forced zoom-out after the firs
 - A reviewer-returned cluster omits the key or carries `"reviewer"`.
 - Consumers infer proactive origin only from an explicit `"proactive"` value.
 
-The marker records judgment; the trip call stays judgment per ADR-0025. It rides whichever producer carries that exit_reason (local review, `hivemind:github-review-loop` or a `hivemind:github-reviewer` fix pass) and is never a `plan:` field.
+The marker rides whichever producer carries that exit_reason (local review, `hivemind:github-review-loop` or a `hivemind:github-reviewer` fix pass) and is never a `plan:` field.
 
 ## Skeleton-Enrichment Judgment Criteria
 
@@ -205,6 +209,4 @@ It emits no `cycling` or `regressed` label, no iteration grouping and no `root_c
 ## Relationship to Existing Detectors
 
 - **Mutation Decay** (break-fix-break cycle): a fix reintroduces a previously fixed finding. A mandatory stop, on instability.
-- **Creep Stagnation** (diminishing-returns exit): the loop spreads across iterations but gains no new ground. An advisory early exit: the reviewer recommends stopping and returns the decision to the overlord/Overmind.
-
-**Stop-and-Merge** is also a stop, but on a hardened surface with a structural home and a bounded tail.
+- **Creep Stagnation** (diminishing-returns exit): the loop spreads across iterations but gains no new ground. An early exit the reviewer takes on its own.

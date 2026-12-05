@@ -44,7 +44,7 @@ Open PR only when: plan complete, validation passed, version bump included if re
 
 Local review gate: if local review ran on the branch, a ready-for-review PR opens only when its last exit reason holds the gate. Gate-holding exits: `clean`, and `diminishing-returns` once its advisory exit is taken. Any other exit holds nothing and stops that PR on every path: workflow script or Instinct. Local review that did not run (the request, or a user reply to a `blocked` exit, skipped it, or a `skipped` exit) neither holds nor blocks the PR; the PR body and final report name the skip and its reason.
 
-Loop-cap draft: at a loop cap, only the workflow script opens the PR as a draft whose body says why and lists open findings; validation still passes. Other paths stop.
+At a loop cap, only the workflow script still opens the PR ready for review; its body says why and lists open findings; validation still passes. Other paths stop.
 
 PR body must include: what changed and why, at the length the change needs; modified paths grouped by plan step; validation status; version and release notes when a bump applies.
 
