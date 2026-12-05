@@ -95,9 +95,11 @@
 #            of a first-line seed marker, sorted, prints stage's line. Then, per issue whose first
 #            line starts `<!-- hivemind-initiative:` with no valid slug, prints
 #            {"issue":<n>,"ignored":"seed_marker_malformed"}. Exit 0.
-#   stage    Reads the trunk, then hivemind_stage_evidence_gh, then fetches the head of each
-#            counting docs pull request and each docs/<slug>(-<suffix>) branch in the evidence;
-#            a fetched tip other than the evidence's commit is docs-head-moved. Prints
+#   stage    Reads the trunk, then hivemind_stage_evidence_gh, then fetches only the heads stage
+#            derivation reads: each counting docs pull request's head in the evidence and each
+#            docs/<slug>(-<suffix>) branch whose pull_request_count is 0. It fetches no branch
+#            a pull request has used. A fetched tip other than the evidence's commit is
+#            docs-head-moved. Prints
 #            hivemind_stage_derive's one JSON line unchanged. Exit 0.
 #   handoff  As stage, printing hivemind_stage_handoff's one JSON line. Exit 0.
 #   seed     Refuses seed-exists when an open issue by a writer has the first line
@@ -1151,9 +1153,11 @@ derive_slug() {
   fi
   heads="$(printf '%s\n' "$evidence" | jq -r --arg repo "$OWNER_REPO" --arg slug "$SLUG" \
     --arg number "" "$(hivemind_readiness_jq_defs)$(idea_to_ready_jq_defs)"'
-    [(.pull_requests[] | select(.head_repository == $repo and .author_can_write
-                               and (.head_ref | ir_docs_ref)) | [.head_ref, .head_oid]),
-     (.branches[] | select(.name | ir_docs_ref) | [.name, .oid])] | unique | .[] | @tsv' 2>/dev/null)" \
+    [(.pull_requests[] | select(((.head_repository // "") | ascii_downcase) == ($repo | ascii_downcase)
+                               and .author_can_write and (.head_ref | ir_docs_ref))
+      | [.head_ref, .head_oid]),
+     (.branches[] | select((.name | ir_docs_ref) and .pull_request_count == 0) | [.name, .oid])]
+    | unique | .[] | @tsv' 2>/dev/null)" \
     || idea_to_ready_fail evidence-malformed
   mapfile -t head_lines <<<"$heads"
   for line in "${head_lines[@]}"; do

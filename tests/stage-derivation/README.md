@@ -102,6 +102,18 @@ Derive runs with the trunk commit, `acme/widgets`, `main` and `demo`, unless
 - `lacks` lists text stdout must not hold, and `no_git_text` text no git argv
   may hold.
 
+### Review record on trunk
+
+Per ADR-0046's 2026-12-04 amendment, a review record that parses on trunk was
+accepted by the human merge that put it there. `trunk-record-failing` (verdict
+`fail`, rounds 1) and `trunk-record-open-finding` (one open low finding) give
+`docs-pull-request / done / slice` with no reasons, and so does
+`trunk-record-failing-capped-stale`: verdict `fail`, rounds 3, every open count
+0, `clean_round` false and a solution design stamp holding other content.
+`trunk-stale-record`, a passing record with that stale stamp, still gives
+`design-review / stale / re-review`. A docs head case keeps the pass rule, so
+`docs-record-failing` still gives `design-review / in-progress / review`.
+
 ## handoff-cases.json
 
 A list of handoff check cases, run with `hivemind_stage_handoff` and the
@@ -124,6 +136,12 @@ and either `expect` or `error`, with `no_git` as in cases.json.
   and compares its `stage`, `status`, `next` and `reasons` exactly, and its
   `ignored` with the case's `expect.ignored`.
 
+`record-failing`, a trunk record at verdict `fail` with no slice, gives only
+`no_slices`: the record counts once merged. `pass-record-failing-accepted` is
+`pass-one-slice-blocked` with a trunk record at verdict `fail` whose solution
+design stamp holds other content; it still gives `pass`, and no slice carries
+a record code.
+
 ## gh-cases.json
 
 Cases of the evidence read, run with `hivemind_stage_evidence_gh` and the
@@ -144,6 +162,7 @@ is one object:
   deleted-fork, Bot, unnamed and non-`docs/` pull requests; used, unused and
   non-`docs/` branches; and two slices whose ready events have a non-latest
   actor, a reader as latest actor, and a null actor, a Bot and a writer tied.
+  Every pull request node carries `state` `OPEN`.
 - `cases` each run the read against `base` with the case's `replies` merged
   over it (`null` removes one) and each `patch` (`reply`, `path`, `value`) set
   in a reply's `json`. `calls` lists the reply keys of the calls one run must
@@ -154,11 +173,15 @@ is one object:
   failure token, with stdout empty and one stderr line. `args` replaces the
   arguments, `gh` false runs with no `gh` on `PATH`, and `libs` `stage-only`
   sources this library alone. Every case also asserts no git call.
+  `no-call:merged-pull-request` serves one `MERGED` node, which the search
+  index can still list as open: it is absent from the evidence and no
+  permission read is made for its author. `gh-failed:pull-request-state-missing`
+  serves a node with no `state`, which gives `gh-failed`.
 - `pipes` each name a recorded fixture, from `cases.json` or (`fixture`
   `handoff`) `handoff-cases.json`. The suite expands the fixture's evidence,
   serves it as the replies gh would give for it (each seed author
   `seed-author-<n>` and pull request author `pr-author-<n>`, a writer per the
-  fixture's flags), reads it back with the evidence read, and pipes the output
+  fixture's flags, and each pull request's `state` `OPEN`), reads it back with the evidence read, and pipes the output
   into derive, and for a handoff fixture also the handoff check, at the
   fixture's commits: each must give the fixture's expected result, with no gh
   call.

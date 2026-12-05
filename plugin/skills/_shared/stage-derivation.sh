@@ -64,8 +64,8 @@
 #       Slices are sorted by number. `reasons` holds the initiative codes, a closed set, in this
 #       order: seed_missing (no seed), seed_ambiguous (two or more), design_delivered (the
 #       solution design at trunk), docs_not_on_trunk (the PRD or the solution design fails the
-#       existence test at trunk), record_not_current (trunk's review record is missing, malformed,
-#       fails the pass rule or is named by verify), epic_closed and epic_type_missing (the epic
+#       existence test at trunk), record_not_current (trunk's review record is missing, malformed
+#       or named by verify; ADR-0046, amendment 2026-12-04), epic_closed and epic_type_missing (the epic
 #       is closed, or has no `type:epic` label, so it could be claimed), no_slices. A slice's
 #       reasons are its readiness codes from one hivemind_readiness_check_snapshot call over every
 #       slice snapshot, then the label authority codes, then `blocked_by:<n>` per open blocked-by
@@ -83,8 +83,9 @@
 #       `gh api graphql` call whose query is a constant taking every value as a GraphQL variable,
 #       each connection first:100, in this order: the seed marker search `repo:<owner/repo>
 #       is:issue in:body "hivemind-initiative: <slug>"`, the docs pull request search
-#       `repo:<owner/repo> is:pr is:open head:docs/<slug>`, the branches under refs/heads/ whose
-#       name holds `docs/<slug>` with their pull request counts; then, for the one resolved seed,
+#       `repo:<owner/repo> is:pr is:open head:docs/<slug>` with each node's state, the branches
+#       under refs/heads/ whose name holds `docs/<slug>` with their pull request counts; then, for
+#       the one resolved seed,
 #       its labels and sub-issues; then per sub-issue, in order, its snapshot through
 #       hivemind_readiness_fetch_snapshot and its lastEditedAt with its labeled and renamed-title
 #       timeline events. Any pageInfo.hasNextPage true is truncated. Write permission is one
@@ -95,7 +96,10 @@
 #       type User whose login matches `^[A-Za-z0-9][A-Za-z0-9-]{0,38}$`. author_can_write and
 #       actor_can_write are true only for a login such a read found a writer; any other account,
 #       a Bot, a null one or a malformed-marker issue's author, is no writer and costs no call.
-#       Seeds hold every search result; pull requests and branches only those named `docs/...`.
+#       A pull request node's own state, OPEN, CLOSED or MERGED, not the search's is:open filter,
+#       decides an open pull request: the search index can still list a merged one, which never
+#       reaches the evidence and costs no call. Seeds hold every search result; pull requests and
+#       branches only those named `docs/...`.
 #       gh missing from PATH, a non-zero gh exit (a 404 included), a reply that is not exactly one
 #       JSON object with `errors` null or [] and a `data` object, or a reply off its query's shape
 #       gives gh-failed; a snapshot's truncated stays truncated and any other snapshot failure is
@@ -143,8 +147,9 @@
 # `docs_pr_fork`, a non-writer's as `docs_pr_author_not_writer`. The docs head is the one
 # counting pull request's head, else, with none, the one branch of that name no pull request
 # has used. Trunk is current when the PRD and the solution design pass the existence test at
-# trunk, the review record meets the pass rule there and `hivemind_record_verify <trunk>
-# <trunk>` names no failure of this slug's record.
+# trunk, the review record there parses, whatever its verdict, open counts, rounds or
+# clean_round, because a human merge accepted it (ADR-0046, amendment 2026-12-04), and
+# `hivemind_record_verify <trunk> <trunk>` names no failure of this slug's record.
 #
 # PRECEDENCE, first match wins (stage / status / next [reasons]):
 #   1. Design delivered at trunk: close-out / done / none.
@@ -170,7 +175,8 @@
 #      build-prototype; no filled Verdict: ui-prototype / waiting-approval / approve-prototype;
 #      no solution design: ui-prototype (UI yes) or prd / done / design; no review record:
 #      solution-design / done / review; a malformed record: null / ambiguous / ask
-#      [record_malformed]; a record failing the pass rule: design-review / in-progress / review;
+#      [record_malformed]; a record failing the pass rule at a docs head: design-review /
+#      in-progress / review (at trunk it goes on to verify; ADR-0046, amendment 2026-12-04);
 #      verify, `hivemind_record_verify <D> <merge-base of D and trunk>` (at trunk, <trunk>
 #      <trunk>), naming this record: design-review / stale / re-review; naming other records:
 #      docs-pull-request / verify-failed / ask [verify_failed:<record path>...]; no pull
@@ -476,7 +482,8 @@ _hivemind_sd_lines_hold() {
 
 # _hivemind_sd_trunk_current <trunk> <slug>: prints `yes` when trunk is current for <slug>, else
 # the initiative code naming why not, docs_not_on_trunk or record_not_current; returns 2 on a
-# failure.
+# failure. A record that parses counts whatever its pass rule result (ADR-0046, amendment
+# 2026-12-04).
 _hivemind_sd_trunk_current() {
   local trunk="$1" slug="$2" path="" entry_rc=0 record="" failing=""
   for path in "docs/prds/$slug.md" "docs/initiatives/$slug/solution-design.md"; do
@@ -492,7 +499,7 @@ _hivemind_sd_trunk_current() {
     esac
   done
   record="$(_hivemind_sd_read "$trunk" "docs/initiatives/$slug/review-record.md" sd_record)" || return 2
-  if [ "$record" != pass ]; then
+  if [ "$record" != pass ] && [ "$record" != fail ]; then
     printf 'record_not_current\n'
     return 0
   fi
@@ -641,7 +648,8 @@ _hivemind_sd_prototype_stage() {
 
 # _hivemind_sd_review_stage <at> <trunk> <slug> <source> <draft>: prints the result once the
 # solution design exists at <at>, from the review record, verify and the docs pull request;
-# returns 2 on a failure.
+# returns 2 on a failure. A record failing the pass rule gives review only at a docs head; read
+# at trunk it goes on to verify (ADR-0046, amendment 2026-12-04).
 _hivemind_sd_review_stage() {
   local at="$1" trunk="$2" record="docs/initiatives/$3/review-record.md" state="" base="$2"
   local failing="" path=""
@@ -657,8 +665,10 @@ _hivemind_sd_review_stage() {
       return 0
       ;;
     fail)
-      printf 'design-review\tin-progress\treview\n'
-      return 0
+      if [ "$4" != - ]; then
+        printf 'design-review\tin-progress\treview\n'
+        return 0
+      fi
       ;;
   esac
   if [ "$at" != "$trunk" ]; then
@@ -863,6 +873,7 @@ def sd_gh_seed_ok:
   and (.body == null or (.body | sd_text)) and has("author") and (.author | sd_gh_account_ok);
 def sd_gh_pull_request_ok:
   type == "object" and (.number | sd_number) and (.headRefName | sd_text) and (.headRefOid | sd_hex)
+  and (.state == "OPEN" or .state == "CLOSED" or .state == "MERGED")
   and (.isDraft | sd_bool) and has("headRepository")
   and (.headRepository == null or (type == "object" and (.headRepository.nameWithOwner | sd_text)))
   and has("author") and (.author | sd_gh_account_ok);
@@ -918,7 +929,7 @@ def sd_gh_candidate_logins($repo; $slug):
   ("\\Adocs/" + $slug + "(-" + rc_slug + ")?\\z") as $docs_name
   | (.[0][] | select(.author | sd_gh_user)
      | select((sd_gh_seed({}) + {author_can_write: true} | sd_seed_status($slug)) == "seed") | .author.login),
-    (.[1][] | select((.author | sd_gh_user) and (.headRefName | test($docs_name)))
+    (.[1][] | select(.state == "OPEN" and (.author | sd_gh_user) and (.headRefName | test($docs_name)))
      | select((sd_gh_pull_request({}) + {author_can_write: true} | sd_pull_request_status($repo)) == "counts")
      | .author.login);
 def sd_gh_writer_map:
@@ -938,7 +949,8 @@ def sd_gh_evidence($writers):
   . as $all
   | {version: 1,
      seeds: [$all[0][] | sd_gh_seed($writers)],
-     pull_requests: [$all[1][] | select(.headRefName | startswith("docs/")) | sd_gh_pull_request($writers)],
+     pull_requests: [$all[1][] | select(.state == "OPEN" and (.headRefName | startswith("docs/")))
+                     | sd_gh_pull_request($writers)],
      branches: [$all[2][] | select(.name | startswith("docs/"))
                 | {name, oid: .target.oid, pull_request_count: .associatedPullRequests.totalCount}],
      epic: ($all[3] | if . == null then null
@@ -958,7 +970,7 @@ _hivemind_sd_gh_query() {
       printf '%s\n' 'query($q:String!){search(query:$q,type:ISSUE,first:100){pageInfo{hasNextPage} nodes{... on Issue{number state body author{login __typename}}}}}'
       ;;
     pull-requests)
-      printf '%s\n' 'query($q:String!){search(query:$q,type:ISSUE,first:100){pageInfo{hasNextPage} nodes{... on PullRequest{number headRefName headRefOid isDraft headRepository{nameWithOwner} author{login __typename}}}}}'
+      printf '%s\n' 'query($q:String!){search(query:$q,type:ISSUE,first:100){pageInfo{hasNextPage} nodes{... on PullRequest{number state headRefName headRefOid isDraft headRepository{nameWithOwner} author{login __typename}}}}}'
       ;;
     refs)
       printf '%s\n' 'query($owner:String!,$name:String!,$q:String!){repository(owner:$owner,name:$name){refs(refPrefix:"refs/heads/",query:$q,first:100){pageInfo{hasNextPage} nodes{name target{oid} associatedPullRequests(states:[OPEN,CLOSED,MERGED]){totalCount}}}}}'

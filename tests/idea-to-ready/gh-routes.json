@@ -126,11 +126,11 @@
       "json": {"data": {"search": {"pageInfo": {"hasNextPage": true}, "nodes": []}}}},
     "lib-pulls-alpha": {"args": ["api", "graphql", "-f", "^query=query($q:String!){search(query:$q,type:ISSUE,first:100){pageInfo{hasNextPage} nodes{... on PullRequest{", "-f", "q=repo:acme/widgets is:pr is:open head:docs/alpha"],
       "json": {"data": {"search": {"pageInfo": {"hasNextPage": false}, "nodes": [
-        {"number": 5, "headRefName": "docs/alpha", "headRefOid": "{{docs2}}", "isDraft": true,
+        {"number": 5, "state": "OPEN", "headRefName": "docs/alpha", "headRefOid": "{{docs2}}", "isDraft": true,
          "headRepository": {"nameWithOwner": "acme/widgets"}, "author": {"login": "alice", "__typename": "User"}}]}}}},
     "lib-pulls-alpha-moved": {"args": ["api", "graphql", "-f", "^query=query($q:String!){search(query:$q,type:ISSUE,first:100){pageInfo{hasNextPage} nodes{... on PullRequest{", "-f", "q=repo:acme/widgets is:pr is:open head:docs/alpha"],
       "json": {"data": {"search": {"pageInfo": {"hasNextPage": false}, "nodes": [
-        {"number": 5, "headRefName": "docs/alpha", "headRefOid": "{{docs1}}", "isDraft": true,
+        {"number": 5, "state": "OPEN", "headRefName": "docs/alpha", "headRefOid": "{{docs1}}", "isDraft": true,
          "headRepository": {"nameWithOwner": "acme/widgets"}, "author": {"login": "alice", "__typename": "User"}}]}}}},
     "lib-refs-alpha": {"args": ["api", "graphql", "-f", "^query=query($owner:String!,$name:String!,$q:String!)", "-f", "owner=acme", "-f", "name=widgets", "-f", "q=docs/alpha"],
       "json": {"data": {"repository": {"refs": {"pageInfo": {"hasNextPage": false}, "nodes": [
@@ -142,6 +142,19 @@
       "json": {"data": {"repository": {"issue": {"number": 1, "state": "OPEN",
         "labels": {"pageInfo": {"hasNextPage": false}, "nodes": [{"name": "type:epic"}]},
         "subIssues": {"totalCount": 0, "pageInfo": {"hasNextPage": false}, "nodes": []}}}}}},
+    "lib-seeds-kappa": {"args": ["api", "graphql", "-f", "^query=query($q:String!){search(query:$q,type:ISSUE,first:100){pageInfo{hasNextPage} nodes{... on Issue{", "-f", "q=repo:acme/widgets is:issue in:body \"hivemind-initiative: kappa\""],
+      "json": {"data": {"search": {"pageInfo": {"hasNextPage": false}, "nodes": [
+        {"number": 1, "state": "OPEN", "body": "<!-- hivemind-initiative: kappa -->\nPRD link.\n",
+         "author": {"login": "alice", "__typename": "User"}}]}}}},
+    "lib-pulls-kappa-merged": {"args": ["api", "graphql", "-f", "^query=query($q:String!){search(query:$q,type:ISSUE,first:100){pageInfo{hasNextPage} nodes{... on PullRequest{", "-f", "q=repo:acme/widgets is:pr is:open head:docs/kappa"],
+      "json": {"data": {"search": {"pageInfo": {"hasNextPage": false}, "nodes": [
+        {"number": 17, "state": "MERGED", "headRefName": "docs/kappa", "headRefOid": "{{unfetched}}", "isDraft": false,
+         "headRepository": {"nameWithOwner": "acme/widgets"}, "author": {"login": "alice", "__typename": "User"}}]}}}},
+    "lib-refs-kappa-none": {"args": ["api", "graphql", "-f", "^query=query($owner:String!,$name:String!,$q:String!)", "-f", "owner=acme", "-f", "name=widgets", "-f", "q=docs/kappa"],
+      "json": {"data": {"repository": {"refs": {"pageInfo": {"hasNextPage": false}, "nodes": []}}}}},
+    "lib-refs-kappa-used": {"args": ["api", "graphql", "-f", "^query=query($owner:String!,$name:String!,$q:String!)", "-f", "owner=acme", "-f", "name=widgets", "-f", "q=docs/kappa"],
+      "json": {"data": {"repository": {"refs": {"pageInfo": {"hasNextPage": false}, "nodes": [
+        {"name": "docs/kappa", "target": {"oid": "{{unfetched}}"}, "associatedPullRequests": {"totalCount": 1}}]}}}}},
 
     "comments-none-5": {"args": ["api", "graphql", "-f", "^query=query IdeaToReadyComments(", "-f", "owner=acme", "-f", "name=widgets", "-F", "number=5"],
       "json": {"data": {"repository": {"pullRequest": {"comments": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": [

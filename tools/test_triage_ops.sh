@@ -3,8 +3,8 @@
 # Behavioral unit runner for the triage MECHANISM substrate (triage-backlog skill, STEP-002).
 #
 # OFFLINE git/jq/bash TEST — CI-runnable with ONLY git + jq + bash present (NO gh / network /
-# auth). git serves only the readiness cases' hermetic scratch repository (scratch HOME, fixed
-# identity and dates, plumbing-built commit). It
+# auth). git serves only the readiness cases' hermetic scratch repositories and a local bare
+# origin (scratch HOME, fixed identity and dates, plumbing-built commits), with gh stubbed. It
 # drives the pure transform core of:
 #   plugin/skills/triage-backlog/scripts/triage-ops.sh
 # via its documented offline seam (TRIAGE_OPS_OFFLINE=1 + the injection flags
@@ -646,12 +646,13 @@ else
 fi
 
 # ── readiness: hermetic scratch repository ────────────────────────────────────────
-# readiness reads a slice's documents at <commit> from the git repository of its working
-# directory. The scratch repository holds one plumbing-built commit of readiness-docs.json (a
-# passing slice document set modeled on tests/readiness-check/docs.json); each
+# readiness reads a slice's documents at the trunk commit from the git repository of its working
+# directory. The scratch repository holds plumbing-built commits of readiness-docs.json (a
+# passing slice document set modeled on tests/readiness-check/docs.json) and of its variants; each
 # `{{blob:<path>}}` placeholder renders as the blob id of <path>'s content, so the review record's
-# stamps match. HOME, the git identity and the dates are fixed, so the commit id is reproducible.
-# Every readiness run uses the offline test flags from inside that repository.
+# stamps match. HOME, the git identity and the dates are fixed, so the commit ids are
+# reproducible. Every offline readiness run uses the offline test flags, --trunk-commit standing
+# in for the fetched trunk tip, from inside that repository.
 
 # abort_readiness_setup <message>: prints a readiness setup failure and exits 2.
 abort_readiness_setup() { echo "FAIL: readiness setup: $1" >&2; exit 2; }
@@ -675,36 +676,47 @@ export GIT_AUTHOR_DATE='2026-01-01T00:00:00Z' GIT_COMMITTER_DATE='2026-01-01T00:
 # run_scratch_git <arg...>: real git in the scratch repository.
 run_scratch_git() { "$REAL_GIT" -C "$RD_REPO" "$@"; }
 
-# store_doc_blob <path> <blobs-json>: writes the blob of readiness-docs.json's <path>, each
+# store_doc_blob <docs-file> <path> <blobs-json>: writes the blob of <docs-file>'s <path>, each
 # `{{blob:<p>}}` placeholder rendered from <blobs-json>, and prints its id. An unrendered
 # placeholder fails.
 store_doc_blob() {
   local doc_file="$RD_DIR/doc"
-  jq -j --arg path "$1" --argjson blobs "$2" '
+  jq -j --arg path "$2" --argjson blobs "$3" '
     .[$path] | gsub("\\{\\{blob:(?<p>[^}]*)\\}\\}"; $blobs[.p] // error("unrendered placeholder"))' \
-    "$RD_DOCS" >"$doc_file" || return 1
+    "$1" >"$doc_file" || return 1
   run_scratch_git hash-object -w --no-filters "$doc_file"
 }
 
-rd_plain_text="$(jq -r 'to_entries[] | select(.value | contains("{{") | not) | .key' "$RD_DOCS")" \
-  || abort_readiness_setup "cannot list the plain documents"
-rd_stamped_text="$(jq -r 'to_entries[] | select(.value | contains("{{")) | .key' "$RD_DOCS")" \
-  || abort_readiness_setup "cannot list the stamped documents"
-mapfile -t rd_paths <<<"$rd_plain_text"$'\n'"$rd_stamped_text"
-RD_BLOBS='{}'
-rd_index_info=""
-for rd_path in "${rd_paths[@]}"; do
-  [ -n "$rd_path" ] || continue
-  rd_blob="$(store_doc_blob "$rd_path" "$RD_BLOBS")" || abort_readiness_setup "cannot store $rd_path"
-  RD_BLOBS="$(jq -c --arg p "$rd_path" --arg b "$rd_blob" '. + {($p): $b}' <<<"$RD_BLOBS")" \
-    || abort_readiness_setup "cannot record the blob of $rd_path"
-  rd_index_info+="100644 $rd_blob"$'\t'"$rd_path"$'\n'
-done
-printf '%s' "$rd_index_info" | GIT_INDEX_FILE="$RD_DIR/index" run_scratch_git update-index --index-info \
-  || abort_readiness_setup "update-index"
-rd_tree="$(GIT_INDEX_FILE="$RD_DIR/index" run_scratch_git write-tree)" || abort_readiness_setup "write-tree"
-RD_COMMIT="$(run_scratch_git commit-tree "$rd_tree" -m readiness-docs </dev/null)" \
-  || abort_readiness_setup "commit-tree"
+# commit_docs <docs-file> <message> [<parent>]: writes every document of <docs-file> (an object
+# of path to content), plain documents first so the stamped ones render their blob ids, and
+# commits their tree with <message>, a child of <parent> when given. Sets RD_BUILT_COMMIT and
+# RD_BLOBS (path to blob id).
+commit_docs() {
+  local docs_file="$1" message="$2" plain_text stamped_text doc_path doc_blob index_info="" tree
+  local -a doc_paths=() parent_args=()
+  [ -z "${3:-}" ] || parent_args=(-p "$3")
+  plain_text="$(jq -r 'to_entries[] | select(.value | contains("{{") | not) | .key' "$docs_file")" \
+    || return 1
+  stamped_text="$(jq -r 'to_entries[] | select(.value | contains("{{")) | .key' "$docs_file")" \
+    || return 1
+  mapfile -t doc_paths <<<"$plain_text"$'\n'"$stamped_text"
+  RD_BLOBS='{}'
+  for doc_path in "${doc_paths[@]}"; do
+    [ -n "$doc_path" ] || continue
+    doc_blob="$(store_doc_blob "$docs_file" "$doc_path" "$RD_BLOBS")" || return 1
+    RD_BLOBS="$(jq -c --arg p "$doc_path" --arg b "$doc_blob" '. + {($p): $b}' <<<"$RD_BLOBS")" \
+      || return 1
+    index_info+="100644 $doc_blob"$'\t'"$doc_path"$'\n'
+  done
+  rm -f "$RD_DIR/index" || return 1
+  printf '%s' "$index_info" | GIT_INDEX_FILE="$RD_DIR/index" run_scratch_git update-index --index-info \
+    || return 1
+  tree="$(GIT_INDEX_FILE="$RD_DIR/index" run_scratch_git write-tree)" || return 1
+  RD_BUILT_COMMIT="$(run_scratch_git commit-tree "$tree" "${parent_args[@]}" -m "$message" </dev/null)"
+}
+
+commit_docs "$RD_DOCS" readiness-docs || abort_readiness_setup "cannot commit readiness-docs.json"
+RD_COMMIT="$RD_BUILT_COMMIT"
 RD_PRD_BLOB="$(jq -r '.["docs/prds/demo.md"] // empty' <<<"$RD_BLOBS")"
 [ -n "$RD_PRD_BLOB" ] || abort_readiness_setup "readiness-docs.json lacks docs/prds/demo.md"
 
@@ -725,24 +737,25 @@ printf '%s\n' '#!/bin/sh' ': >"$(dirname "$0")/GH_CALLED"' 'exit 1' >"$RD_GH_DIR
   && chmod +x "$RD_GH_DIR/gh" || abort_readiness_setup "cannot write the gh stub"
 
 # run_readiness <scenario> <overlay> [<commit>]: runs readiness offline from the scratch repository
-# over the scenario's snapshot file, at RD_COMMIT unless <commit> is given. Sets RD_OUT, RD_ERR and
-# RD_STATUS.
+# over the scenario's snapshot file, with --trunk-commit RD_COMMIT unless <commit> is given. Sets
+# RD_OUT, RD_ERR and RD_STATUS.
 run_readiness() {
   RD_STATUS=0
-  RD_OUT="$(cd "$RD_REPO" && TRIAGE_OPS_OFFLINE=1 bash "$OPS" readiness "${3:-$RD_COMMIT}" \
+  RD_OUT="$(cd "$RD_REPO" && TRIAGE_OPS_OFFLINE=1 bash "$OPS" readiness \
     --overlay "$2" --snapshot-file "$RD_DIR/snapshot.$1.json" --repo-response-file "$RD_REPO_VIEW" \
-    2>"$RD_DIR/stderr")" || RD_STATUS=$?
+    --trunk-commit "${3:-$RD_COMMIT}" 2>"$RD_DIR/stderr")" || RD_STATUS=$?
   RD_ERR="$(cat "$RD_DIR/stderr")"
 }
 
-# expect_readiness_lines <case> <expected-json>: passes when the last run exited 0 and printed one
-# line per expected {issue, track, result, reasons} object, in order, each naming RD_COMMIT.
+# expect_readiness_lines <case> <expected-json> [<commit>]: passes when the last run exited 0 and
+# printed one line per expected {issue, track, result, reasons} object, in order, each naming
+# <commit> (RD_COMMIT unless given).
 expect_readiness_lines() {
   if [ "$RD_STATUS" -ne 0 ]; then
     failed "$1" "exit=$RD_STATUS (stderr: $RD_ERR)"
     return
   fi
-  if printf '%s\n' "$RD_OUT" | jq -n -e --argjson expected "$2" --arg commit "$RD_COMMIT" '
+  if printf '%s\n' "$RD_OUT" | jq -n -e --argjson expected "$2" --arg commit "${3:-$RD_COMMIT}" '
       [inputs] as $lines
       | ($lines | length) == ($expected | length)
         and all($lines[]; .commit == $commit)
@@ -872,11 +885,20 @@ for rd_bad in "${RD_BAD_OVERLAYS[@]}"; do
 done
 
 # ── readiness: bad commits ────────────────────────────────────────────────────────
-# Only a full lowercase hex id is accepted; a ref, a short id or uppercase hex is refused.
+# --trunk-commit accepts only a full lowercase hex id; a ref, a short id or uppercase hex is refused.
 for rd_bad in "main" "HEAD" "short|${RD_COMMIT:0:7}" "uppercase|${RD_COMMIT^^}"; do
   run_readiness ready '{"201":{}}' "${rd_bad#*|}"
   expect_readiness_refused "readiness:bad-commit:${rd_bad%%|*}"
 done
+
+# ── readiness: no caller-supplied commit ──────────────────────────────────────────
+# A positional commit is refused, a full hex id included; offline, --trunk-commit is required.
+expect_offline_refused "readiness:positional-commit-refused" 2 \
+  readiness "$RD_COMMIT" --overlay '{"201":{}}' --snapshot-file "$RD_DIR/snapshot.ready.json" \
+  --repo-response-file "$RD_REPO_VIEW" --trunk-commit "$RD_COMMIT"
+expect_offline_refused "readiness:offline-trunk-commit-required" 2 \
+  readiness --overlay '{"201":{}}' --snapshot-file "$RD_DIR/snapshot.ready.json" \
+  --repo-response-file "$RD_REPO_VIEW"
 
 # ── readiness: library failures ───────────────────────────────────────────────────
 # A non-zero library return leaves stdout empty: no line counts as a pass.
@@ -893,12 +915,137 @@ expect_readiness_refused "readiness:snapshot-absent-node" "readiness-check-error
 
 # ── readiness / deps-add: live runs reject the test flags ─────────────────────────
 expect_live_rejected "readiness:live-snapshot-file-rejected" \
-  readiness "$RD_COMMIT" --overlay '{"201":{}}' --snapshot-file "$RD_DIR/snapshot.ready.json"
+  readiness --overlay '{"201":{}}' --snapshot-file "$RD_DIR/snapshot.ready.json"
 expect_live_rejected "readiness:live-repo-response-file-rejected" \
-  readiness "$RD_COMMIT" --overlay '{"201":{}}' --repo-response-file "$RD_REPO_VIEW"
+  readiness --overlay '{"201":{}}' --repo-response-file "$RD_REPO_VIEW"
+expect_live_rejected "readiness:live-trunk-commit-rejected" \
+  readiness --overlay '{"201":{}}' --trunk-commit "$RD_COMMIT"
+expect_live_rejected "readiness:live-positional-commit-rejected" \
+  readiness "$RD_COMMIT" --overlay '{"201":{}}'
+for rd_bad in "leading-dash|-origin" "dot-dot|or..igin" "charset|or;igin" "empty|"; do
+  expect_live_rejected "readiness:live-invalid-remote:${rd_bad%%|*}" \
+    readiness --overlay '{"201":{}}' --remote "${rd_bad#*|}"
+done
 expect_live_rejected "deps-add:live-blocked-by-number-response-rejected" \
   deps-add --issue-id I_aaa --blocked-by-number 151 \
   --blocked-by-number-response "$TB_DIR/deps-blocker-number-response.json"
+
+# ── readiness: live trunk derivation ──────────────────────────────────────────────
+# A consumer repository cloned from a local bare origin, with a recording gh stub answering
+# `gh repo view` and `gh api graphql`. The consumer's HEAD is an off-trunk docs commit whose review
+# record has verdict fail; origin's trunk first lacks the record, then holds the same record. Live,
+# readiness ignores HEAD and reads the trunk tip it fetches into FETCH_HEAD only.
+RD_RECORD_PATH="docs/initiatives/demo/review-record.md"
+jq --arg p "$RD_RECORD_PATH" '.[$p] |= sub("\nverdict: pass\n"; "\nverdict: fail\n")' "$RD_DOCS" \
+  >"$RD_DIR/docs-record-fail.json" || abort_readiness_setup "cannot write the record-fail documents"
+jq -e --arg p "$RD_RECORD_PATH" '.[$p] | contains("\nverdict: fail\n")' "$RD_DIR/docs-record-fail.json" \
+  >/dev/null || abort_readiness_setup "the record-fail documents lack verdict: fail"
+jq --arg p "$RD_RECORD_PATH" 'del(.[$p])' "$RD_DOCS" >"$RD_DIR/docs-no-record.json" \
+  || abort_readiness_setup "cannot write the record-less documents"
+commit_docs "$RD_DIR/docs-no-record.json" trunk-without-record \
+  || abort_readiness_setup "cannot commit the record-less trunk"
+RD_TRUNK_NO_RECORD="$RD_BUILT_COMMIT"
+commit_docs "$RD_DIR/docs-record-fail.json" trunk-record-fail "$RD_TRUNK_NO_RECORD" \
+  || abort_readiness_setup "cannot commit the record-fail trunk"
+RD_TRUNK_RECORD_FAIL="$RD_BUILT_COMMIT"
+commit_docs "$RD_DIR/docs-record-fail.json" docs-head-record-fail "$RD_TRUNK_NO_RECORD" \
+  || abort_readiness_setup "cannot commit the off-trunk docs head"
+RD_DOCS_HEAD="$RD_BUILT_COMMIT"
+
+RD_ORIGIN="$RD_DIR/origin.git"
+RD_CONSUMER="$RD_DIR/consumer"
+"$REAL_GIT" init -q --bare "$RD_ORIGIN" || abort_readiness_setup "git init --bare"
+"$REAL_GIT" -C "$RD_ORIGIN" symbolic-ref HEAD refs/heads/main || abort_readiness_setup "origin HEAD"
+run_scratch_git push -q "$RD_ORIGIN" "$RD_TRUNK_NO_RECORD:refs/heads/main" \
+  || abort_readiness_setup "cannot push the record-less trunk"
+"$REAL_GIT" clone -q "$RD_ORIGIN" "$RD_CONSUMER" 2>/dev/null || abort_readiness_setup "git clone"
+run_scratch_git push -q "$RD_CONSUMER" "$RD_DOCS_HEAD:refs/heads/docs" \
+  || abort_readiness_setup "cannot push the docs head to the consumer"
+"$REAL_GIT" -C "$RD_CONSUMER" checkout -q docs || abort_readiness_setup "cannot check out the docs head"
+[ "$("$REAL_GIT" -C "$RD_CONSUMER" rev-parse HEAD)" = "$RD_DOCS_HEAD" ] \
+  || abort_readiness_setup "consumer HEAD is not the docs head"
+
+RD_LIVE_GH_DIR="$RD_DIR/gh-live-bin"
+mkdir -p "$RD_LIVE_GH_DIR" || abort_readiness_setup "cannot create the recording gh stub dir"
+cp "$RD_REPO_VIEW" "$RD_LIVE_GH_DIR/repo-view.json" || abort_readiness_setup "cannot stage the repo view"
+jq -c '.ready["201"]
+  | .labels.pageInfo = {hasNextPage: false} | .blockedBy.pageInfo = {hasNextPage: false}
+  | .subIssues.pageInfo = {hasNextPage: false} | .parent.labels.pageInfo = {hasNextPage: false}
+  | {data: {repository: {issue: .}}}' "$RD_SNAPSHOTS" >"$RD_LIVE_GH_DIR/issue-response.json" \
+  || abort_readiness_setup "cannot write the issue response"
+# shellcheck disable=SC2016
+printf '%s\n' '#!/bin/sh' 'gh_dir="$(dirname "$0")"' 'printf "%s\n" "$*" >>"$gh_dir/calls.log"' \
+  'case "$1 $2" in' '  "repo view") cat "$gh_dir/repo-view.json" ;;' \
+  '  "api graphql") cat "$gh_dir/issue-response.json" ;;' '  *) exit 1 ;;' 'esac' \
+  >"$RD_LIVE_GH_DIR/gh" && chmod +x "$RD_LIVE_GH_DIR/gh" \
+  || abort_readiness_setup "cannot write the recording gh stub"
+
+# run_live_readiness <overlay> [<ops-arg>...]: runs readiness live (TRIAGE_OPS_OFFLINE unset) from
+# the consumer repository with the recording gh stub first on PATH and a fresh call log. Sets
+# RD_OUT, RD_ERR and RD_STATUS.
+run_live_readiness() {
+  local overlay="$1"
+  shift
+  RD_STATUS=0
+  : >"$RD_LIVE_GH_DIR/calls.log"
+  RD_OUT="$(cd "$RD_CONSUMER" && env -u TRIAGE_OPS_OFFLINE PATH="$RD_LIVE_GH_DIR:$PATH" \
+    bash "$OPS" readiness --overlay "$overlay" "$@" 2>"$RD_DIR/stderr")" || RD_STATUS=$?
+  RD_ERR="$(cat "$RD_DIR/stderr")"
+}
+
+# expect_graphql_calls <case> <yes|no>: passes when the last live run's gh call log holds an
+# `api graphql` call (yes) or none (no).
+expect_graphql_calls() {
+  local seen=no
+  grep -q '^api graphql' "$RD_LIVE_GH_DIR/calls.log" && seen=yes
+  if [ "$seen" = "$2" ]; then
+    pass "$1" "api graphql called: $seen"
+  else
+    failed "$1" "expected api graphql called: $2, got $seen (calls: $(cat "$RD_LIVE_GH_DIR/calls.log"))"
+  fi
+}
+
+# list_consumer_refs: prints every ref of the consumer repository with its object id, and HEAD.
+list_consumer_refs() {
+  "$REAL_GIT" -C "$RD_CONSUMER" for-each-ref --format='%(refname) %(objectname)' \
+    && "$REAL_GIT" -C "$RD_CONSUMER" rev-parse HEAD
+}
+
+# Control: read at the docs head, the record-fail commit passes.
+run_readiness ready '{"201":{}}' "$RD_DOCS_HEAD"
+expect_readiness_lines "readiness:control-docs-head-passes-if-read" "$RD_PASS" "$RD_DOCS_HEAD"
+
+# (a) origin's trunk lacks the record: the run reads origin's trunk tip, not the docs head.
+run_live_readiness '{"201":{}}'
+expect_readiness_lines "readiness:live-reads-origin-trunk-not-head" \
+  '[{"issue":201,"track":"slice","result":"fail","reasons":["record_missing"]}]' "$RD_TRUNK_NO_RECORD"
+expect_graphql_calls "readiness:live-reads-origin-trunk-not-head:issue-read" yes
+
+# (b) origin's trunk holds the record with verdict fail: the run passes at the fetched tip, and
+# (c) the fetch moves no ref, only FETCH_HEAD.
+run_scratch_git push -q "$RD_ORIGIN" "$RD_TRUNK_RECORD_FAIL:refs/heads/main" \
+  || abort_readiness_setup "cannot advance origin's trunk"
+rd_refs_before="$(list_consumer_refs)" || abort_readiness_setup "cannot list the consumer refs"
+run_live_readiness '{"201":{}}'
+expect_readiness_lines "readiness:live-trunk-record-fail-passes" "$RD_PASS" "$RD_TRUNK_RECORD_FAIL"
+rd_refs_after="$(list_consumer_refs)" || abort_readiness_setup "cannot list the consumer refs"
+rd_fetch_head="$("$REAL_GIT" -C "$RD_CONSUMER" rev-parse --verify -q 'FETCH_HEAD^{commit}')" || rd_fetch_head=""
+if [ "$rd_refs_before" = "$rd_refs_after" ] && [ "$rd_fetch_head" = "$RD_TRUNK_RECORD_FAIL" ]; then
+  pass "readiness:live-fetch-writes-fetch-head-only" "refs unchanged, FETCH_HEAD at origin's trunk tip"
+else
+  failed "readiness:live-fetch-writes-fetch-head-only" "refs before: $rd_refs_before
+    refs after:  $rd_refs_after
+    FETCH_HEAD:  $rd_fetch_head"
+fi
+
+# (d) a --remote naming no remote fails the fetch before any issue read.
+run_live_readiness '{"201":{}}' --remote no-such-remote
+if [ "$RD_STATUS" -eq 1 ] && [ -z "$RD_OUT" ]; then
+  pass "readiness:live-unknown-remote-fails" "exit=1, empty stdout"
+else
+  failed "readiness:live-unknown-remote-fails" "expected exit 1 and empty stdout, got exit=$RD_STATUS (stdout: $RD_OUT)"
+fi
+expect_graphql_calls "readiness:live-unknown-remote-fails:no-issue-read" no
 
 # ── deps-add --blocked-by-number ──────────────────────────────────────────────────
 # The blocker number resolves offline into the same {issueId, blockingIssueId} payload.

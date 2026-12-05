@@ -203,12 +203,14 @@
 #         * docs/initiatives/<slug>/review-record.md is read with hivemind_doc_read and piped to
 #           hivemind_record_front_matter: missing gives record_missing, unparseable gives
 #           record_malformed.
-#         * the pass rule (restating the readiness check's, clause for clause): record_not_passed
-#           (verdict not pass, clean_round not true, or rounds below 2), record_rounds_exceeded
-#           (rounds above 3), record_open (any open count above 0).
-#         * each stamped path failing the Document existence test, or whose blob at the commit
-#           differs from its stamp, gives record_stale:<path> (the staleness rule).
-#         * each prototype path missing from the record's stamps gives record_unstamped:<path>.
+#         * a record that parses counts whatever its verdict, open counts, rounds or
+#           clean_round (restating the readiness check's record rule, clause for clause): a
+#           merge to trunk accepts the design, so no pass-rule code is given.
+#         * ONLY when the record's verdict is pass: each stamped path failing the Document
+#           existence test, or whose blob at the commit differs from its stamp, gives
+#           record_stale:<path> (the staleness rule), and each prototype path missing from the
+#           record's stamps gives record_unstamped:<path>. A record whose verdict is not pass
+#           gives no record code.
 #       ui missing or invalid gives no reason and no refusal: the readiness check fails such a
 #       slice at triage.
 #     offline: --trunk-response-file replaces the GraphQL read (same kernel) and the fetch is
@@ -1498,15 +1500,14 @@ read_record_front_matter() {
 #   prototype_missing          either prototype file fails the Document existence test (once)
 #   record_missing             the review record fails the Document existence test
 #   record_malformed           the review record's front matter does not parse
-#   record_not_passed          verdict not pass, clean_round not true, or rounds below 2
-#   record_rounds_exceeded     rounds above 3
-#   record_open                any open count above 0
-#   record_stale:<path>        a stamped path failing the Document existence test or holding
-#                              another blob than its stamp
-#   record_unstamped:<path>    a prototype path missing from the record's stamps
-# The pass rule restates the readiness check's rc_record_codes clause for clause, and the stale
-# rule its staleness rule. Every read is at <commit> through the shared library; a git failure
-# fails closed (nonzero, stdout empty).
+#   record_stale:<path>        verdict pass: a stamped path failing the Document existence test
+#                              or holding another blob than its stamp
+#   record_unstamped:<path>    verdict pass: a prototype path missing from the record's stamps
+# A record that parses counts whatever its verdict, open counts, rounds or clean_round, and only
+# a record whose verdict is pass is checked for stale or unstamped paths: this restates the
+# readiness check's rc_record_codes clause for clause, and the stale rule its staleness rule.
+# Every read is at <commit> through the shared library; a git failure fails closed (nonzero,
+# stdout empty).
 design_reasons() {
   local commit="$1" slug="$2" path="" entry_rc=0 codes="" output="" record_status="" record_codes=""
   local stamps="" stamp="" blob="" oid=""
@@ -1527,16 +1528,14 @@ design_reasons() {
     '0 0')
       record_codes="$(printf '%s' "${output%$'\n'*}" \
         | jq -r --arg index "${prototypes[0]}" --arg notes "${prototypes[1]}" '
-            [.stamps[].path] as $stamped
-            | (if .verdict != "pass" or .clean_round != true or .rounds < 2
-               then "record_not_passed" else empty end),
-              (if .rounds > 3 then "record_rounds_exceeded" else empty end),
-              (if any(.open[]; . > 0) then "record_open" else empty end),
-              ($index, $notes | select(. as $path | any($stamped[]; . == $path) | not)
-               | "record_unstamped:" + .)')" \
+            select(.verdict == "pass")
+            | [.stamps[].path] as $stamped
+            | $index, $notes | select(. as $path | any($stamped[]; . == $path) | not)
+            | "record_unstamped:" + .')" \
         || die "design-gate: review record evaluation failed" 1
       codes+="$record_codes"$'\n'
-      stamps="$(printf '%s' "${output%$'\n'*}" | jq -r '.stamps[] | .path + "\t" + .blob')" \
+      stamps="$(printf '%s' "${output%$'\n'*}" \
+        | jq -r 'select(.verdict == "pass") | .stamps[] | .path + "\t" + .blob')" \
         || die "design-gate: review record evaluation failed" 1
       while IFS= read -r stamp; do
         [ -n "$stamp" ] || continue

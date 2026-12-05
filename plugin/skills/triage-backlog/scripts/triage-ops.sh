@@ -111,32 +111,46 @@
 #     --blocked-by-number-response is a TEST SEAM honored ONLY when TRIAGE_OPS_OFFLINE is set;
 #              a live invocation supplying it is REJECTED fail-closed (see §5) BEFORE any gh call.
 #
-#   readiness <commit> --overlay <json> [--snapshot-file <path|->] [--repo-response-file <path|->]
+#   readiness --overlay <json> [--remote <name>] [--snapshot-file <path|->]
+#             [--repo-response-file <path|->] [--trunk-commit <id>]
 #     Runs the shared readiness check (skills/_shared/readiness-check.sh) on every issue the
-#     overlay names, as if the overlay's labels and blocked-by edges were present.
-#     <commit> must be a full lowercase hex commit id (40 or 64 characters, the library's
-#              hivemind_readiness_commit_ok); anything else (a branch name, HEAD, a local ref,
-#              short or uppercase hex) exits 2 with empty stdout BEFORE any gh or git call.
+#     overlay names, as if the overlay's labels and blocked-by edges were present, at the trunk
+#     tip the subcommand fetches itself. It takes no commit argument: any positional argument,
+#     a full hex commit id included, exits 2 with empty stdout BEFORE any gh or git call.
+#     --remote names the remote the trunk is fetched from (default `origin`); it must pass the
+#              identifier gate (charset A-Za-z0-9._/-, no leading `-`, no `..`), else exit 2
+#              BEFORE any gh call.
 #     <json> is an object keyed by issue number (^[1-9][0-9]*$); each value is
 #              {"targets": {family: value}, "blocked_by": [positive integers]}, both keys
 #              optional and no other key allowed. Every target is checked against the palette
 #              exactly as apply-labels checks --targets: an unknown family or value, or the
 #              `triage` family, exits 2 BEFORE any gh call. No inputs file is involved.
 #     online:  owner/repo and the default branch name come from one `gh repo view` read
-#              routed through validate_response_shape; each issue is fetched with
+#              routed through validate_response_shape. The trunk name must pass the same
+#              identifier gate (exit 2) and `git check-ref-format --branch` (exit 1). Then
+#              `GIT_TERMINAL_PROMPT=0 git --no-replace-objects fetch --quiet --no-tags
+#              --no-recurse-submodules --no-prune --refmap= -- <remote> refs/heads/<trunk>`, stdin
+#              closed, writes FETCH_HEAD only (no remote-tracking ref moves). FETCH_HEAD^{commit}
+#              must pass hivemind_readiness_commit_ok; that fetched tip is the one commit every
+#              issue is checked at and the `commit` of every output line. A failed fetch or an
+#              unreadable tip exits 1 with empty stdout BEFORE any issue read. Each issue is
+#              fetched with
 #              hivemind_readiness_fetch_snapshot; the overlay is applied (label names become
 #              current minus compute_mutex_delta's remove set plus its add set; each blocked_by
 #              number not already present becomes a blockedBy node); every issue is evaluated in
 #              ONE hivemind_readiness_check_snapshot call.
 #     offline: --snapshot-file (an object of issue snapshot nodes keyed by issue number) and
-#              --repo-response-file (the RAW gh repo view response) replace the two gh reads;
-#              an absent node reaches the library as null and fails snapshot-malformed.
+#              --repo-response-file (the RAW gh repo view response) replace the two gh reads,
+#              and --trunk-commit replaces the fetch: it is required, must pass
+#              hivemind_readiness_commit_ok (exit 2 otherwise) and is the commit every issue is
+#              checked at; no fetch runs. An absent node reaches the library as null and fails
+#              snapshot-malformed.
 #     Any non-zero gh or library return leaves stdout EMPTY and exits 1, keeping the library's
 #     `readiness-check-error: <token>` stderr line. A locked issue is checked like any other;
 #     this subcommand never mutates.
-#     --snapshot-file and --repo-response-file are TEST SEAMS honored ONLY when
-#              TRIAGE_OPS_OFFLINE is set; a live invocation supplying either is REJECTED
-#              fail-closed (see §5) BEFORE any gh call.
+#     --snapshot-file, --repo-response-file and --trunk-commit are TEST SEAMS honored ONLY
+#              when TRIAGE_OPS_OFFLINE is set; a live invocation supplying any of them is
+#              REJECTED fail-closed (see §5) BEFORE any gh call.
 #
 # 3. OUTPUT SCHEMA — JSON on stdout (compact)
 # -------------------------------------------
@@ -162,7 +176,7 @@
 #
 #   readiness: the library's output contract lines, printed verbatim, one per overlay issue in
 #   ascending issue order (exit 0 only when every issue was evaluated):
-#     { "issue": <int>, "commit": <commit>, "track": "standalone"|"slice",
+#     { "issue": <int>, "commit": <fetched trunk tip>, "track": "standalone"|"slice",
 #       "result": "pass"|"fail", "reasons": [<code>, ...] }
 #
 # 4. INVARIANTS
@@ -186,9 +200,12 @@
 #     through the shared library's hivemind_readiness_fetch_snapshot, which carries
 #     its own fail-closed shape gate. No subcommand bypasses this kernel — no live read
 #     pre-projects before the kernel.
-#   - READINESS COMMIT GATE: readiness refuses any <commit> that is not a full
-#     lowercase hex object id before any gh or git call, so no ref is ever resolved.
-#     A failed read or library return never prints a partial result: stdout is empty.
+#   - READINESS COMMIT GATE: readiness takes no commit from its caller; a positional
+#     argument is refused (exit 2) before any gh or git call. Live, the one commit is the
+#     trunk tip it fetches into FETCH_HEAD only, checked with hivemind_readiness_commit_ok,
+#     so a non-trunk commit has no live input path. Offline, the --trunk-commit seam stands
+#     in for that tip under the same check. A failed read, fetch or library return never
+#     prints a partial result: stdout is empty.
 #   - DEPS-ADD LOCK-READ IS PAGINATION-COMPLETE (fail-closed). The node(id:) labels
 #     read requests labels(first: 100) with pageInfo { hasNextPage }; the shared
 #     kernel's root_pred requires (.labels.pageInfo.hasNextPage // false) == false,
@@ -247,8 +264,8 @@
 # label set the live path would resolve by node id, so the lock gate is offline-
 # drivable), --issue-labels-response (deps-add — the RAW lock-label read),
 # --blocked-by-number-response (deps-add — the RAW blocker node-id read), and
-# --snapshot-file / --repo-response-file (readiness — the issue snapshot nodes and the
-# RAW gh repo view read). EVERY fixture/injection flag is honored ONLY when TRIAGE_OPS_OFFLINE
+# --snapshot-file / --repo-response-file / --trunk-commit (readiness — the issue snapshot
+# nodes, the RAW gh repo view read and the trunk tip the live fetch would read). EVERY fixture/injection flag is honored ONLY when TRIAGE_OPS_OFFLINE
 # is set; a live invocation supplying ANY of them is REJECTED fail-closed (exit 2)
 # BEFORE any gh call — they are test seams, not live caller payloads, and would
 # otherwise spoof state (e.g. omit triage:locked to bypass the human-only lock on
@@ -356,6 +373,17 @@ assert_unlocked_live() {
       die "assert_unlocked_live: unknown subcmd '$subcmd'" 1 ;;
   esac
   return 10
+}
+
+# assert_git_identifier <subcmd> <label> <value>: the identifier gate readiness applies to the
+# remote name and the trunk name before either reaches git. Charset ^[A-Za-z0-9._/-]+$, with no
+# leading `-` and no `..`; fails CLOSED (exit 2) otherwise. The rejected value is never echoed:
+# the trunk name is GitHub-supplied text.
+assert_git_identifier() {
+  local subcmd="$1" label="$2" value="$3"
+  case "$value" in
+    ''|-*|*..*|*[!A-Za-z0-9._/-]*) die "$subcmd: invalid $label (allowed charset: A-Za-z0-9._/-, no leading '-', no '..')" 2 ;;
+  esac
 }
 
 # --- Pure transform core (offline-exercisable; no gh) ------------------------
@@ -1098,17 +1126,16 @@ cmd_deps_add() {
 }
 
 cmd_readiness() {
-  local commit="" overlay_json="" snapshot_file="" repo_response_file=""
-  [ "$#" -ge 1 ] || die "readiness requires a commit id" 2
-  commit="$1"; shift
-  # The commit gate runs before any gh or git call: a branch name, HEAD, a local ref, short or
-  # uppercase hex never reaches the library's git reads.
-  hivemind_readiness_commit_ok "$commit" \
-    || die "readiness: <commit> must be a full lowercase hex commit id (40 or 64 characters)" 2
+  local commit="" overlay_json="" snapshot_file="" repo_response_file="" trunk_commit=""
+  local remote="origin"
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --overlay) [ "$#" -ge 2 ] || die "missing value for --overlay" 2
                  overlay_json="$2"; shift 2 ;;
+      --remote) [ "$#" -ge 2 ] || die "missing value for --remote" 2
+                 remote="$2"; shift 2 ;;
+      --trunk-commit) [ "$#" -ge 2 ] || die "missing value for --trunk-commit" 2
+                 trunk_commit="$2"; shift 2 ;;
       --snapshot-file) [ "$#" -ge 2 ] || die "missing value for --snapshot-file" 2
                  snapshot_file="$2"; shift 2 ;;
       --repo-response-file) [ "$#" -ge 2 ] || die "missing value for --repo-response-file" 2
@@ -1117,6 +1144,7 @@ cmd_readiness() {
     esac
   done
   [ -n "$overlay_json" ] || die "readiness requires --overlay" 2
+  assert_git_identifier "readiness" "remote name" "$remote"
   validate_readiness_overlay "$overlay_json" \
     || die "readiness: --overlay must be a non-empty object keyed by issue number, each value {\"targets\": {family: value}, \"blocked_by\": [positive integers]} with no other keys" 2
 
@@ -1135,13 +1163,17 @@ cmd_readiness() {
 
   local repo_resp snapshot_json=""
   if is_offline; then
-    [ -n "$snapshot_file" ] && [ -n "$repo_response_file" ] \
-      || die "offline readiness requires --snapshot-file and --repo-response-file" 2
+    [ -n "$snapshot_file" ] && [ -n "$repo_response_file" ] && [ -n "$trunk_commit" ] \
+      || die "offline readiness requires --snapshot-file, --repo-response-file and --trunk-commit" 2
+    hivemind_readiness_commit_ok "$trunk_commit" \
+      || die "readiness: --trunk-commit must be a full lowercase hex commit id (40 or 64 characters)" 2
+    commit="$trunk_commit"
     snapshot_json="$(read_injected "$snapshot_file")"
     repo_resp="$(read_injected "$repo_response_file")"
   else
     reject_fixture_flags_in_live_mode "readiness" \
-      "--snapshot-file=$snapshot_file" "--repo-response-file=$repo_response_file"
+      "--snapshot-file=$snapshot_file" "--repo-response-file=$repo_response_file" \
+      "--trunk-commit=$trunk_commit"
     require_gh "readiness"
     repo_resp="$(gh repo view --json nameWithOwner,defaultBranchRef)" \
       || die "readiness: failed to resolve owner/repo and the default branch" 1
@@ -1159,6 +1191,21 @@ cmd_readiness() {
     || die "readiness: failed to resolve owner/repo and the default branch (unreadable/malformed repo response)" 1
   owner_repo="$(printf '%s' "$repo_target" | jq -r '.owner_repo')"
   trunk="$(printf '%s' "$repo_target" | jq -r '.trunk')"
+
+  # INVARIANT: the fetch writes FETCH_HEAD only (empty refmap: no remote-tracking ref moves), and
+  # only the fetched trunk tip, never a caller-supplied commit, branch name or local ref, reaches
+  # the shared library. A concurrent fetch can move FETCH_HEAD between the fetch and the read.
+  if ! is_offline; then
+    assert_git_identifier "readiness" "trunk name" "$trunk"
+    git check-ref-format --branch "$trunk" >/dev/null 2>&1 \
+      || die "readiness: trunk name fails git check-ref-format --branch" 1
+    GIT_TERMINAL_PROMPT=0 git --no-replace-objects fetch --quiet --no-tags --no-recurse-submodules \
+        --no-prune --refmap= -- "$remote" "refs/heads/$trunk" </dev/null >/dev/null 2>&1 \
+      || die "readiness: fetch of the trunk from remote '$remote' failed; no issue was evaluated" 1
+    commit="$(git --no-replace-objects rev-parse --verify -q 'FETCH_HEAD^{commit}' </dev/null 2>/dev/null)" \
+      && hivemind_readiness_commit_ok "$commit" \
+      || die "readiness: fetched trunk tip of remote '$remote' is unreadable; no issue was evaluated" 1
+  fi
 
   local node nodes="" output
   for key in "${issue_keys[@]}"; do
@@ -1197,11 +1244,14 @@ subcommands:
   deps-add      --issue-id <ID> --blocked-by-id <ID>|--blocked-by-number <n> [--response-file <path|->]
                 [--issue-labels-file <path|->] [--issue-labels-response <path|->]
                 [--blocked-by-number-response <path|->]
-  readiness     <commit> --overlay <json> [--snapshot-file <path|->] [--repo-response-file <path|->]
+  readiness     --overlay <json> [--remote <name>] [--snapshot-file <path|->]
+                [--repo-response-file <path|->] [--trunk-commit <id>]
+readiness takes no commit: it fetches the trunk from --remote (default origin) into FETCH_HEAD
+only and checks every issue at the fetched tip.
 Set TRIAGE_OPS_OFFLINE to drive the pure transforms over injected input (no gh).
 Test flags (offline only; rejected on a live run): --current-labels-file, --response-file,
 --issue-labels-file, --issue-labels-response, --blocked-by-number-response, --snapshot-file,
---repo-response-file.
+--repo-response-file, --trunk-commit.
 EOF
 }
 

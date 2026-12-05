@@ -83,6 +83,15 @@ One object with three keys.
     (`docs/delta-r0-open`) and 13 a malformed record (`docs/delta-malformed`).
   - `sigma`: an amendment branch: a passing record on trunk, and a docs branch
     that only edits the design (`docs/sigma`).
+  - `kappa`: docs merged with a failing review (ADR-0046, amendment
+    2026-12-04). Trunk holds the PRD (`**UI:** no`), the design edited after
+    its stamp, an ADR and a record at verdict fail, rounds 3, every open count
+    0 and clean_round false. No docs branch is pushed. Its routes serve the
+    docs pull request search a MERGED pull request whose head commit was never
+    fetched, and the refs read either no branch (`lib-refs-kappa-none`) or a
+    used `docs/kappa` branch absent from the remote (`lib-refs-kappa-used`).
+    `stage` gives docs-pull-request / done / slice with no reason and fetches
+    no docs head.
 - `cases`: one object per case.
   - `name`, `scenario`, `args` (the script's argv), `routes` (route names from
     `gh-routes.json`).

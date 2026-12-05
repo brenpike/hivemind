@@ -43,7 +43,9 @@
 #       `..`; the repo is not exactly `.` or `..`. Else 1. Prints nothing; no git or gh call.
 #   hivemind_readiness_codes
 #       Prints the closed reason-code set, one base code per line, in the order of the solution
-#       design's Readiness check output contract. A parameterized code ends with `:`.
+#       design's Readiness check output contract less record_not_passed, record_open and
+#       record_rounds_exceeded, which ADR-0046's 2026-12-04 amendment removed. A parameterized
+#       code ends with `:`.
 #   hivemind_readiness_path_kind <path>
 #       Path allowlist: prints the kind (prd, solution-design, review-record, prototype-index,
 #       prototype-notes, adr) and returns 0 when <path> matches one allowlisted shape, else 1.
@@ -100,6 +102,17 @@
 #       <number> matches `^[1-9][0-9]*$`), resolves the commit once (commit-unresolvable),
 #       fetches each issue with hivemind_readiness_fetch_snapshot, then evaluates the snapshots,
 #       in argument order, with snapshot mode's evaluator. Any failure leaves stdout empty.
+#
+# REVIEW RECORD RULE (ADR-0046 amendment 2026-12-04): a review record read at the commit is
+# accepted by the human merge that put it there, so no pass-rule clause (verdict, open counts,
+# rounds, clean_round) gives a code. The library accepts a record that does not pass at whatever
+# commit it is given and cannot check that the commit is on trunk. Each caller therefore derives
+# the commit from its own fetch of trunk and passes none an agent supplied: idea-to-ready.sh
+# read_trunk, the subissue-ops.sh design-gate and the triage-ops.sh readiness. A later caller,
+# such as Lair admission, owes the same. A record that is
+# missing gives record_missing and one whose front matter does not parse gives record_malformed.
+# A record whose verdict is pass gives record_stale:<path> and record_unstamped:<path>. A record
+# whose verdict is not pass gives no record code: its stamps are its round-1 baseline.
 #
 # PARSING: the jq definitions in _hivemind_rc_jq_defs are the one implementation of the solution
 # design's Document parsing rules, shared by issue bodies and documents: rc_lines splits a text
@@ -215,7 +228,9 @@ hivemind_readiness_commit_ok() {
   return 1
 }
 
-# hivemind_readiness_codes: prints the closed reason-code set, one base code per line.
+# hivemind_readiness_codes: prints the closed reason-code set, one base code per line, in the
+# solution design's output contract order less the three codes that ADR-0046's 2026-12-04
+# amendment removed.
 hivemind_readiness_codes() {
   if [ "$#" -ne 0 ]; then
     _hivemind_rc_error usage
@@ -229,7 +244,7 @@ hivemind_readiness_codes() {
     design_slug_mismatch prd_missing prd_ui_invalid design_missing design_delivered \
     prototype_missing record_missing 'template_section_missing:' template_order \
     heading_duplicate 'design_section_unfilled:' design_open_questions 'adr_missing:' \
-    'adr_not_accepted:' record_malformed record_not_passed record_open record_rounds_exceeded \
+    'adr_not_accepted:' record_malformed \
     'record_stale:' 'record_unstamped:' 'heading_unmatched:' 'heading_ambiguous:' \
     'dependency_edge_missing:'
 }
@@ -678,11 +693,8 @@ def rc_design_codes:
 def rc_record_codes:
   [.texts | rc_front_matter] as $parsed
   | if ($parsed | length) == 0 then "malformed"
-    else $parsed[0]
-    | (rc_codes_if(.verdict != "pass" or .clean_round != true or .rounds < 2; "record_not_passed")
-       + rc_codes_if(.rounds > 3; "record_rounds_exceeded")
-       + rc_codes_if(any(.open[]; . > 0); "record_open"))[],
-      (.stamps[] | "stamp\t" + .path + "\t" + .blob)
+    elif $parsed[0].verdict != "pass" then "accepted"
+    else $parsed[0].stamps[] | "stamp\t" + .path + "\t" + .blob
     end;
 '
 }
@@ -722,8 +734,14 @@ _hivemind_rc_doc_eval() {
 }
 
 # _hivemind_rc_record_codes <commit> <record-path> <required-path>...: prints the review record's
-# reason codes, one per line: its pass-rule codes, a stale code per stamp whose path fails the
-# Document existence test or holds another blob, and an unstamped code per required path.
+# reason codes, one per line. The record is read at <commit>, so a human merge has accepted it
+# and no pass-rule clause applies (ADR-0046 amendment 2026-12-04). This accepts a record that
+# does not pass at whatever <commit> is given and cannot check that <commit> is on trunk: each
+# caller derives <commit> from its own fetch of trunk, never from an agent (REVIEW RECORD RULE).
+# A record whose verdict is pass gives a stale code per stamp whose path fails the
+# Document existence test or holds another blob, and an unstamped code per required path. A
+# record whose verdict is not pass gives no code: its stamps are its round-1 baseline, so neither
+# its stamps nor the required paths are read.
 _hivemind_rc_record_codes() {
   local commit="$1" record_path="$2" output="" line="" stamp="" path="" blob="" oid="" entry_rc=0
   local stamped=" "
@@ -735,6 +753,7 @@ _hivemind_rc_record_codes() {
       printf 'record_%s\n' "$output"
       return 0
       ;;
+    accepted) return 0 ;;
   esac
   mapfile -t lines < <(printf '%s\n' "$output")
   for line in "${lines[@]}"; do

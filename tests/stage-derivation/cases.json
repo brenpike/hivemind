@@ -1010,9 +1010,39 @@
       ]
     },
     "expect": {
-      "stage": "design-review",
-      "status": "in-progress",
-      "next": "review",
+      "stage": "docs-pull-request",
+      "status": "done",
+      "next": "slice",
+      "reasons": []
+    }
+  },
+  {
+    "name": "trunk-record-failing-capped-stale",
+    "evidence": {},
+    "trunk": {
+      "docs": {
+        "docs/prds/demo.md": "prd",
+        "docs/initiatives/demo/solution-design.md": "design"
+      },
+      "records": [
+        {
+          "verdict": "fail",
+          "clean_round": false,
+          "rounds": 3,
+          "stamps": [
+            "docs/prds/demo.md",
+            {
+              "path": "docs/initiatives/demo/solution-design.md",
+              "doc": "prd"
+            }
+          ]
+        }
+      ]
+    },
+    "expect": {
+      "stage": "docs-pull-request",
+      "status": "done",
+      "next": "slice",
       "reasons": []
     }
   },
@@ -1033,9 +1063,9 @@
       ]
     },
     "expect": {
-      "stage": "design-review",
-      "status": "in-progress",
-      "next": "review",
+      "stage": "docs-pull-request",
+      "status": "done",
+      "next": "slice",
       "reasons": []
     }
   },
