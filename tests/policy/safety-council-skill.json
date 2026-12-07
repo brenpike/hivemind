@@ -1,0 +1,38 @@
+{
+  "rule": "Council skill orchestration clauses and the needs_user_fact brief field",
+  "description": "`plugin/skills/council/SKILL.md` is the only place the council's run order is stated: `tools/test_council.sh` executes only the `council.sh` models engine, so these pins are what make an edit to the skill's orchestration loud. The source pin carries the split-only Abathur launch: its condition (only when the Overseers pick different options on a brief) and its obligation (one Abathur call, model unset, so Abathur runs on its own model and never on a configured member model) sit in one word sequence; widening the launch beyond a split or giving Abathur a configured model turns the suite red. Consumer pins in the same file carry the other load-bearing clauses. (1) Two Overseers launch in parallel, one per angle, each on its own configured model, with `default` leaving the model unset; dropping the parallel launch, an angle, or the per-angle model turns the suite red. (2) A call whose configured model cannot be reached re-runs once with the model unset; deleting the fallback or its once limit turns the suite red. (3) A failed models engine runs no consult and asks each decision; deleting it turns the suite red. (4) The caller, the producer, reads Promotion Gate clause 1 itself; deleting the clause or giving the read to anyone else turns the suite red. (5) A call that errors, times out, is denied or returns off-form output gives no result for every decision of the consult, and each is asked in the same turn with usable opinions shown; deleting the whole-consult failure or the same-turn ask turns the suite red. (6) The run cap of at most 3 agent runs plus one re-run per Overseer; raising it turns the suite red. The schema pin in `plugin/references/decision-brief-schema.json` holds that the brief carries a `needs_user_fact` property typed boolean whose description says only an explicit false lets a design decision go to the council; deleting the field, retyping it, or dropping the explicit-false condition turns the suite red. What these pins honestly guarantee is exactly that these word sequences exist in the named files; they claim nothing about meaning or about how a main-session conductor actually behaves. Residuals, stated plainly: (1) every pin is whole-file, not section-scoped; (2) a meaning inversion elsewhere in either file that leaves the pinned bytes intact is invisible; (3) whether `needs_user_fact` stays optional is not checked here, since a pin cannot assert that the schema's required list omits it; (4) the design-decision rule that sends decisions to the council is pinned by `safety-design-decision-rule.json`, and the Overseer and Abathur tool lists by `safety-council-agent-tools.json`, not here.",
+  "source": {
+    "file": "plugin/skills/council/SKILL.md",
+    "pattern": "Only when the Overseers pick different options on a brief, launch one Abathur call, model unset, with each split brief and both opinions on it as data"
+  },
+  "consumers": [
+    {
+      "file": "plugin/skills/council/SKILL.md",
+      "pattern": "Launch two Overseers in parallel, one Agent call each: angle `risk` on the `risk=` model and angle `fit` on the `fit=` model; `default` leaves the call's model unset."
+    },
+    {
+      "file": "plugin/skills/council/SKILL.md",
+      "pattern": "A call whose configured model cannot be reached re-runs once with the model unset."
+    },
+    {
+      "file": "plugin/skills/council/SKILL.md",
+      "pattern": "On a failure no consult runs: ask each decision."
+    },
+    {
+      "file": "plugin/skills/council/SKILL.md",
+      "pattern": "Take or ask each decision by the design-decision rule; the caller reads **Promotion Gate** clause 1 itself."
+    },
+    {
+      "file": "plugin/skills/council/SKILL.md",
+      "pattern": "gives no result for every decision of the consult: each is asked in the same turn, usable opinions shown."
+    },
+    {
+      "file": "plugin/skills/council/SKILL.md",
+      "pattern": "One consult launches at most 3 agent runs, plus one re-run per Overseer."
+    },
+    {
+      "file": "plugin/references/decision-brief-schema.json",
+      "pattern": "\"needs_user_fact\": { \"type\": \"boolean\", \"description\": \"Optional. True when the answer needs a fact only the user holds, false when it needs none. Only an explicit false lets a design decision go to the council"
+    }
+  ]
+}
