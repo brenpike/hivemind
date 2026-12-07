@@ -202,6 +202,10 @@
         }
       }
     },
+    "needs_user_fact": {
+      "type": "boolean",
+      "description": "Optional. True when the answer needs a fact only the user holds, false when it needs none. Only an explicit false lets a design decision go to the council per ${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md (Review Calls)."
+    },
     "verbatim": {
       "type": "string",
       "description": "Optional. Omit when there is no such text. Text another rule requires shown to the user, e.g. normalized brood strain text."

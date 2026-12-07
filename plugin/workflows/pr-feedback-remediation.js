@@ -409,6 +409,9 @@ const BRIEF_SCHEMA = {
 }
 }
 },
+"needs_user_fact": {
+"type": "boolean"
+},
 "verbatim": {
 "type": "string"
 }
@@ -668,7 +671,7 @@ const PLAN_SCHEMA = {
 }
 };
 
-const BUILD_ID = '5d205f0b484a0501';
+const BUILD_ID = '771caa027340716f';
 
 function supportedSchemaKeywords(){
 return[
