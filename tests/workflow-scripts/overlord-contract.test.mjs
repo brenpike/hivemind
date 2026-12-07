@@ -89,7 +89,7 @@ const escalationParagraph = engineSection.split('\n\n').find((paragraph) => para
 const OPT_IN_LEAD = 'The `Workflow` tool\'s approval prompt is the only opt-in to a workflow.';
 const FALLBACK_LEAD = 'At an interactive autonomy level, the only levels today,';
 const GUIDE_RUN_POINTER = 'including its `HIVEMIND_SKIP_PR_WATCH` and guide-run short-circuits';
-const GUIDE_RUN_EXEMPTION = 'A guide run, per `## Engine`, never watches on any path; like the key, it short-circuits the request-text read and needs no citation, and returns to the guide, which re-derives its stage.';
+const GUIDE_RUN_EXEMPTION = 'A guide run, per `## Engine`, never watches on any path; like the key, it short-circuits the request-text read and needs no citation.';
 const fallbackParagraph = engineSection.split('\n\n').find((paragraph) => paragraph.startsWith(FALLBACK_LEAD)) ?? '';
 const safetyRailsSection = readSection(body, '## Safety Rails');
 const postureSection = readSection(body, '## Review Remediation Posture');

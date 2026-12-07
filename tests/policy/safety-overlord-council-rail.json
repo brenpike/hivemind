@@ -1,0 +1,40 @@
+{
+  "rule": "The overlord may start hivemind:overseer and hivemind:abathur only for the council consult: its Delegate only to rail and the definitions Agents list each carry the two agents with that condition, and its frontmatter Agent allowlist is exactly its eight named agents, both council agents included",
+  "description": "plugin/agents/overlord.md is the only agent that starts the council's agents, from the hivemind:council skill run in its session. The source pin sits on the whole Delegate only to rail item in its Safety Rails section, so one span carries the five standing delegates, the two council agents, hivemind:overseer and hivemind:abathur, and the condition that limits them to the council consult; deleting either agent, or deleting or rewording the condition, is loud. The consumer pin sits on the plugin/governance/definitions.md Agents list span that carries both agent names and the same condition with its skill, the council consult (hivemind:council), so a list that drops either agent or the condition is loud. The set_check reads the frontmatter Agent allowlist with a line-scoped extract_regex: the capture is a negated-delimiter class, no comma, parenthesis or whitespace, anchored on the structural marker of a list item that opens Agent( at any indent, or on the comma and space that follow the previous capture on the same line (\\G, never at line start). In equal mode with expected_counts it requires exactly these eight members, each once: general-purpose, hivemind:cerebrate, hivemind:drone, hivemind:changeling, hivemind:local-reviewer, hivemind:github-reviewer, hivemind:overseer and hivemind:abathur. An agent added to the allowlist fails as an extra, a deleted one fails as missing, a duplicate fails its count, and a second Agent( list item adds extras or duplicates. A member joined without the comma and space ends the chain, so every later member fails as missing. extract_regex is used because CHECK 16's frontmatter reader, which extract_frontmatter_key runs, reads no comma inside an entry's rule, so it cannot read this Agent entry; set_check is used because an added grant is the threat, and a presence pin can only notice deletion. What this fixture does not check: (a) meaning or runtime behavior: the pins prove the word sequences and the allowlist members exist, never that the overlord starts the two agents only inside the council consult; (b) the section: the source pin is whole-file, so the rail moved out of the Safety Rails section stays green; (c) any tool other than the Agent allowlist, and an Agent entry written in a form other than a list item, such as an inline flow list or a comma-separated string, which the regex does not see; (d) grants from any other file, such as settings files or the council skill's own allowed-tools; (e) any other agent file; files is a literal list that names only overlord.md and is blind to newly added files.",
+  "source": {
+    "file": "plugin/agents/overlord.md",
+    "pattern": "- Delegate only to `hivemind:cerebrate`, `hivemind:drone`, `hivemind:changeling`, `hivemind:local-reviewer` and `hivemind:github-reviewer`, and to `hivemind:overseer` and `hivemind:abathur` for the council consult only."
+  },
+  "consumers": [
+    {
+      "file": "plugin/governance/definitions.md",
+      "pattern": "`github-reviewer`, and `overseer` and `abathur` for the council consult (`hivemind:council`) only."
+    }
+  ],
+  "set_check": {
+    "extract_regex": "(?:^\\s*-\\s*Agent\\(|(?!^)\\G, )([^,()\\s]+)",
+    "expected_set": [
+      "general-purpose",
+      "hivemind:cerebrate",
+      "hivemind:drone",
+      "hivemind:changeling",
+      "hivemind:local-reviewer",
+      "hivemind:github-reviewer",
+      "hivemind:overseer",
+      "hivemind:abathur"
+    ],
+    "expected_counts": {
+      "general-purpose": 1,
+      "hivemind:cerebrate": 1,
+      "hivemind:drone": 1,
+      "hivemind:changeling": 1,
+      "hivemind:local-reviewer": 1,
+      "hivemind:github-reviewer": 1,
+      "hivemind:overseer": 1,
+      "hivemind:abathur": 1
+    },
+    "files": [
+      { "path": "plugin/agents/overlord.md", "mode": "equal" }
+    ]
+  }
+}
