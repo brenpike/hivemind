@@ -49,7 +49,7 @@ The body has these sections, in this order:
 - `## Reviewed documents`.
 - `## Rounds`: one `### Round <n>` per round, naming per pass its reviewer (cerebrate, or the local review tool's preset or argv list), its model and what it covered. A tool pass's model is the tool's own default unless its argv list sets one. A round whose tool pass was skipped says so. When the diminishing-returns check fired after a round, its `### Round <n>` carries a `Diminishing-returns advisory:` line giving the signals and the option taken.
 - `## Findings`: the Findings table, the only `## Findings` heading.
-- `## Decisions taken, listed for veto`: each with its recommendation strength and what it touches: scope, an ADR amendment, trust, credentials or the merge path. A council take adds each Overseer's angle, model, pick, reasoning and paths, and on a split Abathur's pick, strength, reasoning and paths. The take also notes `needs_user_fact` as `false`.
+- `## Decisions taken, listed for veto`: each with the option taken, its recommendation strength and what it touches: scope, an ADR amendment, trust, credentials or the merge path. A council take adds each Overseer's angle, model, pick, reasoning and paths, and on a split Abathur's pick, strength, reasoning and paths.
 - `## Decisions asked`: each with the maintainer's answer.
 - `## Residuals`, optional: each residual's scope, ground, bounded impact and where it is recorded.
 - `## History: <date>`, optional, per Re-review.

@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The design-decision rule (`decision-autonomy.md` Review Calls) now holds the council's binding rules and a Tier A carve-out for a design decision the council takes.
-- Design-review's confirming check passes a council take only when it is eligible and meets the take conditions.
+- Design-review's confirming check judges each decision listed for veto from its listing, which names the option taken, and passes a council take only when it is eligible and meets the take conditions.
 - The overlord may delegate to `overseer` and `abathur` for the council consult only.
 
 Prose budget raised (user-approved): `plugin/governance/decision-autonomy.md` 8899 to 9966.
