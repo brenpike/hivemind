@@ -64,6 +64,14 @@
       "approved_by": "user",
       "date": "2026-12-04",
       "reason": "Likelihood gate and Default Threat Model so review loops stop chasing unlikely edge cases (ADR-0049); branch feature/realistic-risk-review-loops."
+    },
+    {
+      "path": "plugin/governance/decision-autonomy.md",
+      "from": 8899,
+      "to": 9966,
+      "approved_by": "user",
+      "date": "2026-12-07",
+      "reason": "#618: council rules moved from the PRD into the design-decision rule; branch feature/618-council-design-stage-consult."
     }
   ]
 }
