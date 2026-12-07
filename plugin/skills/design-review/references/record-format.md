@@ -49,7 +49,7 @@ The body has these sections, in this order:
 - `## Reviewed documents`.
 - `## Rounds`: one `### Round <n>` per round, naming per pass its reviewer (cerebrate, or the local review tool's preset or argv list), its model and what it covered. A tool pass's model is the tool's own default unless its argv list sets one. A round whose tool pass was skipped says so. When the diminishing-returns check fired after a round, its `### Round <n>` carries a `Diminishing-returns advisory:` line giving the signals and the option taken.
 - `## Findings`: the Findings table, the only `## Findings` heading.
-- `## Decisions taken, listed for veto`: each with its recommendation strength and what it touches: scope, an ADR amendment, trust, credentials or the merge path. A council take adds each Overseer's angle, model, pick, reasoning and paths, and on a split Abathur's pick, strength, reasoning and paths.
+- `## Decisions taken, listed for veto`: each with its recommendation strength and what it touches: scope, an ADR amendment, trust, credentials or the merge path. A council take adds each Overseer's angle, model, pick, reasoning and paths, and on a split Abathur's pick, strength, reasoning and paths. The take also notes `needs_user_fact` as `false`.
 - `## Decisions asked`: each with the maintainer's answer.
 - `## Residuals`, optional: each residual's scope, ground, bounded impact and where it is recorded.
 - `## History: <date>`, optional, per Re-review.
@@ -73,7 +73,7 @@ Re-review after an amendment:
 
 - Passes run over the change since the stamped blobs, with rounds counted from 1, or over the whole documents when no record of the initiative has passed.
 - The front matter is reset: `verdict` `fail`, `rounds` 0, every open count 0 and `clean_round` `false`. The stamps are kept.
-- The earlier Rounds and Findings move unchanged under one `## History: <date>` section, each heading one level down. When an earlier History section has that date, the new heading gains a short parenthesized suffix, such as `## History: 2026-11-22 (re-review)`.
+- The earlier Rounds and Findings move unchanged under one `## History: <date>` section, each heading one level down. When an earlier History section has that date, the new heading gains a short parenthesized suffix.
 - Rounds and Findings start empty; the decision lists and Residuals stay current.
 
 ## Findings Block
