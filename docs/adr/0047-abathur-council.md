@@ -73,3 +73,14 @@ Today:
 - The council adds no credential and does not change the merge path.
 
 References: [docs/prds/abathur-council.md](../prds/abathur-council.md), [docs/initiatives/abathur-council/solution-design.md](../initiatives/abathur-council/solution-design.md), [ADR-0026](0026-decision-autonomy-and-post-merge-report.md), [ADR-0036](0036-analysis-only-first-workflow-on-script-engine.md), [ADR-0037](0037-standard-delivery-on-script-engine.md), [ADR-0042](0042-tool-neutral-local-review.md), [ADR-0045](0045-lair-software-factory.md), [ADR-0046](0046-idea-to-ready-process.md), [ADR-0048](0048-retire-json-state-machine.md), [docs/initiatives/idea-to-ready/solution-design.md](../initiatives/idea-to-ready/solution-design.md), issues #618, #624, #638, #716 and #718.
+
+## Amendment 2026-12-07: the confirming check judges a council take by meaning (#618)
+
+Design review's confirming check (`plugin/skills/design-review/SKILL.md` step 4) judges each decision listed for veto anew, by meaning. It asks whether the decision was eligible under the design-decision rule (`plugin/governance/decision-autonomy.md`, Review Calls) and met the take conditions. It judges this from the decision itself and the documents the review reads, including whether the decision needs a fact only the user holds.
+
+- **The veto listing keeps no producer judgment.** It records the option taken, its strength, what it touches, and each Overseer's and Abathur's angle, model, pick, reasoning and paths. It does not record `needs_user_fact` or any other eligibility value.
+- **Chosen by the maintainer.** On 2026-12-07, after three review iterations on the same surface, the maintainer chose this (option A) over recording `needs_user_fact` on each listing.
+- **Narrowing is not open.** The check is not narrowed to recorded values.
+- **A repeat finding.** A finding that asks the listing to carry a recorded eligibility value, or the check to read one, contests this decision and is a repeat.
+
+The decisions above stand. Status remains accepted.
