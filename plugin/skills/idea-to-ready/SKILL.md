@@ -39,7 +39,7 @@ Every docs write is a standard-delivery run launched in this hivemind:overlord s
 
 A run that fails or blocks returns here: re-derive the stage. A run ended on a flagged comment: name it to the maintainer and relaunch only after they edit or delete it.
 
-Decisions follow the design-decision rule of `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls): a strong recommendation is taken and listed for veto; a weak or absent one, or an action irreversible now, is asked.
+Decisions follow the design-decision rule of `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
 
 ## Next actions
 

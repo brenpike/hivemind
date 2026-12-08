@@ -35,7 +35,7 @@ clean_round: false
 - The reviewed commit is the docs pull request's head commit, recorded before a pass with the checkout clean at it. Each `blob` is its path's blob id at the reviewed commit; a path missing there is not stamped.
 - The first record of an initiative stamps the commit round 1 reviewed. A record written with `verdict` `fail` keeps its stamps. Only the record that sets `verdict` `pass` re-stamps, to the commit its clean pass reviewed.
 - A passing record stamps the PRD, the solution design, both UI prototype files when the PRD says `**UI:** yes`, and every ADR its docs pull request adds or edits, never an ADR it only cites.
-- Staleness: the record is stale when a stamped path's blob id at a commit differs from its `blob`, or the path is missing there. Any edit to a stamped file makes the record stale until a review of the change re-stamps it.
+- Staleness: the record is stale when a stamped path's blob id at a commit differs from its `blob`, or the path is missing there.
 
 ### Pass and Open Rules
 
@@ -49,7 +49,7 @@ The body has these sections, in this order:
 - `## Reviewed documents`.
 - `## Rounds`: one `### Round <n>` per round, naming per pass its reviewer (cerebrate, or the local review tool's preset or argv list), its model and what it covered. A tool pass's model is the tool's own default unless its argv list sets one. A round whose tool pass was skipped says so. When the diminishing-returns check fired after a round, its `### Round <n>` carries a `Diminishing-returns advisory:` line giving the signals and the option taken.
 - `## Findings`: the Findings table, the only `## Findings` heading.
-- `## Decisions taken, listed for veto`: each with its recommendation strength and what it touches: scope, an ADR amendment, trust, credentials or the merge path.
+- `## Decisions taken, listed for veto`: each with the option taken, its recommendation strength and what it touches: scope, an ADR amendment, trust, credentials or the merge path. A council take adds each Overseer's angle, model, pick, reasoning and paths, and on a split Abathur's pick, strength, reasoning and paths.
 - `## Decisions asked`: each with the maintainer's answer.
 - `## Residuals`, optional: each residual's scope, ground, bounded impact and where it is recorded.
 - `## History: <date>`, optional, per Re-review.
@@ -73,7 +73,7 @@ Re-review after an amendment:
 
 - Passes run over the change since the stamped blobs, with rounds counted from 1, or over the whole documents when no record of the initiative has passed.
 - The front matter is reset: `verdict` `fail`, `rounds` 0, every open count 0 and `clean_round` `false`. The stamps are kept.
-- The earlier Rounds and Findings move unchanged under one `## History: <date>` section, each heading one level down. When an earlier History section has that date, the new heading gains a short parenthesized suffix, such as `## History: 2026-11-22 (re-review)`.
+- The earlier Rounds and Findings move unchanged under one `## History: <date>` section, each heading one level down. When an earlier History section has that date, the new heading gains a short parenthesized suffix.
 - Rounds and Findings start empty; the decision lists and Residuals stay current.
 
 ## Findings Block

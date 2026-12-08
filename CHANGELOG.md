@@ -13,6 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [14.11.0] - 2026-12-07
+
+### Added
+
+- `hivemind:council` skill: the consult for design-review step 7, with the `council.sh models` engine command.
+- Read-only `overseer` and `abathur` agents, the council's members.
+- `HIVEMIND_COUNCIL_MODELS` setting, which names the council's models.
+- Optional `needs_user_fact` field in the decision brief.
+
+### Changed
+
+- The design-decision rule (`decision-autonomy.md` Review Calls) now holds the council's binding rules and a Tier A carve-out for a design decision the council takes.
+- Design-review's confirming check judges each decision listed for veto anew, by meaning, and passes a council take only when it is eligible and meets the take conditions.
+- The overlord may delegate to `overseer` and `abathur` for the council consult only.
+
+Prose budget raised (user-approved): `plugin/governance/decision-autonomy.md` 8899 to 9966.
+
+Issues: #618.
+
 ## [14.10.0] - 2026-12-04
 
 ### Changed

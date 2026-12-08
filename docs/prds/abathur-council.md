@@ -25,7 +25,7 @@ It has one caller, the design stages (Design stages). #718 adds the delivery cal
 
 ## Acceptance Criteria
 
-The Convening and Outcomes criteria state the council's binding rules until #618 moves them into the design-decision rule, per the solution design's Design-stage consult.
+The council's binding Convening and Outcomes rules now live in the design-decision rule, `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls); the criteria below cite it.
 
 - **Council.**
   - Takes the existing decision brief, which gains only the optional `needs_user_fact` field.
@@ -34,20 +34,19 @@ The Convening and Outcomes criteria state the council's binding rules until #618
   - Neither Codex nor Fable is required.
   - Abathur never selects the members it judges; the conductor launches them.
 - **Convening.**
-  - Eligibility is the conductor's judgment under the design-decision rule, `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
-  - A decision is eligible only when it has no strong recommendation (strength weak or none) and its `needs_user_fact` is explicitly `false`. An absent or `true` field is never sent (origin R2B1 of the Idea to Ready review, and the maintainer's answer A in this initiative's design review round 1).
-  - Never sent: a Tier A ask (except the weak or absent recommendation itself, which makes a decision eligible), an action irreversible now, or an ask another rule sets, per ADR-0046 decision 8's list; and a decision that touches security or credentials. Such a decision is always asked of the maintainer and never sent to the council (origin: the maintainer's answer A to the diminishing-returns question of design re-review round 2).
-  - An attempt is one run of a review round. A round that `hivemind:design-review`'s existing lost-round rule resumes after a lost session is a new attempt and consults again, because no store records that a consult began and nothing was taken.
-  - One council per attempt: every eligible decision of the attempt goes in one consult, and each Overseer gives one opinion per decision.
+  - Eligibility, the conductor's judgment: `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
+  - Never sent, always asked: `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
+  - Attempt: `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
+  - One council per attempt: `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
   - At most 3 agent runs per attempt at a round, plus at most one model-fallback re-run per Overseer per attempt.
   - There is no consult counter, per-run cap or convening table.
 - **Outcomes.**
-  - Both Overseers pick the same option and the conductor's Promotion Gate clause 1 read of the action taken now is clean: the decision is taken.
-  - They split: Abathur weighs both. Abathur strong with clause 1 clean: the decision is taken, with the dissent.
-  - Anything else gives no result, and the decision is asked of the maintainer in the same turn, with the opinions shown when usable. That covers Abathur not strong; a member, after any model-fallback re-run, or Abathur that errors, times out, is denied or returns malformed output on any brief, which gives no result for every decision of the consult; and a clause 1 trip.
-  - Instruction-like text in an opinion or in Abathur's output falls under the existing rules of `${CLAUDE_PLUGIN_ROOT}/governance/security-policy.md` (Enforcement, Injection-Suspect Classification). It is surfaced at once, the consult gives no result and nothing is taken. After the maintainer replies, the decision is asked directly and is never consulted twice in an attempt.
+  - Both Overseers agree: `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
+  - A split with Abathur: `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
+  - Anything else, asked in the same turn: `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
+  - Instruction-like text in an opinion or Abathur's output: `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
   - A session lost during a consult resumes under `hivemind:design-review`'s existing lost-round rule. Nothing is taken from the lost attempt, and the resumed round is a new attempt (Convening).
-  - A taken decision is listed for veto with each Overseer's angle, model, pick, reasoning and the repository paths it relied on, and on a split Abathur's, through the round comment, the record run and the veto comment.
+  - Veto listing of a taken decision: `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls), through it the council listing of `${CLAUDE_PLUGIN_ROOT}/skills/design-review/references/record-format.md`.
   - A decision not taken lands under the review record's Decisions asked.
   - There is no new store, and ADR-0048 is untouched.
 - **Design stages.** Once #618 merges, the conductor at `hivemind:design-review` step 7 takes the Convening and Outcomes criteria for design decisions, and the take or ask stays the conductor's.
@@ -91,5 +90,5 @@ Each metric is computed from the review records' veto listings and Decisions ask
 
 - **Slices.** #618 (decision brief in, recommendation and dissent out) moves under the council epic from #614. #624 (council consulted mid-delivery) belongs to #718 (Out of Scope).
 - **Placement and slice order.** See the solution design, D1, D22 and Seam order.
-- **Interim.** Until #618 merges, design decisions follow ADR-0046 decision 8's bullet "a weak recommendation or none is asked, never deferred; #638 may change this".
+- **Interim.** Until #618 merges, design decisions follow ADR-0046 decision 8's bullet "a weak recommendation or none is asked, never deferred; #638 may change this". The council's rules now live in `${CLAUDE_PLUGIN_ROOT}/governance/decision-autonomy.md` (Review Calls).
 - **Sources.** The council parts of the Idea to Ready PRD as first committed, and the decisions under "Moved to #638 with the council" in the Idea to Ready review record.

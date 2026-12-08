@@ -4,7 +4,7 @@ A rule that uses a term defined here is bound by its definition.
 
 ## Agents
 
-Allowed agents: `overlord`, `cerebrate`, `drone`, `changeling`, `synapse`, `local-reviewer`, `github-reviewer`. No other agent may be called, invented or used as a fallback. Only workflow scripts start `synapse`; the overlord never delegates to it.
+Allowed agents: `overlord`, `cerebrate`, `drone`, `changeling`, `synapse`, `local-reviewer`, `github-reviewer`, and `overseer` and `abathur` for the council consult (`hivemind:council`) only. No other agent may be called, invented or used as a fallback. Only workflow scripts start `synapse`; the overlord never delegates to it.
 
 ## Unsafe Git State
 

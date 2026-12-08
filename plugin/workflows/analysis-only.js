@@ -382,13 +382,16 @@ const BRIEF_SCHEMA = {
 }
 }
 },
+"needs_user_fact": {
+"type": "boolean"
+},
 "verbatim": {
 "type": "string"
 }
 }
 };
 
-const BUILD_ID = '869fc00ec687cfc5';
+const BUILD_ID = '523efb3a6c8736ec';
 
 function supportedSchemaKeywords(){
 return[

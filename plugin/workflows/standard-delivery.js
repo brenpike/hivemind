@@ -413,6 +413,9 @@ const BRIEF_SCHEMA = {
 }
 }
 },
+"needs_user_fact": {
+"type": "boolean"
+},
 "verbatim": {
 "type": "string"
 }
@@ -672,7 +675,7 @@ const PLAN_SCHEMA = {
 }
 };
 
-const BUILD_ID = '4ea3538182c2f1b4';
+const BUILD_ID = '1dca779c2070fefa';
 
 function supportedSchemaKeywords(){
 return[

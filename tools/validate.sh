@@ -78,6 +78,7 @@ SUITE_VERIFY_RECORDS='verify_records.sh'
 SUITE_TEST_STAGE_DERIVATION='test_stage_derivation.sh'
 SUITE_TEST_SOLUTION_DESIGN='test_solution_design.sh'
 SUITE_TEST_IDEA_TO_READY='test_idea_to_ready.sh'
+SUITE_TEST_COUNCIL='test_council.sh'
 
 # Full suite, in CI order. Used by --all and by every FAIL-CLOSED escalation.
 ALL_SUITES=(
@@ -118,6 +119,7 @@ ALL_SUITES=(
   "$SUITE_TEST_STAGE_DERIVATION"
   "$SUITE_TEST_SOLUTION_DESIGN"
   "$SUITE_TEST_IDEA_TO_READY"
+  "$SUITE_TEST_COUNCIL"
 )
 
 # KNOWN_SUITES: the tools/*.sh validation suites this dispatcher knows about. --self-test
@@ -160,6 +162,7 @@ KNOWN_SUITES=(
   test_stage_derivation.sh
   test_solution_design.sh
   test_idea_to_ready.sh
+  test_council.sh
 )
 
 # NON_SUITE_TOOLS: tools/*.sh files that are NOT validation suites (so --self-test does not
@@ -447,6 +450,8 @@ run_suites() {
 #     tools/test_idea_to_ready.sh
 #                                      -> test_idea_to_ready (the libraries keep their other routes
 #                                         by union)
+#   plugin/skills/council/**, tools/test_council.sh
+#                                      -> test_council
 #   plugin/skills/triage-backlog/scripts/*.sh, plugin/skills/_shared/readiness-check.sh,
 #     tests/triage-backlog/**
 #                                      -> test_triage_ops (triage-ops.sh loads the library; the
@@ -617,6 +622,17 @@ map_path() {
      || "$p" == tests/idea-to-ready/* \
      || "$p" == tools/test_idea_to_ready.sh ]]; then
     add_selected "$SUITE_TEST_IDEA_TO_READY" "$p (idea-to-ready skill/shared libraries/fixture)"
+    matched=1
+  fi
+
+  # test_council: the council skill (SKILL.md and the council.sh engine) and its behavior suite. The
+  # skill is ALSO a plugin/* file (policy_check prose-lints it via the wholesale rule below), but
+  # policy_check NEVER EXECUTES bash, so without this rule an edit would only be prose-linted, never
+  # behaviorally exercised. It runs BEFORE (and does NOT return early from) the tools/** escalation
+  # below: a real edit to tools/test_council.sh still fail-closes to the full suite via that leg.
+  if [[ "$p" == plugin/skills/council/* \
+     || "$p" == tools/test_council.sh ]]; then
+    add_selected "$SUITE_TEST_COUNCIL" "$p (council skill)"
     matched=1
   fi
 
@@ -1421,6 +1437,7 @@ self_test() {
     ["test_stage_derivation.sh"]="tests/stage-derivation/README.md"
     ["test_solution_design.sh"]="tests/solution-design/README.md"
     ["test_idea_to_ready.sh"]="tests/idea-to-ready/README.md"
+    ["test_council.sh"]="plugin/skills/council/scripts/council.sh"
   )
   local script_name expected_suite suite_path probe_path hit
   for script_name in "${KNOWN_SUITES[@]}"; do
@@ -1661,7 +1678,8 @@ self_test() {
   #     verify_records record, stamped doc, library and suite legs (and the docs/adr/**
   #     policy_check leg it unions with), the test_stage_derivation library and harness legs, the
   #     test_idea_to_ready skill, library and harness legs, the test_triage_ops readiness-check library leg, the test_solution_design skill, library and
-  #     harness legs, the test_subissue_ops readiness-check library leg, and the hooks.json
+  #     harness legs, the test_subissue_ops readiness-check library leg, the test_council skill and
+  #     harness legs, and the hooks.json
   #     json-manifests parse leg, that the
   #     KNOWN_SUITES probe (#1) does not reach must route to its suite. #1 probes each entrypoint
   #     script, so it would stay green if the schema-chain, shared-lib, harness, push-branch child
@@ -1722,6 +1740,8 @@ self_test() {
     "plugin/skills/_shared/containment.sh|$SUITE_TEST_IDEA_TO_READY" \
     "plugin/skills/design-review/scripts/design-review.sh|$SUITE_TEST_IDEA_TO_READY" \
     "tools/test_idea_to_ready.sh|$SUITE_TEST_IDEA_TO_READY" \
+    "plugin/skills/council/SKILL.md|$SUITE_TEST_COUNCIL" \
+    "tools/test_council.sh|$SUITE_TEST_COUNCIL" \
     "plugin/hooks/hooks.json|$SUITE_JSON_MANIFESTS" \
     "plugin/skills/_shared/brood-state.sh|$SUITE_TEST_BROOD" \
     "plugin/skills/_shared/brood-state.sh|$SUITE_TEST_RC_BROOD"; do

@@ -103,7 +103,7 @@ Once configured, the overlord is the session default agent. All skills are avail
 
 ## Configuration
 
-Seven optional operator overrides are read from the `env` block of `.claude/settings.json` (committed, inherited by brood worktrees because the file lives in the repository) or `.claude/settings.local.json` (gitignored, per-account). `hivemind:spawn-brood` copies `.claude/settings.local.json` into each brood worktree at spawn, so a strain keeps the keys as they were at spawn. Leaving any of them unset changes nothing.
+Eight optional operator overrides are read from the `env` block of `.claude/settings.json` (committed, inherited by brood worktrees because the file lives in the repository) or `.claude/settings.local.json` (gitignored, per-account). `hivemind:spawn-brood` copies `.claude/settings.local.json` into each brood worktree at spawn, so a strain keeps the keys as they were at spawn. Leaving any of them unset changes nothing.
 
 ```json
 {
@@ -114,7 +114,8 @@ Seven optional operator overrides are read from the `env` block of `.claude/sett
     "HIVEMIND_AUTO_MERGE": "squash",
     "HIVEMIND_AUTO_MERGE_ADMIN": "1",
     "HIVEMIND_AUTO_MERGE_REREAD_DELAY": "5",
-    "HIVEMIND_DESIGN_REVIEW_MODEL": "opus"
+    "HIVEMIND_DESIGN_REVIEW_MODEL": "opus",
+    "HIVEMIND_COUNCIL_MODELS": "opus,sonnet"
   }
 }
 ```
@@ -128,6 +129,7 @@ Seven optional operator overrides are read from the `env` block of `.claude/sett
 | `HIVEMIND_AUTO_MERGE_ADMIN` | Checked by presence (any non-empty value), and read only when `HIVEMIND_AUTO_MERGE` is set. When GitHub refuses the plain merge, for example under a branch protection rule, the script retries once with `--admin`, and only when its own check saw every check pass. When GitHub has not yet settled the merge state, the script reads it again; still unsettled prints `MERGE=wait:merge-state-unknown`, and the watch keeps running and tries again. `MERGE=skipped:admin-refused` means GitHub refused the `--admin` merge: check that the account can bypass the branch rules, then merge. Unset or empty: a refused merge is left for you. | `docs/adr/0044-settled-approval-and-opt-in-auto-merge.md` |
 | `HIVEMIND_AUTO_MERGE_REREAD_DELAY` | Read only when `HIVEMIND_AUTO_MERGE` is set. Whole seconds, 0 to 99 written with no leading zero (`5`, not `05`), that the script waits before each re-read of a merge state GitHub reports as not yet settled, after a refused plain merge; it re-reads at most 2 more times. Unset or empty: 5. Any other value prints `MERGE_ERROR=bad-reread-delay` before any GitHub call, and you merge. A value above 5 can make a Lair tick's run pass its 300-second child timeout; that run is then retried at the next tick. | `docs/adr/0044-settled-approval-and-opt-in-auto-merge.md` |
 | `HIVEMIND_DESIGN_REVIEW_MODEL` | The model of the cerebrate pass in `hivemind:design-review`. Unset or empty: the pass runs on cerebrate's own model. A malformed value also falls back, and the skill tells you it is invalid. A model the pass cannot reach yields no round, and the pass runs again on cerebrate's own model. The review record names each pass's model. | `docs/adr/0046-idea-to-ready-process.md` |
+| `HIVEMIND_COUNCIL_MODELS` | The models of the two Overseers in the `hivemind:council` consult, comma- or space-separated: entry 1 is the risk Overseer's model, entry 2 the fit Overseer's. A model an Overseer cannot reach re-runs once on Overseer's own model. A malformed value is reported as invalid and never echoed, and both Overseers fall back. Unset or empty: both run on Overseer's own model and the members differ by angle only. Abathur runs on its own model. | `docs/adr/0047-abathur-council.md` |
 
 `HIVEMIND_ENABLE_DECISION_REPORT` is retired: nothing reads it, and a value left in your settings has no effect.
 
@@ -349,7 +351,7 @@ The theme is for fun. The framework works with or without it.
 plugin/                     # plugin root; everything Claude Code loads lives here
   .claude-plugin/
     plugin.json             # plugin manifest
-  agents/                   # agent definitions (overlord, cerebrate, drone, changeling, synapse, local-reviewer, github-reviewer)
+  agents/                   # agent definitions (overlord, cerebrate, drone, changeling, synapse, local-reviewer, github-reviewer, overseer, abathur)
   hooks/                    # plugin hooks (hooks.json, synapse-gate.sh: the synapse runner gate)
   skills/                   # skill definitions (incl. _shared/ helpers)
   governance/               # runtime governance docs loaded via ${CLAUDE_PLUGIN_ROOT}/governance/
@@ -399,6 +401,8 @@ README.md
 | `hivemind:synapse` | haiku | Runs one committed runner script (facts, commit, push or pull request) and relays its output word for word. Started only by workflow scripts, never by the overlord or a user. Tools: Bash and Write. A plugin hook allows only the five exact runner commands. |
 | `hivemind:local-reviewer` | opus | Pre-PR adversarial review loop (`max_iterations` 10), with the tool `HIVEMIND_LOCAL_REVIEWER` picks (Codex by default). Fixes simple findings itself (2 files or fewer, no architecture or contract impact); a fix that fails its check is undone (only its own files go back to the last commit) and listed. Escalates complex ones to the overlord, and stops on break-fix cycles. Skipped, with a PR warning, when no reviewer can run or the diff is too large to review whole. |
 | `hivemind:github-reviewer` | opus | Stateless, one-shot post-PR worker: fetches and classifies review feedback, applies fixes, pushes, replies, and resolves threads. Dispatched by `hivemind:github-review-loop`, which does the monitoring. |
+| `hivemind:overseer` | opus | Read-only council member (Read, Glob, Grep): gives one opinion per decision brief from an assigned angle, risk or fit. Started only by the `hivemind:council` consult. |
+| `hivemind:abathur` | opus | Read-only council judge (Read, Glob, Grep): weighs the two opinions on each split decision brief into one verdict. Started only by the `hivemind:council` consult, on a split. |
 
 ## Skills
 
@@ -423,6 +427,7 @@ All skills are invoked using the namespaced form:
 | `hivemind:plan-to-prd` | Turn an interrogated plan into a committed WHAT-only PRD |
 | `hivemind:solution-design` | Turn an initiative's PRD into the content of its solution design, with every template section filled. Resolves each design decision per the design-decision rule, naming its ADR or the ADR condition it fails; writes no file |
 | `hivemind:design-review` | Run one round of the design review of an initiative's PRD, solution design, ADRs and UI prototype from the main session: one fresh read-only cerebrate pass on the model `HIVEMIND_DESIGN_REVIEW_MODEL` names, plus one `hivemind:adaptation-cycle` pass when the design touches a trust boundary, credentials or the merge path. Returns the round's findings and the review record update; writes no file |
+| `hivemind:council` | Model-only (hidden from `/`; not user-invocable). The consult at `hivemind:design-review` step 7: weighs one consult's design decisions with two read-only Overseers, and Abathur on a split. Models come from `HIVEMIND_COUNCIL_MODELS` (see [Configuration](#configuration)). Writes no file |
 | `hivemind:prd-to-issues` | Slice a PRD into vertically-sliced, brood-ready GitHub issues |
 | `hivemind:idea-to-ready` | User-invoked only (model invocation disabled): guide an idea to ready work from the main session. Captures the idea, derives the initiative's stage from GitHub and git (nothing stores progress), reports it and runs the next stage up to triage, through the committed `idea-to-ready.sh` engine |
 | `hivemind:triage-backlog` | Judgment-driven triage of the entire open GitHub issue backlog across 7 mutually-exclusive label families (readiness/type/effort/moscow/priority/risk/difficulty) plus native GitHub issue dependencies; renders a delta table and applies labels behind a confirm gate; honors the human-only `triage:locked` control label |

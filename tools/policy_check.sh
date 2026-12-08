@@ -1079,6 +1079,8 @@ REQUIRED_FILES=(
     'plugin/agents/drone.md'
     'plugin/agents/changeling.md'
     'plugin/agents/synapse.md'
+    'plugin/agents/overseer.md'
+    'plugin/agents/abathur.md'
 )
 
 check2_found=false
@@ -1105,7 +1107,7 @@ mark_time 'CHECK2'
 echo ''
 echo '=== CHECK 3: Skill names exist ==='
 
-AGENT_NAMES=('cerebrate' 'overlord' 'drone' 'changeling' 'local-reviewer' 'github-reviewer' 'synapse')
+AGENT_NAMES=('cerebrate' 'overlord' 'drone' 'changeling' 'local-reviewer' 'github-reviewer' 'synapse' 'overseer' 'abathur')
 
 check3_found=false
 
