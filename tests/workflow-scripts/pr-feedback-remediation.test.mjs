@@ -1137,7 +1137,7 @@ const ROW_TESTS = {
       assert.deepEqual(structuredClone([main.gateIds(), main.configuredGateIds(), main.listNotConfiguredGateLines(), main.gateNames()]), [['validate'], ['validate'], [], { validate: 'validation' }]);
       const run = await runWorkflow(LAUNCH, escalationResults());
       const validate = callOf(run, 'validate-2-1');
-      assert.deepEqual([validate.opts.agentType, validate.opts.phase], ['hivemind:drone', 'Validate']);
+      assert.deepEqual([validate.opts.agentType, validate.opts.phase, validate.opts.model], ['hivemind:drone', 'Validate', 'sonnet']);
       assert.equal(validate.opts.schema.properties.version, undefined);
       assert.ok(!labelsOf(run).some((label) => label.startsWith('review')));
       assert.ok(!builtSource.includes('function runReviewGate('));
