@@ -13,11 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-## [14.11.1] - 2026-12-09
+## [14.11.2] - 2026-12-09
 
 ### Changed
 
 - The validate step's drone in `hivemind:standard-delivery` and `hivemind:pr-feedback-remediation` now runs on Sonnet instead of the drone's default model (Opus). Its effort and the fix rounds, which keep the default model, are unchanged.
+
+No prose budget raised.
+
+## [14.11.1] - 2026-12-09
+
+### Changed
+
+- The drone now matches the surrounding code's comment density, naming, nesting depth and idioms and adds no alternatives, replacing its fixed nesting, naming and comment rules. With no surrounding code it matches the repo's nearest code in that language, else the conventions CLAUDE.md names, else the language's common conventions.
 
 No prose budget raised.
 
