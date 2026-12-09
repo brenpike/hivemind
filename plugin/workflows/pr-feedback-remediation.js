@@ -671,7 +671,7 @@ const PLAN_SCHEMA = {
 }
 };
 
-const BUILD_ID = '771caa027340716f';
+const BUILD_ID = '8723847133752390';
 
 function supportedSchemaKeywords(){
 return[
@@ -2468,8 +2468,8 @@ const retryLabel=label+'-retry';
 const relay=await agent(buildPrompt(label),runnerOptions(label,phaseTitle));
 return isTransientBlock(relay)?agent(buildPrompt(retryLabel),runnerOptions(retryLabel,phaseTitle)):relay;
 }
-function droneOptions(label,phaseTitle,schema){
-return{agentType:droneAgentType(),schema:toAgentSchema(schema),label:label,phase:phaseTitle};
+function droneOptions(label,phaseTitle,schema,model){
+return{agentType:droneAgentType(),schema:toAgentSchema(schema),label:label,phase:phaseTitle,...(model===undefined?{}:{model:model})};
 }
 function plannerCallOptions(label,phaseTitle,resultSchema,model){
 return{agentType:PLANNER_AGENT,schema:toAgentSchema(resultSchema),label:label,phase:phaseTitle,...(model===undefined?{}:{model:model})};
@@ -4221,7 +4221,7 @@ async function runValidateStep(run,plan,facts,gates){
 phase('Validate');
 const schema=selectValidateSchema(plan);
 const prompt=addResumeNote(buildValidatePrompt(plan,facts.trunk_commit),run);
-const result=await agent(prompt,droneOptions(gateLabel('validate',run,gates.runs.validate),'Validate',schema));
+const result=await agent(prompt,droneOptions(gateLabel('validate',run,gates.runs.validate),'Validate',schema,'sonnet'));
 const validation=checkRecordVerify(readValidateOutcome(result,schema));
 return validation.problem===undefined?applyVersionCheck(validation,run):validation;
 }

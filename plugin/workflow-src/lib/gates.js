@@ -58,7 +58,10 @@
  *   end, {result} or {replan} (isRunEnd).
  *   The steps, as the workflow's meta.js names them:
  *   Validate a gate, after the last wave. A drone runs validation as its
- *           whole task and edits nothing, and no commit runner follows it: a
+ *           whole task and edits nothing, on model sonnet: it only runs each
+ *           gate command once and reports, plus one read-only
+ *           hivemind:bump-type relay when there are version files. The fix
+ *           round's drone keeps its own model. No commit runner follows it: a
  *           dirty path it leaves is refused by the next commit runner or by
  *           the dirty check of hivemind:open-plan-pr. When plan.validation_commands is not empty,
  *           the drone runs each of those commands once, from the inputs block,
@@ -452,7 +455,7 @@ async function runValidateStep(run, plan, facts, gates) {
   phase('Validate');
   const schema = selectValidateSchema(plan);
   const prompt = addResumeNote(buildValidatePrompt(plan, facts.trunk_commit), run);
-  const result = await agent(prompt, droneOptions(gateLabel('validate', run, gates.runs.validate), 'Validate', schema));
+  const result = await agent(prompt, droneOptions(gateLabel('validate', run, gates.runs.validate), 'Validate', schema, 'sonnet'));
   const validation = checkRecordVerify(readValidateOutcome(result, schema));
   return validation.problem === undefined ? applyVersionCheck(validation, run) : validation;
 }
