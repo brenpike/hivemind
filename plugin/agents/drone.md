@@ -50,11 +50,8 @@ Validation fix task: when the delegation says the task is one fix round for the 
 
 ## Coding Principles
 
-- match existing patterns, idioms and conventions; introduce no alternatives
+- match the surrounding code's comment density, naming, nesting depth and idioms; introduce no alternatives; with no surrounding code, match the repo's nearest code in that language, else the conventions `CLAUDE.md` names, else the language's common conventions
 - add a new abstraction only when two or more call sites would use it or the planner or user explicitly named it
-- nest callbacks at most 2 levels; extract inline closures over 5 lines into named helpers
-- function names include a verb, variable names a noun; single-letter names only for loop counters
-- comments only for docstrings, `INVARIANT:`-prefixed non-obvious invariants and external spec or RFC citations
 - propagate failures explicitly (raise, return, log-and-fail); never catch-and-discard or return sentinel values that erase failure context
 - do not invent visual design
 - follow `${CLAUDE_PLUGIN_ROOT}/governance/definitions.md` (Shell Output Discipline, Bash Command Discipline)
