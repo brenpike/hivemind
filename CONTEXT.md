@@ -144,7 +144,7 @@ The durable record of retired rules, one entry per retirement: the rule's text a
 The weakest model that reads a given rule, as the agents' model aliases resolve today. A rule is judged for retirement against its **Reader Floor**, not against the strongest model.
 
 **Protected Rule**:
-A rule that **Rule Retirement** never considers, decided by what the rule does and not by whether a test pins it: a safety rail, a security or trust boundary, an always-ask decision, commit authority, text a script parses, or a report or schema contract between agents.
+A rule that **Rule Retirement** never considers: every rule not shown to be a patch for a model's behavior that its reader no longer needs. Decided by what the rule does and not by whether a test pins it. Examples include a safety rail, a security or trust boundary, an always-ask decision, commit authority, an exact command, a version or bump rule, text a script parses, and a report, schema, delegation, invocation or output contract between agents.
 
 ### Git / Delivery
 

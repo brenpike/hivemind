@@ -22,7 +22,7 @@ Three linked deliveries.
 
 - As a maintainer, I want a sanctioned way to drop a rule its reading model no longer needs, so that plugin prose shrinks as models improve instead of only growing.
 - As a maintainer, I want every retirement logged with the fault it risks and how to spot it, so that a regression traces to a cut and the rule is restored.
-- As a maintainer, I want safety rails, boundaries and inter-agent contracts excluded by what they do, so that an audit can never weaken them.
+- As a maintainer, I want every rule that is not a model-behavior patch excluded by what it does, from safety rails and boundaries to inter-agent contracts, so that an audit can never weaken them.
 - As a maintainer, I want to be asked before any retirement that removes a test pin, so that no check disappears without my say.
 - As a maintainer, I want outcome-affecting retirements proven by paired replay first, so that a cut cannot silently produce wrong results.
 - As a maintainer, I want kept rules to carry a short reason where it changes how an agent applies them, so that agents handle edge cases by judgment instead of rigidly.
@@ -34,11 +34,11 @@ Three linked deliveries.
 - **Retirement rule.** The prose authoring principle states that a rule under the plugin is dropped only through Rule Retirement. Its ban on dropping a rule for a byte saving stays for every other case.
 - **Retirement Log.** One durable record in the repository, outside runtime-loaded prose, holds one entry per retired rule: the rule's text and home, the Reader Floor it was judged against, whether a wrong retirement would waste effort or change an outcome, the fault the rule prevented and how to recognise it in a session log, and the evidence.
 - **Every cut is logged.** Every rule this initiative removes has a Retirement Log entry, and no rule is removed without one.
-- **Protected Rules.** No Protected Rule is removed or weakened. The protected set is stated by what a rule does: a safety rail, a security or trust boundary, an always-ask decision, commit authority, text a script parses, or a report or schema contract between agents.
+- **Protected Rules.** A rule is retired only when it is shown to be a model-behavior patch. Every other rule is a Protected Rule and is never removed or weakened. Protection is decided by what a rule does (ADR-0050 decision 4).
 - **Pinned rules.** Every retirement that removes a test pin or assertion was named to the maintainer and approved before it landed.
 - **Waste-class evidence.** A retirement whose only risk is wasted effort names the fault and its session-log signature in its entry.
 - **Outcome-class evidence.** A retirement that could change a result has paired-replay evidence in its entry: the same fixed tasks run with and without the rule on the rule's Reader Floor.
-- **Audit coverage.** The audit covers every agent definition, skill, governance doc and workflow script source. Each rule it examines is classed as protected, inter-agent contract, or model-behavior patch, and the result is recorded.
+- **Audit coverage.** The audit covers every agent definition, skill, governance doc and workflow script source. Each rule it examines is classed as protected, inter-agent contract, or model-behavior patch, and the result is recorded. A rule not shown to be a patch counts as protected.
 - **Reason clause.** The prose authoring principle allows one reason clause per rule, in the rule's own sentence, saying when the rule applies or what it prevents. History, ADR lineage and threat models stay out of rules.
 - **Budgets.** No prose byte budget is raised. A file's budget is lowered where its retirements leave it under the existing floor.
 - **Restoration.** A retired rule whose fault is seen again is restored and its entry is marked restored. A restored rule is retired again only after paired replay.
@@ -49,7 +49,7 @@ Three linked deliveries.
 
 - **Reader Floor.** A rule is judged against the weakest model that reads it, as the agents' model aliases resolve today. A rule several agents read is judged against the weakest of them. Consumers whose aliases resolve to older models are not supported for this purpose.
 - **Evidence is tiered by consequence.** A wrong retirement that only wastes tokens or time goes on triage judgment with a named fault and log signature. A wrong retirement that could produce a wrong result needs paired replay first.
-- **Protection is by function, not by pin.** A test pin does not protect a rule. Retiring a pinned rule removes its pin, which is a destructive fix the maintainer is asked about by name.
+- **Protection is by function, not by pin.** A rule not shown to be a model-behavior patch is protected. A test pin does not protect a rule. Retiring a pinned rule removes its pin, which is a destructive fix the maintainer is asked about by name.
 - **Homes.** The retirement rule lives in the prose authoring principle. The Retirement Log is a durable record outside runtime-loaded prose, so it costs no runtime bytes. ADR-0050 holds the decision and its rejected alternatives.
 - **Reason clauses are earned and self-funded.** A rule gets a clause only where the reason changes how an agent applies it at an edge. A file must still fit its existing byte budget, so its own retirements or tighter wording pay for its clauses.
 - **Audit is a read-only judgment pass.** It depends on no external audit tooling; such tooling is optional input where it exists.

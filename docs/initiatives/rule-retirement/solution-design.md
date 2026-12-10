@@ -16,6 +16,7 @@ Checked at commit `c79f1ab8`, whose `plugin/`, `tools/` and `tests/` equal local
 - **Main session.** `README.md` per-project setup (`:32-41`) sets `"agent": "hivemind:overlord"` (`:39`) in `.claude/settings.json`, and Claude Code runs the main thread on that agent's model. Skills invoked in the main session are read there.
 - **Run data.** Run ledgers are retired (ADR-0048), so session logs are the only run data. Claude Code writes one JSON Lines log per session under `~/.claude/projects/<project>/`, with a `usage` object (input, cache-creation, cache-read and output tokens) on each assistant message. Each subagent has its own log under `<session>/subagents/agent-<id>.jsonl` and a `.meta.json` beside it naming its `agentType` and the model it ran on.
 - **Routing output.** `hivemind:route-workflow` emits `workflow:` (`plugin/skills/route-workflow/SKILL.md:78`); a Reflex skips the router (`plugin/agents/overlord.md:66`).
+- **Mechanical survivors.** ADR-0006 (Where mechanical survived, `docs/adr/0006-intent-based-governance.md:11-16`) keeps four categories mechanical: inter-agent interfaces (report schemas, delegation contracts, reviewer invocation and output contracts), safety rails, exact commands (git, GitHub API, version bump procedures) and version and bump-trigger rules. ADR-0050 decision 4 keeps all four protected.
 - **Locked decisions.** The October 2026 prose reduction locked "No behavior change" and "Pins move with text in the same PR" (`docs/research/2026-10-prose-reduction-handoff.md:143-149`). ADR-0050 reverses the first in part, for retirements only.
 - **Destructive Fix category 3.** `plugin/governance/security-policy.md:65` (Destructive Fix Confirmation Gate): "Disable or bypass validation, linting or tests, including single test cases and assertions".
 - **Pin-authoring contract.** `tests/policy/README.md` states what a `safety-*.json` pin can claim: the pinned words exist in the named files. A fixture may name a file outside `plugin/`; `tests/policy/safety-skill-file-tool-grants.json` pins `docs/skill-authoring.md`.
@@ -25,7 +26,7 @@ Checked at commit `c79f1ab8`, whose `plugin/`, `tools/` and `tests/` equal local
 ## Components
 
 ### Retirement rule in P25
-A new P25 bullet: a rule under `plugin/` is dropped only through Rule Retirement, per ADR-0050, and is entered in the Retirement Log first. The existing bullet "A byte saving never justifies dropping or weakening a rule" stays and governs every other case.
+A new P25 bullet: only a rule under `plugin/` shown to be a model-behavior patch is dropped, and only through Rule Retirement, per ADR-0050, entered in the Retirement Log first. Every other rule is protected. The existing bullet "A byte saving never justifies dropping or weakening a rule" stays and governs every other case.
 
 ### Reason-clause rule in P25
 The bullet "Keep rationale, history and threat models out of rules" is amended: a rule may carry one reason clause, in its own sentence, saying when the rule applies or what it prevents, only where that changes how an agent applies it. History, ADR lineage and threat models stay out of rules.
@@ -84,10 +85,10 @@ Each entry is a `### R<n>: <short rule name>` heading, numbered in order and nev
 A restoration appends its evidence: the date the log signature was seen, and the commit that restored the rule.
 
 ### Pin targets
-`tests/policy/safety-rule-retirement.json` pins, per the pin-authoring contract, the claim-carrying clauses: in P25, that a rule under `plugin/` is dropped only through Rule Retirement (condition and obligation), and that a reason clause is one per rule, in the rule's own sentence, saying when it applies or what it prevents; in `docs/retirement-log.md`, each field label of Retirement Log entry. It claims only that the words exist; meaning rests on review.
+`tests/policy/safety-rule-retirement.json` pins, per the pin-authoring contract, the claim-carrying clauses: in P25, that only a rule under `plugin/` shown to be a model-behavior patch is dropped, through Rule Retirement, and that every other rule is protected (condition and obligation), and that a reason clause is one per rule, in the rule's own sentence, saying when it applies or what it prevents; in `docs/retirement-log.md`, each field label of Retirement Log entry. It claims only that the words exist; meaning rests on review.
 
 ### Audit record format
-A header with the date, the commit audited and the coverage list. Per covered file, a section naming its loaders and Reader Floor, then one row per rule examined: location, a short quote, class (`protected`, `inter-agent contract` or `model-behavior patch`), and verdict. A `protected` or `inter-agent contract` rule has verdict `keep` and is never considered further. A model-behavior patch has verdict `keep`, `retire (waste)` or `replay (outcome)`, with its fault. Coverage: every `*.md` under `plugin/`, skill `references/*.md` and `plugin/skills/_shared/*.md` included; the descriptions in `plugin/references/*.json`, all classed `inter-agent contract`; and the string and template literals of `plugin/workflow-src/`.
+A header with the date, the commit audited and the coverage list. Per covered file, a section naming its loaders and Reader Floor, then one row per rule examined: location, a short quote, class (`protected`, `inter-agent contract` or `model-behavior patch`), and verdict. A row is a `model-behavior patch` only when its fault is named and no protected function applies; a rule not so shown is classed `protected`, with verdict `keep`. A `protected` or `inter-agent contract` rule has verdict `keep` and is never considered further. A model-behavior patch has verdict `keep`, `retire (waste)` or `replay (outcome)`, with its fault. Coverage: every `*.md` under `plugin/`, skill `references/*.md` and `plugin/skills/_shared/*.md` included; the descriptions in `plugin/references/*.json`, all classed `inter-agent contract`; and the string and template literals of `plugin/workflow-src/`.
 
 ### Comparable runs
 Two runs are comparable when they ran the same workflow (a Reflex counts as its own) with the same branch classification and reached the same end: a PR opened, analysis delivered, or blocked. Tokens per run is the sum of input, cache-creation, cache-read and output tokens over the main session log and its subagent logs. Before and after are compared by median per group, with each group's run count shown; a group with fewer than 3 runs on either side is listed with no comparison.
@@ -106,7 +107,7 @@ A file's loaders are every agent whose definition it is or whose definition, del
 ## Lifecycle
 
 ### Rule lifecycle
-Live, then examined by an audit (classed), then for a model-behavior patch either kept, retired with its entry, or held for replay. A held rule is retired only when replay shows no worse outcome. A retired rule whose fault is seen again is restored and its entry marked restored. A restored rule is retired again only after paired replay. Protected Rules and inter-agent contracts stay live.
+Live, then examined by an audit (classed), then for a model-behavior patch either kept, retired with its entry, or held for replay. A held rule is retired only when replay shows no worse outcome. A retired rule whose fault is seen again is restored and its entry marked restored. A restored rule is retired again only after paired replay. A rule not shown to be a patch stays live, as do Protected Rules and inter-agent contracts.
 
 ### Audit lifecycle
 Run by hand, for example after a model generation changes. Each run writes a new dated record; an earlier record is never rewritten.
@@ -135,7 +136,7 @@ A retiring commit lowers the file's budget to its new size. A restoring commit m
 - **A pinned file is edited.** The routing branch runs the policy suite; without it the pin would fire only on the push-to-main full run.
 - **An alias starts resolving to another model.** Floors read as of today go stale; the maintainer re-audits by hand. No automatic trigger exists.
 - **Session logs are missing or their format changes.** The measurement stops and reports the missing field; a group with too few runs shows no comparison rather than a guess.
-- **A protected rule is misclassed as a patch.** The audit record shows every class, so review and the maintainer's veto catch it before any retirement.
+- **A protected rule is misclassed as a patch.** The default is protected, so a rule whose category no example names is kept. The audit record shows every class, and review and the maintainer's veto check each patch row and its named fault before any retirement.
 
 ## Decisions
 
@@ -151,7 +152,7 @@ Taken and listed for veto; strong recommendation. Touches scope: it answers the 
 Taken and listed for veto; strong recommendation. Touches none of the five. The log is `docs/retirement-log.md`, outside runtime-loaded prose, with the entry shape of Retirement Log entry. ADR-0050 decision 5.
 
 ### D4: A dated audit record
-Taken and listed for veto; strong recommendation. Touches scope. One dated record covers every agent definition, skill, governance doc and workflow script source, with each examined rule classed protected, inter-agent contract or model-behavior patch (Audit record format). The audit is a read-only judgment pass, run by hand, using no external audit tooling. ADR-0050 decisions 7 and 8.
+Taken and listed for veto; strong recommendation. Touches scope. One dated record covers every agent definition, skill, governance doc and workflow script source, with each examined rule classed protected, inter-agent contract or model-behavior patch (Audit record format). The default is protected: a rule is a patch only when its fault is named and no protected function applies. The audit is a read-only judgment pass, run by hand, using no external audit tooling. ADR-0050 decisions 4, 7 and 8.
 
 ### D5: Policy pins and pinned-file routing
 Taken and listed for veto; strong recommendation. Touches the merge path: an edit to either pinned file now runs the policy suite. One fixture pins P25's retirement rule, P25's reason-clause rule and the log's entry field labels (Pin targets), and a `tools/validate.sh` branch routes both files (Pinned-file routing). No ADR: fails hard to reverse.
@@ -184,7 +185,7 @@ Each slice runs this repository's gate, `bash tools/validate.sh --changed`, at i
 - **Retirement rule** and **Reason clause:** `tests/policy/safety-rule-retirement.json` pins both P25 bullets, and the routing branch makes the policy suite run on any edit to P25. Bite proof per the pin-authoring contract.
 - **Retirement Log:** the file exists outside `plugin/`, its field labels are pinned, and CHECK 18 does not cover it.
 - **Every cut is logged:** review compares each retiring commit's removed rules with the log entries naming that commit; the maintainer vetoes from the entries.
-- **Protected Rules:** the audit record classes every examined rule, and only model-behavior patches are retired; existing safety fixtures stay green unless an approved pin deletion is listed in an entry.
+- **Protected Rules:** the audit record classes every examined rule, only model-behavior patches with a named fault are retired, and everything else is kept; existing safety fixtures stay green unless an approved pin deletion is listed in an entry.
 - **Pinned rules:** each deleted pin appears in an entry's Pin field with the maintainer's approval, asked under Destructive Fix category 3.
 - **Waste-class evidence:** each `waste` entry names its Fault and Log signature.
 - **Outcome-class evidence:** each `outcome` entry holds paired-replay results on its Reader Floor; none lands without them.
