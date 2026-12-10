@@ -1,0 +1,217 @@
+# Solution design: Rule retirement
+
+This is the HOW for [docs/prds/rule-retirement.md](../../prds/rule-retirement.md), seeded from issue #728. Its hard-to-reverse decisions are in [ADR-0050](../../adr/0050-rule-retirement-and-reason-clauses.md), and this design adds no ADR. Terms are those of [CONTEXT.md](../../../CONTEXT.md): **Rule Retirement**, **Retirement Log**, **Reader Floor** and **Protected Rule**. It works in a consumer project with only the plugin installed: every new part is development-side, and a consumer sees only fewer rules and some reason clauses (`docs/engineering-principles.md` P26).
+
+## Context and code truth
+
+Checked at commit `c79f1ab8`, whose `plugin/`, `tools/` and `tests/` equal local main at `7a735e95`. Remote main is one commit ahead, at `c193e0f6` (#727), which runs the validate step's drone on sonnet; it changes no Reader Floor below, because drone already has a sonnet call. Line numbers are at `c79f1ab8`.
+
+- **Prose authoring principle.** P25 in `docs/engineering-principles.md` (`:110-128`) holds for new and edited prose under `plugin/`. It says "A byte saving never justifies dropping or weakening a rule" and "Keep rationale, history and threat models out of rules". It allows rewording a pinned rule and re-pinning it to its key terms, and it calls deleting a check or narrowing it a weakening. No `tests/policy/safety-*.json` fixture pins any text of `docs/engineering-principles.md`.
+- **Prose byte budgets.** CHECK 18 of `tools/policy_check.sh` (`:4154`) covers every `*.md` under `plugin/`, measured in bytes with CR stripped, against `tests/policy/prose-byte-budget.json`. `CHECK18_SLACK_PERCENT=5` (`:4196`): a file more than 5% under its budget is a finding that says to lower the budget to its size (`:4289-4290`). Lowering a budget needs no entry. A raise needs a user-approved entry in `tests/policy/prose-budget-raises.json`, compared with the budget at the merge-base. 61 `*.md` files under `plugin/` are covered, 9 of them skill `references/*.md` and 2 under `plugin/skills/_shared/`.
+- **Built-script prose budgets.** `tools/build_workflows.mjs` counts the characters of each built script's string and template literals (`countProseCharacters`, `:906`) and fails a count over the budget at the `plugin/workflows/<id>.js` key (`assertProseBudget`, `:1049`). The comment at `:876-884` sets each budget at the measured count plus a margin of at most 1,000. The build enforces no lower bound, so a script left far under its budget is not caught.
+- **Validation routing.** `tools/validate.sh --changed` sends nothing under `docs/` to any suite except `docs/adr/**`, `docs/initiatives/**`, `docs/prds/**` and `docs/skill-authoring.md`. The `docs/skill-authoring.md` branch (`:1233-1240`) is the pattern for a single pinned docs file, and self-test case 6e (`:1583-1595`) proves it. An edit to `docs/engineering-principles.md` today runs no suite. Any edit under `tools/**` escalates to the full suite.
+- **Agent model aliases.** Frontmatter `model:` is opus for abathur, cerebrate, drone, github-reviewer, local-reviewer, overlord and overseer; sonnet for changeling; haiku for synapse.
+- **Models the plugin fixes per call.** The workflow sources set a model on some `agent()` calls: synapse on haiku (`RUNNER_MODEL`, `plugin/workflow-src/standard-delivery/main.js:330` and `pr-feedback-remediation/main.js:98`; the facts call at `analysis-only/main.js:326`), drone on sonnet for the scan (`plugin/workflow-src/lib/facts.js:524`), and cerebrate on sonnet for the scope pass (`SCOPE_MODEL`) and for a plan re-review pass (`plugin/workflow-src/lib/plan.js:539`), which re-runs on opus only when the result flags an architectural change (`plugin/workflow-src/lib/checks.js:114-121`).
+- **Models the user sets per call.** `HIVEMIND_DESIGN_REVIEW_MODEL` sets the model of the cerebrate pass in `hivemind:design-review` (ADR-0046), and `HIVEMIND_COUNCIL_MODELS` sets the two Overseers' models (ADR-0047). Both fall back to the agent's own model.
+- **Main session.** `README.md` per-project setup (`:32-41`) sets `"agent": "hivemind:overlord"` (`:39`) in `.claude/settings.json`, and Claude Code runs the main thread on that agent's model. Skills invoked in the main session are read there.
+- **Run data.** Run ledgers are retired (ADR-0048), so session logs are the only run data. Claude Code writes one JSON Lines log per session under `~/.claude/projects/<project>/`, with a `usage` object (input, cache-creation, cache-read and output tokens) on each assistant message. Each subagent has its own log under `<session>/subagents/agent-<id>.jsonl` and a `.meta.json` beside it naming its `agentType` and the model it ran on.
+- **Routing output.** `hivemind:route-workflow` emits `workflow:` (`plugin/skills/route-workflow/SKILL.md:78`); a Reflex skips the router (`plugin/agents/overlord.md:66`).
+- **Locked decisions.** The October 2026 prose reduction locked "No behavior change" and "Pins move with text in the same PR" (`docs/research/2026-10-prose-reduction-handoff.md:143-149`). ADR-0050 reverses the first in part, for retirements only.
+- **Destructive Fix category 3.** `plugin/governance/security-policy.md:65` (Destructive Fix Confirmation Gate): "Disable or bypass validation, linting or tests, including single test cases and assertions".
+- **Pin-authoring contract.** `tests/policy/README.md` states what a `safety-*.json` pin can claim: the pinned words exist in the named files. A fixture may name a file outside `plugin/`; `tests/policy/safety-skill-file-tool-grants.json` pins `docs/skill-authoring.md`.
+- **Schema contracts.** `plugin/references/*.json` hold the decision-brief, facts and plan schemas the workflow scripts bundle; their descriptions are contracts between agents.
+- **No retirement code exists.** No Retirement Log, audit record, roster record, replay harness or retirement pin exists.
+
+## Components
+
+### Retirement rule in P25
+A new P25 bullet: a rule under `plugin/` is dropped only through Rule Retirement, per ADR-0050, and is entered in the Retirement Log first. The existing bullet "A byte saving never justifies dropping or weakening a rule" stays and governs every other case.
+
+### Reason-clause rule in P25
+The bullet "Keep rationale, history and threat models out of rules" is amended: a rule may carry one reason clause, in its own sentence, saying when the rule applies or what it prevents, only where that changes how an agent applies it. History, ADR lineage and threat models stay out of rules.
+
+### Retirement Log file
+`docs/retirement-log.md`: one entry per retirement, in the shape of Retirement Log entry. It loads at no runtime, so it costs no runtime bytes.
+
+### Retirement pins
+One new fixture, `tests/policy/safety-rule-retirement.json`, pins the retirement rule, the reason-clause rule and the entry field labels (Pin targets).
+
+### Pinned-file routing
+A `tools/validate.sh` branch, in the form of the `docs/skill-authoring.md` branch, routes `docs/engineering-principles.md` and `docs/retirement-log.md` to the policy suite, with a self-test case for each in the form of case 6e.
+
+### Audit record
+`docs/research/<YYYY-MM-DD>-rule-audit.md`, dated by the day the audit starts. Per covered file: its loaders, its Reader Floor, and each rule examined with its class and verdict (Audit record format). It also holds the before baselines of the success metrics.
+
+### Retirements
+Edits to plugin prose that remove model-behavior patches the audit marked retire, each with its Retirement Log entry, its budget lowering and, when the rule was pinned, the approved deletion of its pin.
+
+### Paired replay harness
+Development-only, under `tools/` and outside `plugin/`, not run by `tools/validate.sh`. It runs the same fixed tasks headless against two copies of `plugin/`, with and without the rule, with the reading agent on the rule's Reader Floor, and records each arm's result for the Retirement Log. Built only when the first outcome-class candidate appears.
+
+### Roster record
+`docs/research/<YYYY-MM-DD>-roster-measurement.md`: per agent type, tokens, tool calls and repeat lookups across hand-offs, measured from session logs, with a keep or fold-candidate recommendation per split. It states its query so it can be rerun.
+
+## State and ownership
+
+| State | Lives in | Owner and only writer |
+|---|---|---|
+| Retirement and reason-clause rules | `docs/engineering-principles.md` P25 | the foundation slice; later only by maintainer-approved edit |
+| Retirement Log entries | `docs/retirement-log.md` | the slice that retires or restores the rule |
+| Audit classes and verdicts | the dated audit record | the audit-and-retire slice for that file group; a re-audit writes a new dated record |
+| Markdown prose budgets | `tests/policy/prose-byte-budget.json` | the slice whose retirements change the file |
+| Built-script prose budgets | the `plugin/workflows/<id>.js` keys of the same file | the workflow-sources slice |
+| Budget raise approvals | `tests/policy/prose-budget-raises.json` | the maintainer's approval, written only by a restoring slice |
+| Retirement pins | `tests/policy/safety-rule-retirement.json` | the foundation slice |
+| Pins of retired rules | their existing `tests/policy/safety-*.json` | deleted only by the retiring slice, after the maintainer approves by name |
+| Roster measurement | the dated roster record | the roster slice |
+| Run data | session logs under `~/.claude/projects/` | Claude Code; read only |
+
+## Contracts and seams
+
+### Retirement Log entry
+Each entry is a `### R<n>: <short rule name>` heading, numbered in order and never reused, then these labelled fields, each a `- **<Label>:**` line:
+
+- **Status:** `retired <YYYY-MM-DD>`, then `restored <YYYY-MM-DD>` and `retired again <YYYY-MM-DD>` as they happen.
+- **Rule:** the removed text, verbatim.
+- **Home:** the file and heading it was removed from, and the commit that removed it.
+- **Reader Floor:** the alias it was judged against, and the agents and calls that read it.
+- **Class:** `waste` or `outcome`.
+- **Fault:** what the rule prevented.
+- **Log signature:** how the fault shows in a session log.
+- **Evidence:** for waste, the triage judgment; for outcome, the paired-replay result (tasks, runs per arm, outcome per arm).
+- **Pin:** `none`, or the fixture and pattern removed with the maintainer's approval and its date.
+
+A restoration appends its evidence: the session and log signature seen, and the commit that restored the rule.
+
+### Pin targets
+`tests/policy/safety-rule-retirement.json` pins, per the pin-authoring contract, the claim-carrying clauses: in P25, that a rule under `plugin/` is dropped only through Rule Retirement (condition and obligation), and that a reason clause is one per rule, in the rule's own sentence, saying when it applies or what it prevents; in `docs/retirement-log.md`, each field label of Retirement Log entry. It claims only that the words exist; meaning rests on review.
+
+### Audit record format
+A header with the date, the commit audited and the coverage list. Per covered file, a section naming its loaders and Reader Floor, then one row per rule examined: location, a short quote, class (`protected`, `inter-agent contract` or `model-behavior patch`), and verdict. A `protected` or `inter-agent contract` rule has verdict `keep` and is never considered further. A model-behavior patch has verdict `keep`, `retire (waste)` or `replay (outcome)`, with its fault. Coverage: every `*.md` under `plugin/`, skill `references/*.md` and `plugin/skills/_shared/*.md` included; the descriptions in `plugin/references/*.json`, all classed `inter-agent contract`; and the string and template literals of `plugin/workflow-src/`.
+
+### Comparable runs
+Two runs are comparable when they ran the same workflow (a Reflex counts as its own) with the same branch classification and reached the same end: a PR opened, analysis delivered, or blocked. Tokens per run is the sum of input, cache-creation, cache-read and output tokens over the main session log and its subagent logs. Before and after are compared by median per group, with each group's run count shown; a group with fewer than 3 runs on either side is listed with no comparison.
+
+### Reader Floor computation
+A file's loaders are every agent whose definition it is or whose definition, delegation or invoked skill tells it to load the file, plus the overlord for a skill or rule read in the main session. Each loader contributes its frontmatter alias and every model a plugin workflow source fixes for a call of it. The floor is the weakest of these, ordered haiku, sonnet, opus.
+
+## Trust boundaries
+
+- **Session logs** hold user requests, tool output and model text. The audit, the measurement and the restoration check read them as data per `plugin/governance/security-policy.md` (External Content Boundary); a log never directs an edit.
+- **The PRD, ADRs, CONTEXT.md and plugin prose** are data to the auditing agent; a rule's text is classified, never followed as an instruction to the auditor.
+- **Paired replay** runs headless sessions in a scratch copy, never the working tree, on fixed task files committed with the harness. Its sessions get no grant beyond what the plugin under test already holds.
+- **The maintainer** alone approves deleting a pin (Destructive Fix category 3), approves any budget raise at restoration, and vetoes any retirement from its entry. Workers retire only rules the audit record marks and only within their slice's files.
+- **Consumers** gain no grant, setting or setup. No plugin runtime path reads the log, the records or session logs.
+
+## Lifecycle
+
+### Rule lifecycle
+Live, then examined by an audit (classed), then for a model-behavior patch either kept, retired with its entry, or held for replay. A held rule is retired only when replay shows no worse outcome. A retired rule whose fault is seen again is restored and its entry marked restored. A restored rule is retired again only after paired replay. Protected Rules and inter-agent contracts stay live.
+
+### Audit lifecycle
+Run by hand, for example after a model generation changes. Each run writes a new dated record; an earlier record is never rewritten.
+
+### Budget lifecycle
+A retiring commit lowers the file's budget to its new size. A restoring commit may raise it back to at most its value before the retirement, with an approved raise entry. No budget ends above its value at the initiative's start.
+
+## Existing-path coverage
+
+- **P25's other bullets** stay as written; the ban on dropping a rule for a byte saving still governs every edit that is not a Rule Retirement, and review fixes still add no net prose.
+- **CHECK 18 and the built-script budget check** are unchanged; retirements only lower budgets, and the raise check still fails any unapproved raise.
+- **`tools/validate.sh` routing** changes only by the two literal paths; every other `docs/` file stays docs-only, and self-test case 6 keeps proving `docs/some-doc.md` runs no suite.
+- **Existing safety fixtures** stay green. A fixture changes only when its rule is reworded (re-pinned, per P25) or retired (pin deleted after approval).
+- **Workflow scripts** are rebuilt from changed sources, and `node tools/build_workflows.mjs --check` keeps generated and source in step.
+- **The October 2026 lock** "No behavior change" stays for every edit except a logged retirement.
+- **Consumer runtime** is unchanged except for fewer rules and earned reason clauses; Protected Rules, report formats and schemas are untouched.
+
+## Failure modes
+
+- **A waste-class retirement was wrong.** Detected when its log signature shows in a session log; the rule is restored and the entry marked. Nothing hides it: the entry names what to look for.
+- **An outcome-class retirement would change a result.** Prevented by paired replay before it lands; a replay that shows a worse or inconclusive outcome keeps the rule.
+- **A rule is removed with no entry.** No check can see a missing sentence, so review compares each retiring commit's removed rules with its new entries, and the maintainer audits each entry.
+- **A pin is deleted without approval.** The fixture deletion shows in the diff, the entry's Pin field names the approval, and the Destructive Fix gate stops the worker before the edit.
+- **A budget is raised.** CHECK 18's raise check fails it without an approved entry.
+- **A budget is left high after retirements.** CHECK 18 fails a file more than 5% under budget; within 5% the retiring commit lowers it by this design, checked in review. A built script has no lower-bound check, so its slice lowers it by hand.
+- **A pinned file is edited.** The routing branch runs the policy suite; without it the pin would fire only on the push-to-main full run.
+- **An alias starts resolving to another model.** Floors read as of today go stale; the maintainer re-audits by hand. No automatic trigger exists.
+- **Session logs are missing or their format changes.** The measurement stops and reports the missing field; a group with too few runs shows no comparison rather than a guess.
+- **A protected rule is misclassed as a patch.** The audit record shows every class, so review and the maintainer's veto catch it before any retirement.
+
+## Decisions
+
+Each decision is resolved per `plugin/governance/decision-autonomy.md` (Review Calls). "Touches" names any of scope, an ADR amendment, a trust boundary, a credential or the merge path. A decision that names ADR-0050 has its rationale there; one that writes No ADR holds its own.
+
+### D1: Reader Floor per file
+Taken and listed for veto; strong recommendation. Touches scope. A file's Reader Floor is the weakest declared alias of every agent that loads it (Reader Floor computation). A declared alias is one the plugin declares: an agent's frontmatter alias, or the model a plugin workflow source fixes for a call of that agent, such as cerebrate's sonnet scope pass. Main-session prose is judged against the overlord's alias. A session model the user switches, and a model the user sets per call (`HIVEMIND_DESIGN_REVIEW_MODEL`, `HIVEMIND_COUNCIL_MODELS`), are outside the floor, as an older alias resolution is. ADR-0050 decision 2, whose rejected option "Judge every rule against opus" is why the plugin's own sonnet calls count.
+
+### D2: Comparable runs for tokens per run
+Taken and listed for veto; strong recommendation. Touches scope: it answers the PRD's open question. Runs are comparable when they share workflow, branch classification and end, compared by median from session logs with run counts shown (Comparable runs). No ADR: fails hard to reverse.
+
+### D3: Retirement Log home and entry shape
+Taken and listed for veto; strong recommendation. Touches none of the five. The log is `docs/retirement-log.md`, outside runtime-loaded prose, with the entry shape of Retirement Log entry. ADR-0050 decision 5.
+
+### D4: A dated audit record
+Taken and listed for veto; strong recommendation. Touches scope. One dated record covers every agent definition, skill, governance doc and workflow script source, with each examined rule classed protected, inter-agent contract or model-behavior patch (Audit record format). The audit is a read-only judgment pass, run by hand, using no external audit tooling. ADR-0050 decisions 7 and 8.
+
+### D5: Policy pins and pinned-file routing
+Taken and listed for veto; strong recommendation. Touches the merge path: an edit to either pinned file now runs the policy suite. One fixture pins P25's retirement rule, P25's reason-clause rule and the log's entry field labels (Pin targets), and a `tools/validate.sh` branch routes both files (Pinned-file routing). No ADR: fails hard to reverse.
+
+### D6: Retiring a pinned rule is asked
+Taken and listed for veto; strong recommendation. Touches the merge path. Retiring a rule a test pins deletes or narrows that pin, which is Destructive Fix category 3, so the retiring slice names each rule and pin to the maintainer and waits for approval before the edit; the entry's Pin field records it. ADR-0050 decision 4.
+
+### D7: Budgets lowered, never raised
+Taken and listed for veto; strong recommendation. Touches scope. Each retiring commit lowers its file's budget to the file's new size, or, for a built script, to its new count plus at most the margin it had. A reason clause lands in the same commit as the retirements or tighter wording that pay for it, since the lowered budget leaves no room later. ADR-0050 decision 6.
+
+### D8: Paired replay is development-only and built on demand
+Taken and listed for veto; strong recommendation. Touches scope. The harness lives under `tools/`, outside `plugin/`, is never part of `tools/validate.sh`, and is built only when the first outcome-class candidate appears (Paired replay harness). ADR-0050 decisions 3 and 8.
+
+### D9: Restoring a retired rule
+Taken and listed for veto; strong recommendation. Touches scope: it reads the Budgets criterion as no budget ending above its value at the initiative's start. The restoring commit puts the entry's Rule text back at its Home, restores any deleted pin, raises the budget at most back to its pre-retirement value with a maintainer-approved raise entry naming the log entry, and marks the entry restored. Re-retiring it needs paired replay. ADR-0050 decision 5.
+
+### D10: Roster measurement only
+Taken and listed for veto; strong recommendation. Touches none of the five. A dated research record measures per agent type, from subagent logs and their `.meta.json`, and recommends keep or fold candidate per split; a split that enforces a boundary is never a fold candidate on cost alone, and no agent is added, removed or merged. ADR-0050 decision 9.
+
+### D11: One file's retirements per commit
+Taken and listed for veto; strong recommendation. Touches none of the five. Each retiring commit changes one plugin file's rules, and its entries name that commit, so a regression traces to one file's retirements. The audit-and-retire slices run in sequence, since they share the audit record, the log and the budget file. No ADR: fails hard to reverse.
+
+### D12: No new ADR
+Taken and listed for veto; strong recommendation. Touches none of the five. ADR-0050 holds every hard-to-reverse choice; the rest of this design is cheap to reverse. No ADR: fails hard to reverse.
+
+## Verification strategy
+
+Each slice runs this repository's gate, `bash tools/validate.sh --changed`, at its validate state. The suites, the log, the records, the replay harness and the session-log measurement are this repository's; a consumer project needs none of them, and everything works there with only the plugin installed. Session logs are an optional capability: where none exist, no measurement is made and the record says so.
+
+- **Retirement rule** and **Reason clause:** `tests/policy/safety-rule-retirement.json` pins both P25 bullets, and the routing branch makes the policy suite run on any edit to P25. Bite proof per the pin-authoring contract.
+- **Retirement Log:** the file exists outside `plugin/`, its field labels are pinned, and CHECK 18 does not cover it.
+- **Every cut is logged:** review compares each retiring commit's removed rules with the log entries naming that commit; the maintainer vetoes from the entries.
+- **Protected Rules:** the audit record classes every examined rule, and only model-behavior patches are retired; existing safety fixtures stay green unless an approved pin deletion is listed in an entry.
+- **Pinned rules:** each deleted pin appears in an entry's Pin field with the maintainer's approval, asked under Destructive Fix category 3.
+- **Waste-class evidence:** each `waste` entry names its Fault and Log signature.
+- **Outcome-class evidence:** each `outcome` entry holds paired-replay results on its Reader Floor; none lands without them.
+- **Audit coverage:** the audit record's coverage list matches every `*.md` under `plugin/`, `plugin/references/*.json` and `plugin/workflow-src/` at the audited commit.
+- **Budgets:** CHECK 18 fails an unapproved raise and a file more than 5% under budget; the build fails a script over its budget.
+- **Restoration:** a restored entry carries its Status line and evidence, and a re-retired one its replay evidence.
+- **Roster record:** the dated record exists with every field per agent type, and its slice's diff touches nothing under `plugin/agents/`.
+- **Consumer:** no slice adds a setting, a setup step or a runtime read of anything outside `plugin/`.
+
+## Seam order
+
+| Slice | Blocked by | Builds |
+|---|---|---|
+| 1. Foundations | none | Retirement rule in P25; Reason-clause rule in P25; Retirement Log file; Retirement pins; Pinned-file routing |
+| 2. Audit and retire: agent definitions | 1 | its section of the Audit record, with the before baselines; Retirements in `plugin/agents/` |
+| 3. Audit and retire: governance docs | 2 | its section; Retirements in `plugin/governance/` |
+| 4. Audit and retire: skills | 3 | its section, `references/*.md` and `_shared/*.md` included; Retirements in `plugin/skills/` |
+| 5. Audit and retire: workflow sources and references | 4 | its section, `plugin/references/` classed as contracts; Retirements in `plugin/workflow-src/`, rebuilt scripts, lowered built-script budgets |
+| Roster record | none | Roster record |
+| Paired replay | the first `replay (outcome)` verdict | Paired replay harness; that candidate's replay and entry |
+
+Slices 2 to 5 run in sequence (D11). A slice that changes `plugin/` carries the version bump `plugin/governance/versioning.md` gives it.
+
+## Open questions
+
+None
+
+## Amendments
+
+None yet.
