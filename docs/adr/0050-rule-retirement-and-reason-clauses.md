@@ -19,7 +19,7 @@ Today:
 ## Decision
 
 1. **Rule Retirement is the only way to drop a rule under `plugin/`.** P25 gains that rule; its ban on dropping a rule for a byte saving stays for every other case.
-2. **Reader Floor.** A rule is judged against the weakest model that reads it, as the aliases resolve today. Consumers whose aliases resolve to older models are not supported for this purpose.
+2. **Reader Floor.** A rule is judged against the weakest model the plugin declares for the rule's readers, as the aliases resolve today. A model the user sets per call or per setting (`HIVEMIND_COUNCIL_MODELS`, `HIVEMIND_DESIGN_REVIEW_MODEL`) is not covered. Consumers whose aliases resolve to older models are not supported for this purpose.
 3. **Evidence is tiered by what a wrong retirement costs.** Waste only (tokens or time): retire on triage judgment, with the fault the rule prevented and its session-log signature named in the entry. Possible wrong result: paired replay first, the same fixed tasks with and without the rule on the rule's Reader Floor.
 4. **Protected Rules are decided by what a rule does, not by whether a test pins it, and the set fails closed.** Only a model-behavior patch is retirable: a rule that only steers how a model reasons, sequences, judges or phrases, where the audit can name the fault it prevented. Every other rule is a Protected Rule, and a rule the audit cannot show to be a patch is protected. Protected functions include, as examples that need no closed list: a safety rail, a security or trust boundary, an always-ask decision, commit authority, an exact command (git, GitHub API, version bump), a version or bump-trigger rule, text a script parses, and a report, schema, delegation, invocation or output contract between agents. These are ADR-0006's Where mechanical survived. A function missing from the list protects nothing less. Retiring a pinned rule removes its pin, which is Destructive Fix category 3, so each such retirement is named to the maintainer and asked.
 5. **The Retirement Log is one durable record under `docs/`, outside runtime-loaded prose.** It holds one entry per retirement: the rule's text and home, its Reader Floor, waste or outcome class, the fault and its log signature, the evidence. A retired rule whose fault recurs is restored and its entry marked; a restored rule is retired again only after paired replay.
@@ -45,9 +45,10 @@ Today:
 ## Consequences
 
 - Plugin prose can shrink as models improve, and byte budgets are lowered as retirements land.
-- The October 2026 lock "No behavior change" is reversed in part, for retirements only and only through the Retirement Log.
+- The October 2026 locks "No behavior change" and "Pins move with text in the same PR" (never delete a pin without re-homing the rule it guards) are reversed for logged retirements only, through the Retirement Log.
 - Protected Rules mostly go without reason clauses, because their files have nothing to retire; adding them needs a separately approved budget raise.
 - A consumer on an older Claude Code version, whose aliases resolve to older models, may see a retired rule's fault.
+- A model the user sets per call or per setting is outside the Reader Floor and may see a retired rule's fault.
 - Outcome-class retirements cost tokens and a development-only harness before they land.
 - Each pinned-rule retirement costs one maintainer decision.
 - A rule the audit cannot class is kept, so a gap costs a missed retirement, never a wrong one.

@@ -141,7 +141,7 @@ _Avoid_: pruning, cleanup
 The durable record of retired rules, one entry per retirement: the rule's text and home, the **Reader Floor** it was judged against, whether a wrong retirement would waste effort or change an outcome, the fault the rule prevented and how to recognise it in a session log, and the evidence. A rule is restored from it when its fault recurs.
 
 **Reader Floor**:
-The weakest model that reads a given rule, as the agents' model aliases resolve today. A rule is judged for retirement against its **Reader Floor**, not against the strongest model.
+The weakest model the plugin declares for a rule's readers, as the agents' model aliases resolve today. A model the user sets per call or per setting is not covered. A rule is judged for retirement against its **Reader Floor**, not against the strongest model.
 
 **Protected Rule**:
 A rule that **Rule Retirement** never considers: every rule not shown to be a patch for a model's behavior that its reader no longer needs. Decided by what the rule does and not by whether a test pins it. Examples include a safety rail, a security or trust boundary, an always-ask decision, commit authority, an exact command, a version or bump rule, text a script parses, and a report, schema, delegation, invocation or output contract between agents.

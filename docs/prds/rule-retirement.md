@@ -47,14 +47,14 @@ Three linked deliveries.
 
 ## Implementation Decisions
 
-- **Reader Floor.** A rule is judged against the weakest model that reads it, as the agents' model aliases resolve today. A rule several agents read is judged against the weakest of them. Consumers whose aliases resolve to older models are not supported for this purpose.
+- **Reader Floor.** A rule is judged against the weakest model the plugin declares for the rule's readers, as the aliases resolve today, with a user-set model not covered. Consumers whose aliases resolve to older models are not supported for this purpose.
 - **Evidence is tiered by consequence.** A wrong retirement that only wastes tokens or time goes on triage judgment with a named fault and log signature. A wrong retirement that could produce a wrong result needs paired replay first.
 - **Protection is by function, not by pin.** A rule not shown to be a model-behavior patch is protected. A test pin does not protect a rule. Retiring a pinned rule removes its pin, which is a destructive fix the maintainer is asked about by name.
 - **Homes.** The retirement rule lives in the prose authoring principle. The Retirement Log is a durable record outside runtime-loaded prose, so it costs no runtime bytes. ADR-0050 holds the decision and its rejected alternatives.
 - **Reason clauses are earned and self-funded.** A rule gets a clause only where the reason changes how an agent applies it at an edge. A file must still fit its existing byte budget, so its own retirements or tighter wording pay for its clauses.
 - **Audit is a read-only judgment pass.** It depends on no external audit tooling; such tooling is optional input where it exists.
 - **Paired replay is development-only.** It is not part of the plugin and is built when the first outcome-class candidate appears.
-- **Traceability.** Retirements land in batches small enough that a regression traces to one file's retirements.
+- **Traceability.** A regression traces through its Retirement Log entry, whose home names the file, the heading and the pull request that removed the rule. The removing commit is found after merge from the rule text. A pull request need not hold only one file's retirements.
 - **Ordering.** The retirement rule and the Retirement Log exist before the first retirement.
 - **Re-audit is by hand.** The maintainer runs it, for example after a model generation changes. Nothing triggers it automatically.
 - **Roster.** A split that enforces a boundary is never a fold candidate on cost alone.
@@ -89,7 +89,7 @@ Three linked deliveries.
 
 ## Further Notes
 
-- **Reverses a locked decision in part.** The October 2026 prose reduction locked "no behavior change" and kept rationale out of rules. This initiative reverses both in the bounded ways above; ADR-0050 records why.
+- **Reverses locked decisions in part.** The October 2026 prose reduction locked "no behavior change" and never deleting a pin without re-homing the rule it guards. This initiative reverses both in part, for logged retirements only. Its reason clauses also relax the prose authoring principle's rule that keeps rationale out of rules. ADR-0050 records why.
 - **Protected Rules and reason clauses.** Because clauses are self-funded and a Protected Rule's file has nothing to retire, Protected Rules mostly go without reason clauses. Adding them needs a separately approved budget raise.
 - **Run data.** Run ledgers are retired (ADR-0048), so session logs are the only run data for evidence and measurement.
 - **Audit tooling.** The source analysis names prompt and harness audit commands. They were not confirmed to exist in the current Claude Code version, so nothing here depends on them.

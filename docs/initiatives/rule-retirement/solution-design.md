@@ -14,7 +14,7 @@ Checked at commit `c79f1ab8`, whose `plugin/`, `tools/` and `tests/` equal local
 - **Models the plugin fixes per call.** The workflow sources set a model on some `agent()` calls: synapse on haiku (`RUNNER_MODEL`, `plugin/workflow-src/standard-delivery/main.js:330` and `pr-feedback-remediation/main.js:98`; the facts call at `analysis-only/main.js:326`), drone on sonnet for the scan (`plugin/workflow-src/lib/facts.js:524`), and cerebrate on sonnet for the scope pass (`SCOPE_MODEL`) and for a plan re-review pass (`plugin/workflow-src/lib/plan.js:539`), which re-runs on opus only when the result flags an architectural change (`plugin/workflow-src/lib/checks.js:114-121`).
 - **Models the user sets per call.** `HIVEMIND_DESIGN_REVIEW_MODEL` sets the model of the cerebrate pass in `hivemind:design-review` (ADR-0046), and `HIVEMIND_COUNCIL_MODELS` sets the two Overseers' models (ADR-0047). Both fall back to the agent's own model.
 - **Main session.** `README.md` per-project setup (`:32-41`) sets `"agent": "hivemind:overlord"` (`:39`) in `.claude/settings.json`, and Claude Code runs the main thread on that agent's model. Skills invoked in the main session are read there.
-- **Run data.** Run ledgers are retired (ADR-0048), so session logs are the only run data. Claude Code writes one JSON Lines log per session under `~/.claude/projects/<project>/`, with a `usage` object (input, cache-creation, cache-read and output tokens) on each assistant message. Each subagent has its own log under `<session>/subagents/agent-<id>.jsonl` and a `.meta.json` beside it naming its `agentType` and the model it ran on.
+- **Run data.** Run ledgers are retired (ADR-0048), so session logs are the only run data. Claude Code writes one JSON Lines log per session under `~/.claude/projects/<project>/`, with a `usage` object (input, cache-creation, cache-read and output tokens) on each assistant message. Each subagent has its own log under `<session>/subagents/agent-<id>.jsonl` and a `.meta.json` beside it naming its `agentType` and the model it ran on. An agent a workflow script starts logs to `<session>/subagents/workflows/wf_<id>/agent-<id>.jsonl`, and its `.meta.json` also names `workflowPhase`. One API response is written as several lines that share one `message.id` and repeat its `usage`.
 - **Routing output.** `hivemind:route-workflow` emits `workflow:` (`plugin/skills/route-workflow/SKILL.md:78`); a Reflex skips the router (`plugin/agents/overlord.md:66`).
 - **Mechanical survivors.** ADR-0006 (Where mechanical survived, `docs/adr/0006-intent-based-governance.md:11-16`) keeps four categories mechanical: inter-agent interfaces (report schemas, delegation contracts, reviewer invocation and output contracts), safety rails, exact commands (git, GitHub API, version bump procedures) and version and bump-trigger rules. ADR-0050 decision 4 keeps all four protected.
 - **Locked decisions.** The October 2026 prose reduction locked "No behavior change" and "Pins move with text in the same PR" (`docs/research/2026-10-prose-reduction-handoff.md:143-149`). ADR-0050 reverses the first in part, for retirements only.
@@ -47,10 +47,10 @@ A `tools/validate.sh` branch, in the form of the `docs/skill-authoring.md` branc
 Edits to plugin prose that remove model-behavior patches the audit marked retire, each with its Retirement Log entry, its budget lowering and, when the rule was pinned, the approved deletion of its pin.
 
 ### Paired replay harness
-Development-only, under `tools/` and outside `plugin/`, not run by `tools/validate.sh`. It runs the same fixed tasks headless against two copies of `plugin/`, with and without the rule, with the reading agent on the rule's Reader Floor, and records each arm's result for the Retirement Log. Built only when the first outcome-class candidate appears.
+Development-only, under `tools/` and outside `plugin/`, not run by `tools/validate.sh`. It runs the same fixed tasks headless against two copies of `plugin/`, with and without the rule, with the reading agent on the rule's Reader Floor, and records each arm's result for the Retirement Log. Built only when the first outcome-class candidate appears. Its pass rule is set before the first replay: a fixed number of runs per arm, at least 3, and no worse means the without-rule arm passes each task's fixed check at least as often as the with-rule arm. A worse or inconclusive result keeps the rule.
 
 ### Roster record
-`docs/research/<YYYY-MM-DD>-roster-measurement.md`: per agent type, tokens, tool calls and repeat lookups across hand-offs, measured from session logs, with a keep or fold-candidate recommendation per split. It states its query so it can be rerun.
+`docs/research/<YYYY-MM-DD>-roster-measurement.md`: per agent type, tokens, tool calls and repeat lookups across hand-offs, measured from session logs, with a keep or fold-candidate recommendation per split. A repeat lookup is the same path read or searched by two agents in one run. Its query reads every `agent-*.jsonl` under `subagents/` recursively, `workflows/wf_<id>/` included, and counts `usage` once per `message.id`. It states its query so it can be rerun.
 
 ## State and ownership
 
@@ -65,6 +65,7 @@ Development-only, under `tools/` and outside `plugin/`, not run by `tools/valida
 | Retirement pins | `tests/policy/safety-rule-retirement.json` | the foundation slice |
 | Pins of retired rules | their existing `tests/policy/safety-*.json` | deleted only by the retiring slice, after the maintainer approves by name |
 | Roster measurement | the dated roster record | the roster slice |
+| After values | the dated after-measurement record | the maintainer, by hand |
 | Run data | session logs under `~/.claude/projects/` | Claude Code; read only |
 
 ## Contracts and seams
@@ -91,7 +92,7 @@ A restoration appends its evidence: the date the log signature was seen, and the
 A header with the date, the commit audited and the coverage list. Per covered file, a section naming its loaders and Reader Floor, then one row per rule examined: location, a short quote, class (`protected`, `inter-agent contract` or `model-behavior patch`), and verdict. A row is a `model-behavior patch` only when its fault is named and no protected function applies; a rule not so shown is classed `protected`, with verdict `keep`. A `protected` or `inter-agent contract` rule has verdict `keep` and is never considered further. A model-behavior patch has verdict `keep`, `retire (waste)` or `replay (outcome)`, with its fault. Coverage: every `*.md` under `plugin/`, skill `references/*.md` and `plugin/skills/_shared/*.md` included; the descriptions in `plugin/references/*.json`, all classed `inter-agent contract`; and the string and template literals of `plugin/workflow-src/`.
 
 ### Comparable runs
-Two runs are comparable when they ran the same workflow (a Reflex counts as its own) with the same branch classification and reached the same end: a PR opened, analysis delivered, or blocked. Tokens per run is the sum of input, cache-creation, cache-read and output tokens over the main session log and its subagent logs. Before and after are compared by median per group, with each group's run count shown; a group with fewer than 3 runs on either side is listed with no comparison.
+Two runs are comparable when they ran the same workflow (a Reflex counts as its own) with the same branch classification and reached the same end: a PR opened, analysis delivered, or blocked. Tokens per run is the sum of input, cache-creation, cache-read and output tokens over the main session log and every `agent-*.jsonl` under its `subagents/` directory, read recursively so `workflows/wf_<id>/` is included, counting `usage` once per `message.id`. Before and after are compared by median per group, with each group's run count shown; a group with fewer than 3 runs on either side is listed with no comparison.
 
 ### Reader Floor computation
 A file's loaders are every agent whose definition it is or whose definition, delegation or invoked skill tells it to load the file, plus the overlord for a skill or rule read in the main session. Each loader contributes its frontmatter alias and every model a plugin workflow source fixes for a call of it. The floor is the weakest of these, ordered haiku, sonnet, opus.
@@ -110,7 +111,7 @@ A file's loaders are every agent whose definition it is or whose definition, del
 Live, then examined by an audit (classed), then for a model-behavior patch either kept, retired with its entry, or held for replay. A held rule is retired only when replay shows no worse outcome. A retired rule whose fault is seen again is restored and its entry marked restored. A restored rule is retired again only after paired replay. A rule not shown to be a patch stays live, as do Protected Rules and inter-agent contracts.
 
 ### Audit lifecycle
-Run by hand, for example after a model generation changes. Each run writes a new dated record; an earlier record is never rewritten.
+Run by hand, for example after a model generation changes. Each run writes a new dated record; an earlier record is never rewritten. Each re-audit searches the session logs for the log signature of every live Retirement Log entry and records the date and the hit count.
 
 ### Budget lifecycle
 A retiring commit lowers the file's budget to its new size. A restoring commit may raise it back to at most its value before the retirement, with an approved raise entry. No budget ends above its value at the initiative's start.
@@ -127,7 +128,7 @@ A retiring commit lowers the file's budget to its new size. A restoring commit m
 
 ## Failure modes
 
-- **A waste-class retirement was wrong.** Detected when its log signature shows in a session log; the rule is restored and the entry marked. Nothing hides it: the entry names what to look for.
+- **A waste-class retirement was wrong.** Detected when its log signature shows in a session log; the rule is restored and the entry marked. Each hand-run re-audit (Audit lifecycle) and the after-measurement search the session logs for every live entry's signature and record the date and the hit count.
 - **An outcome-class retirement would change a result.** Prevented by paired replay before it lands; a replay that shows a worse or inconclusive outcome keeps the rule.
 - **A rule is removed with no entry.** No check can see a missing sentence, so review compares each retiring commit's removed rules with its new entries, and the maintainer audits each entry.
 - **A pin is deleted without approval.** The fixture deletion shows in the diff, the entry's Pin field names the approval, and the Destructive Fix gate stops the worker before the edit.
@@ -170,7 +171,7 @@ Taken and listed for veto; strong recommendation. Touches scope. The harness liv
 Taken and listed for veto; strong recommendation. Touches scope: it reads the Budgets criterion as no budget ending above its value at the initiative's start. The restoring commit puts the entry's Rule text back at its Home, restores any deleted pin, raises the budget at most back to its pre-retirement value with a maintainer-approved raise entry naming the log entry, and marks the entry restored. Re-retiring it needs paired replay. ADR-0050 decision 5.
 
 ### D10: Roster measurement only
-Taken and listed for veto; strong recommendation. Touches none of the five. A dated research record measures per agent type, from subagent logs and their `.meta.json`, and recommends keep or fold candidate per split; a split that enforces a boundary is never a fold candidate on cost alone, and no agent is added, removed or merged. ADR-0050 decision 9.
+Taken and listed for veto; strong recommendation. Touches none of the five. A dated research record measures per agent type, from every `agent-*.jsonl` under `subagents/`, read recursively with `workflows/wf_<id>/` included, and their `.meta.json`, counting `usage` once per `message.id`, and recommends keep or fold candidate per split; a split that enforces a boundary is never a fold candidate on cost alone, and no agent is added, removed or merged. ADR-0050 decision 9.
 
 ### D11: One file's retirements per commit
 Taken and listed for veto; strong recommendation. Touches none of the five. Each retiring commit changes one plugin file's rules, and its entries name that commit, so a regression traces to one file's retirements. The audit-and-retire slices run in sequence, since they share the audit record, the log and the budget file. No ADR: fails hard to reverse.
@@ -206,6 +207,7 @@ Each slice runs this repository's gate, `bash tools/validate.sh --changed`, at i
 | 5. Audit and retire: workflow sources and references | 4 | its section, `plugin/references/` classed as contracts; Retirements in `plugin/workflow-src/`, rebuilt scripts, lowered built-script budgets |
 | Roster record | none | Roster record |
 | Paired replay | the first `replay (outcome)` verdict | Paired replay harness; that candidate's replay and entry |
+| After measurement, owned by the maintainer | 5, then at least 3 comparable runs per group after slice 5 | a new dated record under `docs/research/` with the after values of tokens per comparable run and runtime prose bytes, and each live Retirement Log entry's signature search with its date and hit count |
 
 Slices 2 to 5 run in sequence (D11). A slice that changes `plugin/` carries the version bump `plugin/governance/versioning.md` gives it.
 
