@@ -10,7 +10,7 @@ Plugin prose could hold or grow but had no way to shrink by dropping a rule. Man
 
 Agents never read ADRs at runtime, so a rule stripped of its reason reaches an agent with no hint of when it applies.
 
-An analysis on 2026-12-09 of https://claude.dev/blog/unhobbling-agent-harnesses/ found these gaps and that the fixed specialist roster's hand-off cost had never been measured. [ADR-0006](0006-intent-based-governance.md) already moved governance toward intent; this continues it.
+An analysis on 2026-12-09 of https://claude.dev/blog/unhobbling-agent-harnesses/ found these gaps and that the fixed specialist roster's hand-off cost had never been measured. [ADR-0006](0006-intent-based-governance.md) already moved governance toward intent and kept mechanical only inter-agent interfaces, safety rails, exact commands and version and bump rules; this continues it and keeps them.
 
 Today:
 - No eval suite exists. Run ledgers are retired ([ADR-0048](0048-retire-json-state-machine.md)), so session logs are the only run data.
@@ -21,7 +21,7 @@ Today:
 1. **Rule Retirement is the only way to drop a rule under `plugin/`.** P25 gains that rule; its ban on dropping a rule for a byte saving stays for every other case.
 2. **Reader Floor.** A rule is judged against the weakest model that reads it, as the aliases resolve today. Consumers whose aliases resolve to older models are not supported for this purpose.
 3. **Evidence is tiered by what a wrong retirement costs.** Waste only (tokens or time): retire on triage judgment, with the fault the rule prevented and its session-log signature named in the entry. Possible wrong result: paired replay first, the same fixed tasks with and without the rule on the rule's Reader Floor.
-4. **Protected Rules are decided by what a rule does, not by whether a test pins it.** A Protected Rule is a safety rail, a security or trust boundary, an always-ask decision, commit authority, text a script parses, or a report or schema contract between agents. Retiring a pinned rule removes its pin, which is Destructive Fix category 3, so each such retirement is named to the maintainer and asked.
+4. **Protected Rules are decided by what a rule does, not by whether a test pins it, and the set fails closed.** Only a model-behavior patch is retirable: a rule that only steers how a model reasons, sequences, judges or phrases, where the audit can name the fault it prevented. Every other rule is a Protected Rule, and a rule the audit cannot show to be a patch is protected. Protected functions include, as examples that need no closed list: a safety rail, a security or trust boundary, an always-ask decision, commit authority, an exact command (git, GitHub API, version bump), a version or bump-trigger rule, text a script parses, and a report, schema, delegation, invocation or output contract between agents. These are ADR-0006's Where mechanical survived. A function missing from the list protects nothing less. Retiring a pinned rule removes its pin, which is Destructive Fix category 3, so each such retirement is named to the maintainer and asked.
 5. **The Retirement Log is one durable record under `docs/`, outside runtime-loaded prose.** It holds one entry per retirement: the rule's text and home, its Reader Floor, waste or outcome class, the fault and its log signature, the evidence. A retired rule whose fault recurs is restored and its entry marked; a restored rule is retired again only after paired replay.
 6. **Reason clauses are earned and self-funded.** P25 allows one clause per rule, in the rule's own sentence, saying when the rule applies or what it prevents, only where that changes how an agent applies it. History, ADR lineage and threat models stay out of rules. No prose byte budget is raised: a file's own retirements or tighter wording pay for its clauses.
 7. **Re-audit is run by hand**, for example after a model generation changes. Nothing triggers it automatically.
@@ -36,6 +36,7 @@ Today:
 - **Paired replay for every retirement.** Rejected: most candidates are efficiency rules where a wrong cut is cheap and visible, so a harness for all is cost without benefit (P23, P27).
 - **A test pin protects a rule.** Rejected: pins also cover efficiency rules, so the first candidates would be excluded.
 - **Nothing protected up front.** Rejected: it puts safety rails on the table.
+- **Protect a closed list of functions and retire the rest.** Rejected: it fails open on any mechanical category the list omits.
 - **A one-time sweep recorded in pull requests and the changelog only.** Rejected: a later regression has no lookup, and the next model generation starts from nothing (P19).
 - **An automatic re-audit trigger on a model change.** Rejected: the plugin cannot reliably see what an alias resolves to, and nothing needs it yet (P23).
 - **A reason on every kept rule.** Rejected: most rules are unambiguous without one, and it needs budget raises across the board.
@@ -49,5 +50,6 @@ Today:
 - A consumer on an older Claude Code version, whose aliases resolve to older models, may see a retired rule's fault.
 - Outcome-class retirements cost tokens and a development-only harness before they land.
 - Each pinned-rule retirement costs one maintainer decision.
+- A rule the audit cannot class is kept, so a gap costs a missed retirement, never a wrong one.
 
 References: [docs/prds/rule-retirement.md](../prds/rule-retirement.md), [docs/engineering-principles.md](../engineering-principles.md) P19, P23, P25 and P27, [docs/research/2026-10-prose-reduction-handoff.md](../research/2026-10-prose-reduction-handoff.md), [ADR-0006](0006-intent-based-governance.md), [ADR-0048](0048-retire-json-state-machine.md), seed issue #728.
