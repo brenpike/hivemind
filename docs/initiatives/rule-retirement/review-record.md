@@ -63,6 +63,7 @@ The round was not clean: 11 new findings (6 medium and 5 low), all fixed in this
 - Comparable runs. Option taken: compare runs of the same workflow and work classification that reach the same end, by median from session logs, with run counts shown. Recommendation: strong. Touches: scope (a PRD success metric).
 - Reader Floor wording (R1-04). Option taken: the weakest model the plugin declares for a rule's readers; models set by `HIVEMIND_COUNCIL_MODELS` or `HIVEMIND_DESIGN_REVIEW_MODEL` are not counted. Recommendation: strong. Touches: scope, ADR-0050 decision 2 (new in this pull request).
 - Traceability unit (R1-06). Option taken: a regression traces through the Retirement Log entry, whose Home names the file, the heading and the pull request; one file's retirements per pull request is not required. Recommendation: strong. Touches: scope (the PRD's Traceability decision).
+- Retirement approval. Option taken: change the approach; the maintainer approves by name every removal or narrowing of a rule, every added reason clause and every changed test, keyed on the diff and not on the audit's class. Recommendation: strong. Touches: scope (a PRD user story and criteria), ADR-0050 decisions 4 and 6 (new in this pull request), and the merge path via Promotion Gate clauses 2 and 3. This widens the maintainer's earlier answer, which asked only for retirements that remove a test pin.
 
 ## Decisions asked
 
