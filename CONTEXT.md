@@ -116,6 +116,10 @@ _Avoid_: state, config, environment
 A markdown file under `plugin/governance/` loaded by agents at runtime as binding policy.
 _Avoid_: reference doc, guide, spec
 
+**Reason Clause**:
+One short clause in a rule's own sentence that says when the rule applies or what it prevents, added only where that changes how an agent applies the rule at an edge; it explains the rule and never narrows it.
+_Avoid_: rationale, justification
+
 **Scope**:
 The explicit list of files a modifying agent is permitted to touch during a spawn.
 _Avoid_: assignment, context, area
@@ -462,6 +466,7 @@ _Avoid_: classifier, dispatcher, intent matcher
 - A **Worker Report** is the structured output of every **Phase**, consumed as input to an **Essence**
 - **Intent-Based Governance** defines which rules remain mechanical (**Unsafe Git State**, **Destructive Fix Gate**, **External Content Boundary**, report schemas) vs intent-described
 - An **Unsafe Git State** blocks all modifying agent operations until resolved
+- A rule carries at most one **Reason Clause**, and the rule binds even when its reason seems not to apply
 
 - An **Overlord** records a **Decision Journal** entry for every Tier-B decision; the **Promotion Gate** decides whether the decision is auto-taken or surfaced to the **Overmind**
 - **Remediation** Tier-B choices (planner-escalation, root-cluster routing) are auto-taken + journaled unless the **Promotion Gate** trips
