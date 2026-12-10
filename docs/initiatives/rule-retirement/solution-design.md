@@ -59,9 +59,9 @@ Development-only, under `tools/` and outside `plugin/`, not run by `tools/valida
 | Retirement and reason-clause rules | `docs/engineering-principles.md` P25 | the foundation slice; later only by maintainer-approved edit |
 | Retirement Log entries | `docs/retirement-log.md` | the slice that retires or restores the rule |
 | Audit classes and verdicts | the dated audit record | the audit-and-retire slice for that file group; a re-audit writes a new dated record |
-| Markdown prose budgets | `tests/policy/prose-byte-budget.json` | the slice whose retirements change the file |
-| Built-script prose budgets | the `plugin/workflows/<id>.js` keys of the same file | the workflow-sources slice |
-| Budget raise approvals | `tests/policy/prose-budget-raises.json` | the maintainer's approval, written only by a restoring slice |
+| Markdown prose budgets | `tests/policy/prose-byte-budget.json` | the slice whose retirements change the file, per ADR-0050 decision 6 |
+| Built-script prose budgets | the `plugin/workflows/<id>.js` keys of the same file | the workflow-sources slice, per ADR-0050 decision 6 |
+| Budget raise approvals | `tests/policy/prose-budget-raises.json` | the maintainer's approval, written by a restoring slice per ADR-0050 decision 6 |
 | Retirement pins | `tests/policy/safety-rule-retirement.json` | the foundation slice |
 | Tests a retiring slice changes | each file under `tests/` the slice's diff changes, other than a lowered prose byte budget | the retiring slice's step, only for a file the maintainer approved by name before the change (Retirement approval) |
 | Roster measurement | the dated roster record | the roster slice |
@@ -70,14 +70,22 @@ Development-only, under `tools/` and outside `plugin/`, not run by `tools/valida
 
 ## Contracts and seams
 
-### Retirement approval
-ADR-0050 decisions 4 and 6 hold one approval rule, stated here once; every other section cites it.
+### Contract owners
+Each contract has one owner. Another record cites the owner and lists none of its fields, examples or numbers.
 
-- **The key is the diff.** Each rule under `plugin/` removed or narrowed, in whole or in part, each reason clause added with the rewording that pays for it, and each file under `tests/` a slice changes other than lowering a prose byte budget, is named to the maintainer and approved by name before the change is made. The audit's classes and verdicts are proposals only: they decide what is asked, never what needs approval.
+- **Reader Floor:** ADR-0050 decision 2, with its computation in Reader Floor computation here.
+- **Protected Rule and the approval rule:** ADR-0050 decisions 4 and 6, with their mechanics in Retirement approval here.
+- **Evidence, class and the restoration trigger:** ADR-0050 decision 3.
+- **Budget rule:** ADR-0050 decision 6, with its mechanics in Budget lifecycle here.
+- **Entry fields:** Retirement Log entry here until slice 1 writes the log, then the entry-format section of `docs/retirement-log.md`.
+
+### Retirement approval
+The approval rule is ADR-0050 decisions 4 and 6. This section holds its mechanics; every other section cites it.
+
+- **The key is the diff.** ADR-0050 decisions 4 and 6 set what the maintainer approves by name before the change; the bullets below are how each is asked and enforced.
 - **Each is asked.** A retirement or clause question trips Promotion Gate clause 2 (`plugin/governance/decision-autonomy.md` (Promotion Gate)), since it alters the semantics of prose agents load, so the script engine asks it. A test file is a question safety-relevant under clause 3, and its reply reaches the worker as an `approvals` entry naming category 3, the file and the pattern.
 - **The worker's scope is the approved list.** The step outcome names each approved rule, by file, heading and quoted start, and each approved clause. The step's files hold exactly that plugin file, `docs/retirement-log.md`, the audit record, `tests/policy/prose-byte-budget.json` and each approved test file.
 - **An unasked test stops the slice.** A test no search matched surfaces as a validation failure. No fix round edits it unasked: a fix that edits a test is Destructive Fix category 3, read at its broadest, and the slice returns to planning with that test named.
-- **Never a Protected Rule.** A rule a retirement or clause narrows is never a Protected Rule.
 - **Rebuilt scripts follow their source.** A generated script under `plugin/workflows/` rebuilt from an approved source change belongs to that change.
 
 ### Retirement Log entry
@@ -87,9 +95,9 @@ Each entry is a `### R<n>: <short rule name>` heading, numbered in order and nev
 - **Rule:** the removed text, verbatim.
 - **Home:** the file and heading it was removed from, and the pull request that removed it. After merge, `git log -S` on the Rule text finds the commit.
 - **Reader Floor:** the alias it was judged against, and the agents and calls that read it.
-- **Class:** `outcome` by default; `waste` only under the waste condition of Audit record format.
+- **Class:** `outcome` or `waste`, per ADR-0050 decision 3.
 - **Fault:** what the rule prevented.
-- **Log signature:** how the fault shows in a session log.
+- **Log signature:** how the fault shows in a session log, the restoration trigger of ADR-0050 decision 3. It always names an event a session log can show, never `none`.
 - **Evidence:** for waste, the triage judgment; for outcome, the paired-replay result (tasks, runs per arm, outcome per arm).
 - **Pin:** `none`, or each file under `tests/` the retiring diff changed, other than a lowered prose byte budget, with its pattern.
 - **Approval:** the maintainer's approval by name (Retirement approval), its date, and each Pin's `approvals` entry.
@@ -100,7 +108,7 @@ A restoration appends its evidence: the date the log signature was seen, and the
 `tests/policy/safety-rule-retirement.json` pins, per the pin-authoring contract, the claim-carrying clauses: in P25, that only a rule under `plugin/` shown to be a model-behavior patch is dropped, through Rule Retirement, and that every other rule is protected (condition and obligation), and that nothing is removed or narrowed without the maintainer's approval by name before the change; that a reason clause is one per rule, in the rule's own sentence, saying when it applies or what it prevents, and never narrows a rule; in `docs/retirement-log.md`, each field label in its entry-format section. It claims only that the words exist; meaning rests on review. Its description says a missing field in one entry, or a deleted entry, is caught only by review.
 
 ### Audit record format
-A header with the date, the commit audited and the coverage list. Per covered file, a section naming its loaders and Reader Floor, then one row per rule examined: location, a short quote, class (`protected`, `inter-agent contract` or `model-behavior patch`), verdict, and test matches. The test matches are the files a text search over `tests/` finds for the rule's text, `tests/policy/safety-*.json`, `tests/workflows/golden-*.json` and `tests/workflow-scripts/*.test.mjs` included, or `none`. They are the starting list for the approval question, not the definition of a pin: the tests asked about are those the diff changes (Retirement approval). A row is a `model-behavior patch` only when its fault is named and no protected function applies; a rule not so shown is classed `protected`, with verdict `keep`. A `protected` or `inter-agent contract` rule has verdict `keep` and is never considered further. A model-behavior patch has verdict `keep`, `retire (waste)` or `replay (outcome)`, with its fault; a `retire` or `replay` verdict is a proposal, and nothing is removed until approved (Retirement approval). Its class defaults to outcome. It is waste only when the fault's whole effect is extra tokens, time or steps and its log signature can be seen in a session log, such as a tool-call count or repeat reads; only a waste patch takes `retire (waste)`. A patch with no observable signature is replayed or kept. Coverage: every `*.md` under `plugin/`, skill `references/*.md` and `plugin/skills/_shared/*.md` included; the descriptions in `plugin/references/*.json`, all classed `inter-agent contract`; and the string and template literals of `plugin/workflow-src/`. Of the two Markdown references in `plugin/references/`, `fix-ledger-schema.md` is classed `inter-agent contract`, and the exact GitHub API text of `github-pr-review-graphql.md` is classed `protected`.
+A header with the date, the commit audited and the coverage list. Per covered file, a section naming its loaders and Reader Floor, then one row per rule examined: location, a short quote, class (`protected`, `inter-agent contract` or `model-behavior patch`), verdict, and test matches. The test matches are the files a text search over `tests/` finds for the rule's text, `tests/policy/safety-*.json`, `tests/workflows/golden-*.json` and `tests/workflow-scripts/*.test.mjs` included, or `none`. They are the starting list for the approval question, not the definition of a pin: the tests asked about are those the diff changes (Retirement approval). A row is a `model-behavior patch` only when its fault is named and no protected function applies; a rule not so shown is classed `protected`, with verdict `keep`. A `protected` or `inter-agent contract` rule has verdict `keep` and is never considered further. A model-behavior patch has verdict `keep`, `retire (waste)` or `replay (outcome)`, with its fault; a `retire` or `replay` verdict is a proposal, and nothing is removed until approved (Retirement approval). Its class, waste or outcome, is per ADR-0050 decision 3; only a waste patch takes `retire (waste)`, and a patch whose fault shows in no session log has verdict `keep`. Coverage: every `*.md` under `plugin/`, skill `references/*.md` and `plugin/skills/_shared/*.md` included; the descriptions in `plugin/references/*.json`, all classed `inter-agent contract`; and the string and template literals of `plugin/workflow-src/`. Of the two Markdown references in `plugin/references/`, `fix-ledger-schema.md` is classed `inter-agent contract`, and the exact GitHub API text of `github-pr-review-graphql.md` is classed `protected`.
 
 ### Comparable runs
 Two runs are comparable when they ran the same workflow (a Reflex counts as its own) with the same branch classification and reached the same end: a PR opened, analysis delivered, or blocked. Tokens per run is the sum of input, cache-creation, cache-read and output tokens over the main session log and every `agent-*.jsonl` under its `subagents/` directory, read recursively so `workflows/wf_<id>/` is included, counting `usage` once per `message.id`. Before and after are compared by median per group, with each group's run count shown; a group with fewer than 3 runs on either side is listed with no comparison.
@@ -125,7 +133,7 @@ Live, then examined by an audit (classed, with a proposed verdict), then for a m
 Run by hand, for example after a model generation changes. Each run writes a new dated record; an earlier record is never rewritten. Each re-audit searches the session logs for the log signature of every live Retirement Log entry and records the date and the hit count.
 
 ### Budget lifecycle
-A retiring commit lowers the file's budget to its new size. A restoring commit may raise it back to at most its value before the retirement, with an approved raise entry. No budget ends above its value at the initiative's start.
+The budget rule is ADR-0050 decision 6. A retiring commit lowers the file's budget to its new size. A restoring commit raises it only through a maintainer-approved entry in `tests/policy/prose-budget-raises.json` that names the Retirement Log entry (D9).
 
 ## Existing-path coverage
 
@@ -140,7 +148,7 @@ A retiring commit lowers the file's budget to its new size. A restoring commit m
 ## Failure modes
 
 - **A waste-class retirement was wrong.** Detected when its log signature shows in a session log; the rule is restored and the entry marked. Each hand-run re-audit (Audit lifecycle) and the after-measurement search the session logs for every live entry's signature and record the date and the hit count.
-- **An outcome-class retirement would change a result.** Prevented by paired replay before it lands; a replay that shows a worse or inconclusive outcome keeps the rule.
+- **An outcome-class retirement would change a result.** Prevented by the paired replay ADR-0050 decision 3 requires before it lands; a replay that shows a worse or inconclusive outcome keeps the rule.
 - **A rule is removed with no entry.** No check can see a missing sentence, so review compares each retiring pull request's removed rules with the approved list its step outcome names and with the entries whose Home names that pull request.
 - **A test changes without approval.** A retiring step's files hold only approved test files, so a change to another test is outside its scope. A test no search matched fails validation; no fix round edits it unasked, and the slice returns to planning with that test named (Retirement approval). Review checks each changed file under `tests/` against an `approvals` entry naming category 3, that file and its pattern, recorded in the entry's Pin and Approval fields.
 - **A budget is raised.** CHECK 18's raise check fails it without an approved entry.
@@ -148,16 +156,16 @@ A retiring commit lowers the file's budget to its new size. A restoring commit m
 - **A pinned file is edited.** The routing branch runs the policy suite; without it the pin would fire only on the push-to-main full run.
 - **An alias starts resolving to another model.** Floors read as of today go stale; the maintainer re-audits by hand. No automatic trigger exists.
 - **Session logs are missing or their format changes.** The measurement stops and reports the missing field; a group with too few runs shows no comparison rather than a guess.
-- **An outcome rule is classed as waste.** Its fault changes a result, not only cost, so a log-signature search finds it late or never. The outcome default and the observable-signature condition prevent it; the maintainer sees each waste row's Fault and Log signature before approving its retirement by name (Retirement approval), and a waste row whose signature names no observable log event is reclassed outcome.
+- **An outcome rule is classed as waste.** Its fault changes a result, not only cost, so a log-signature search finds it late or never. The class rule of ADR-0050 decision 3 prevents it; the maintainer sees each waste row's Fault and Log signature before approving its retirement by name (Retirement approval), and a rule whose signature names no observable log event is kept.
 - **A protected rule is misclassed as a patch.** The default is protected, so a rule whose category no example names is kept. A class is only a proposal: nothing is removed or narrowed until the maintainer approves that exact change by name before it is made, with the patch row and its named fault in front of them (Retirement approval).
-- **A clause or rewording narrows a rule.** A clause explains and never narrows. Each clause, and the rewording that pays for it, is named to the maintainer and approved before the change, and a rule a clause narrows is never a Protected Rule (Retirement approval).
+- **A clause or rewording narrows a rule.** ADR-0050 decision 6 bars it. Each clause, and the rewording that pays for it, is named to the maintainer and approved before the change (Retirement approval).
 
 ## Decisions
 
 Each decision is resolved per `plugin/governance/decision-autonomy.md` (Review Calls). "Touches" names any of scope, an ADR amendment, a trust boundary, a credential or the merge path. A decision that names ADR-0050 has its rationale there; one that writes No ADR holds its own.
 
 ### D1: Reader Floor per file
-Taken and listed for veto; strong recommendation. Touches scope. A file's Reader Floor is the weakest declared alias of every agent that loads it (Reader Floor computation). A declared alias is one the plugin declares: an agent's frontmatter alias, or the model a plugin workflow source fixes for a call of that agent, such as cerebrate's sonnet scope pass. Main-session prose is judged against the overlord's alias. Text sent to a tool outside Claude Code has no floor, and its rules are protected (Reader Floor computation). A session model the user switches, and a model the user sets per call (`HIVEMIND_DESIGN_REVIEW_MODEL`, `HIVEMIND_COUNCIL_MODELS`), are outside the floor, as an older alias resolution is. ADR-0050 decision 2, whose rejected option "Judge every rule against opus" is why the plugin's own sonnet calls count.
+Taken and listed for veto; strong recommendation. Touches scope. A file's Reader Floor is the weakest declared alias of every agent that loads it (Reader Floor computation). A declared alias is one the plugin declares: an agent's frontmatter alias, or the model a plugin workflow source fixes for a call of that agent, such as cerebrate's sonnet scope pass. Main-session prose is judged against the overlord's alias. Text sent to a tool outside Claude Code has no floor, and its rules are protected (Reader Floor computation). What the floor excludes, and why the plugin's own sonnet calls count, is ADR-0050 decision 2.
 
 ### D2: Comparable runs for tokens per run
 Taken and listed for veto; strong recommendation. Touches scope: it answers the PRD's open question. Runs are comparable when they share workflow, branch classification and end, compared by median from session logs with run counts shown (Comparable runs). No ADR: fails hard to reverse.
@@ -174,14 +182,14 @@ Taken and listed for veto; strong recommendation. Touches the merge path: an edi
 ### D6: Each retirement, clause and test change is asked
 Taken and listed for veto; strong recommendation. Touches the merge path. Each rule removed or narrowed, each reason clause and each test file a retiring slice changes is approved by name before the change, keyed on the diff, never on the audit's class or a text search (Retirement approval). The entry's Pin and Approval fields record it. Considered and rejected: protecting by the audit's class and a text search for pins, with the maintainer's check after the fact, since a rule misjudged as a patch, a clause that narrows a rule and a test no search finds each weaken a rule with no named approval. ADR-0050 decisions 4 and 6.
 
-### D7: Budgets lowered, never raised
-Taken and listed for veto; strong recommendation. Touches scope. Each retiring commit lowers its file's budget to the file's new size. Slice 5 lowers each built-script budget to its new count plus at most the margin it had. A reason clause lands in the same commit as the retirements or tighter wording that pay for it, approved with them (Retirement approval), since the lowered budget leaves no room later. ADR-0050 decision 6.
+### D7: Budgets lowered by each retirement
+Taken and listed for veto; strong recommendation. Touches scope. Each retiring commit lowers its file's budget to the file's new size (Budget lifecycle). Slice 5 lowers each built-script budget to its new count plus at most the margin it had. A reason clause lands in the same commit as the retirements or tighter wording that pay for it, approved with them (Retirement approval). The budget rule is ADR-0050 decision 6.
 
 ### D8: Paired replay is development-only and built on demand
 Taken and listed for veto; strong recommendation. Touches scope. The harness lives under `tools/`, outside `plugin/`, is never part of `tools/validate.sh`, and is built only when the first outcome-class candidate appears (Paired replay harness). ADR-0050 decisions 3 and 8.
 
 ### D9: Restoring a retired rule
-Taken and listed for veto; strong recommendation. Touches scope: it reads the Budgets criterion as no budget ending above its value at the initiative's start. The restoring commit puts the entry's Rule text back at its Home, restores any deleted pin, raises the budget at most back to its pre-retirement value with a maintainer-approved raise entry naming the log entry, and marks the entry restored. Re-retiring it needs paired replay. ADR-0050 decision 5.
+Taken and listed for veto; strong recommendation. Touches scope. The restoring commit puts the entry's Rule text back at its Home, restores any deleted pin, raises the budget only as ADR-0050 decision 6 allows, through a maintainer-approved raise entry naming the log entry, and marks the entry restored. Re-retiring it needs paired replay. ADR-0050 decisions 5 and 6.
 
 ### D10: Roster measurement only
 Taken and listed for veto; strong recommendation. Touches none of the five. A dated research record measures per agent type, from every `agent-*.jsonl` under `subagents/`, read recursively with `workflows/wf_<id>/` included, and their `.meta.json`, counting `usage` once per `message.id`, and recommends keep or fold candidate per split; a split that enforces a boundary is never a fold candidate on cost alone, and no agent is added, removed or merged. ADR-0050 decision 9.
@@ -201,8 +209,7 @@ Each slice runs this repository's gate, `bash tools/validate.sh --changed`, at i
 - **Every cut is logged:** review compares each retiring pull request's removed rules with the approved list its step outcome names and with the log entries whose Home names that pull request; each entry's Approval field names the maintainer's approval by name, given before the change (Retirement approval).
 - **Protected Rules:** the audit record classes every examined rule as a proposal, only a model-behavior patch with a named fault is proposed for retirement, and nothing is removed or narrowed until the maintainer approves that exact change by name before it is made (Retirement approval); existing tests under `tests/` stay green unless a change to them was approved.
 - **Pinned rules:** each file under `tests/` a retiring diff changes, other than a lowered prose byte budget, appears in an entry's Pin field with its pattern and in its Approval field as an `approvals` entry naming category 3, approved by name before the change (Retirement approval).
-- **Waste-class evidence:** each `waste` entry names its Fault and Log signature.
-- **Outcome-class evidence:** each `outcome` entry holds paired-replay results on its Reader Floor; none lands without them.
+- **Evidence:** each entry names its Fault, its Log signature and the evidence ADR-0050 decision 3 sets for its Class; none lands without them.
 - **Audit coverage:** the audit record's coverage list matches every `*.md` under `plugin/`, `plugin/references/*.json` and `plugin/workflow-src/` at the audited commit.
 - **Budgets:** CHECK 18 fails an unapproved raise and a file more than 5% under budget; the build fails a script over its budget, and the build test one more than `MAX_PROSE_MARGIN` (1000) under it.
 - **Restoration:** a restored entry carries its Status line and evidence, and a re-retired one its replay evidence.

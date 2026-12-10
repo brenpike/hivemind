@@ -134,17 +134,17 @@ _Alias_: escalation
 _Avoid_: error, block (which has a different meaning)
 
 **Rule Retirement**:
-Dropping a rule from prose under `plugin/` because the model that reads it no longer needs it. The only sanctioned way to drop a rule: the rule is classified, evidenced, approved by the maintainer by name before it lands, and entered in the **Retirement Log**; never applies to a **Protected Rule**.
+Dropping a rule from prose under `plugin/` because the model that reads it no longer needs it. ADR-0050 holds the contract.
 _Avoid_: pruning, cleanup
 
 **Retirement Log**:
-The durable record of retired rules, one entry per retirement: the rule's text and home, the **Reader Floor** it was judged against, whether a wrong retirement would waste effort or change an outcome, the fault the rule prevented and how to recognise it in a session log, the evidence, and the maintainer's approval. A rule is restored from it when its fault recurs.
+The one durable record of retired rules, from which a retired rule is restored. ADR-0050 decision 5 holds the contract and the solution design's Retirement Log entry its entry.
 
 **Reader Floor**:
-The weakest model the plugin declares for a rule's readers, as the agents' model aliases resolve today. A model the user sets per call or per setting is not covered. A rule is judged for retirement against its **Reader Floor**, not against the strongest model.
+The weakest model the plugin declares for a rule's readers. ADR-0050 decision 2 holds the contract.
 
 **Protected Rule**:
-A rule that **Rule Retirement** never considers: every rule not shown to be a patch for a model's behavior that its reader no longer needs. Decided by what the rule does and not by whether a test pins it. Examples include a safety rail, a security or trust boundary, an always-ask decision, commit authority, an exact command, a version or bump rule, text a script parses, and a report, schema, delegation, invocation or output contract between agents.
+Every rule not shown to be a model-behavior patch, decided by what the rule does and not by a test pin. ADR-0050 decision 4 holds the contract.
 
 ### Git / Delivery
 
