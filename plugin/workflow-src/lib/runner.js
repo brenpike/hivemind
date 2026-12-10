@@ -43,6 +43,10 @@
  *   describeCommandStop(stepNoun, words, retryWords)  a terminal report
  *           cause when describeRunnerWordProblem finds a problem in the
  *           words, else undefined.
+ *   droneOptions(label, phaseTitle, schema, model)  the agent options of a
+ *           hivemind:drone gate call. model is optional: the options hold a
+ *           model key only when it is given, so a call with none keeps the
+ *           drone's own model.
  *   plannerCallOptions(label, phaseTitle, resultSchema, model)  the agent
  *           options of a plan or revise call. model is optional: the options
  *           hold a model key only when it is given, so a call with none
@@ -184,8 +188,8 @@ async function runRunnerRelay(buildPrompt, label, phaseTitle) {
   return isTransientBlock(relay) ? agent(buildPrompt(retryLabel), runnerOptions(retryLabel, phaseTitle)) : relay;
 }
 
-function droneOptions(label, phaseTitle, schema) {
-  return { agentType: droneAgentType(), schema: toAgentSchema(schema), label: label, phase: phaseTitle };
+function droneOptions(label, phaseTitle, schema, model) {
+  return { agentType: droneAgentType(), schema: toAgentSchema(schema), label: label, phase: phaseTitle, ...(model === undefined ? {} : { model: model }) };
 }
 
 function plannerCallOptions(label, phaseTitle, resultSchema, model) {

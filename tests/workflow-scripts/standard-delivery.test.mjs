@@ -3792,7 +3792,7 @@ const ROW_TESTS = {
       assert.equal(run.result.outcome, 'complete', run.result.message);
       const call = callOf(run, 'validate-1-1');
       assert.equal(call.opts.agentType, 'hivemind:drone');
-      assert.ok(!Object.prototype.hasOwnProperty.call(call.opts, 'model'));
+      assert.equal(call.opts.model, 'sonnet');
       assert.equal(call.opts.phase, 'Validate');
       assert.deepEqual(call.opts.schema.properties.outcome.enum, ['passed', 'failed', 'blocked']);
       assert.deepEqual(Object.keys(call.opts.schema.properties), ['outcome', 'failures', 'slow', 'blocker', 'next_action']);
@@ -3814,7 +3814,7 @@ const ROW_TESTS = {
       assert.equal(run.result.outcome, 'complete', run.result.message);
       const call = callOf(run, 'validate-1-1');
       assert.equal(call.opts.agentType, 'hivemind:drone');
-      assert.ok(!Object.prototype.hasOwnProperty.call(call.opts, 'model'));
+      assert.equal(call.opts.model, 'sonnet');
       assert.deepEqual(withoutDataBlock(call.prompt, 'git').split('\n'), ['Run the project\'s validation on the checked-out working branch.', main.validationTaskSentence(), lib.runnerReadOnlySentence(), main.slowCaseSentence(), '']);
       assert.deepEqual(readDataBlock(call.prompt, 'git'), { base: 'main' });
       assert.deepEqual(call.opts.schema.properties.outcome.enum, ['passed', 'failed', 'not_run', 'blocked']);

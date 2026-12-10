@@ -1,6 +1,6 @@
 {
   "name": "hivemind",
-  "version": "14.11.1",
+  "version": "14.11.2",
   "description": "Claude Code plugin providing a structured multi-agent framework with overlord, cerebrate, drone, changeling, synapse, local-reviewer, github-reviewer, overseer, and abathur agents plus workflow skills for git branching, commits, PRs, and code review remediation.",
   "author": {
     "name": "brenpike"
