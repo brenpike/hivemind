@@ -133,6 +133,19 @@ An urgent signal from any agent back to the overlord when a condition is encount
 _Alias_: escalation
 _Avoid_: error, block (which has a different meaning)
 
+**Rule Retirement**:
+Dropping a rule from prose under `plugin/` because the model that reads it no longer needs it. The only sanctioned way to drop a rule: the rule is classified, evidenced and entered in the **Retirement Log**; never applies to a **Protected Rule**.
+_Avoid_: pruning, cleanup
+
+**Retirement Log**:
+The durable record of retired rules, one entry per retirement: the rule's text and home, the **Reader Floor** it was judged against, whether a wrong retirement would waste effort or change an outcome, the fault the rule prevented and how to recognise it in a session log, and the evidence. A rule is restored from it when its fault recurs.
+
+**Reader Floor**:
+The weakest model that reads a given rule, as the agents' model aliases resolve today. A rule is judged for retirement against its **Reader Floor**, not against the strongest model.
+
+**Protected Rule**:
+A rule that **Rule Retirement** never considers, decided by what the rule does and not by whether a test pins it: a safety rail, a security or trust boundary, an always-ask decision, commit authority, text a script parses, or a report or schema contract between agents.
+
 ### Git / Delivery
 
 **Working Branch**:
@@ -462,6 +475,7 @@ _Avoid_: classifier, dispatcher, intent matcher
 - A **Worker Report** is the structured output of every **Phase**, consumed as input to an **Essence**
 - **Intent-Based Governance** defines which rules remain mechanical (**Unsafe Git State**, **Destructive Fix Gate**, **External Content Boundary**, report schemas) vs intent-described
 - An **Unsafe Git State** blocks all modifying agent operations until resolved
+- A **Rule Retirement** adds one entry to the **Retirement Log**, judged against the rule's **Reader Floor**, and never applies to a **Protected Rule**
 
 - An **Overlord** records a **Decision Journal** entry for every Tier-B decision; the **Promotion Gate** decides whether the decision is auto-taken or surfaced to the **Overmind**
 - **Remediation** Tier-B choices (planner-escalation, root-cluster routing) are auto-taken + journaled unless the **Promotion Gate** trips
