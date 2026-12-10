@@ -6,7 +6,7 @@
 
 The prose authoring principle (P25) keeps rationale, history and threat models out of rules and sends them to an ADR or `docs/`. Agents never read ADRs or `docs/` at runtime. A rule stripped of its reason is applied rigidly at edge cases, because nothing beside the rule says when it applies or what it prevents.
 
-An analysis on 2026-12-09 of Anthropic's agent-harness guidance found that current models apply a rule better when told why it exists. The ban has no mechanical check; the prose byte budgets are the only hard bound on prose size. Reason clauses already exist in plugin prose, P25's own text included.
+An analysis on 2026-12-09 of Anthropic's agent-harness guidance found that current models apply a rule better when told why it exists. Source: https://claude.dev/blog/unhobbling-agent-harnesses/ — "Unhobbling agent harnesses": the guidance that analysis read. The ban has no mechanical check; the prose byte budgets are the only hard bound on prose size. Reason clauses already exist in plugin prose (`plugin/governance/security-policy.md:162`) and, separately, in P25's own text.
 
 ## Solution
 
@@ -27,7 +27,7 @@ This initiative delivers the amendment only. Clauses are added to rules later, i
 - P25 allows a Reason Clause of exactly this shape: at most one per rule; in the rule's own sentence; it says when the rule applies or what it prevents; allowed only where that changes how an agent applies the rule at an edge.
 - P25 states that a Reason Clause explains and never narrows a rule.
 - P25 states that a rule binds even when its reason seems not to apply.
-- P25 still keeps history, ADR lineage and threat models out of rules.
+- P25 still keeps history and threat models out of rules. ADR lineage is history, which P25 already keeps out, so P25 gains no new term.
 - ADR-0050 exists and records the partial reversal of the October 2026 prose-reduction lock.
 - No file under `plugin/` changes.
 - No prose byte budget, check or test changes.
@@ -68,7 +68,7 @@ This initiative delivers the amendment only. Clauses are added to rules later, i
 
 ## Further Notes
 
-- **Lineage.** This initiative was split from the rule-retirement initiative (seed #728, docs pull request #729) after its design review reached the 3-round cap. Pull request #729 carries an unmerged ADR also numbered 0050; if it ever merges, one of the two is renumbered. Rule retirement continues as #731 and the roster measurement as #732; neither depends on this initiative.
+- **Lineage.** This initiative was split from the rule-retirement initiative (seed #728, docs pull request #729) after its design review reached the 3-round cap. Pull request #729 carries an unmerged ADR also numbered 0050. Whichever pull request merges second renumbers its own ADR. ADR-0050 is renumbered only before its review record passes or after the design is delivered. The duplicate number is checked when either pull request is readied to merge. Rule retirement continues as #731 and the roster measurement as #732; neither depends on this initiative.
 - **Partial reversal.** The October 2026 prose-reduction handoff locked that rationale goes to ADRs or `docs/`, and that its cuts made no behavior change. A Reason Clause keeps one piece of the why in the rule and may change how an agent applies it at an edge, so both locks are reversed to that extent only (ADR-0050 decision 8).
 - **Unobserved fault.** An agent that never reads P25 may read a reason as a condition and skip a rule at an edge. No run on record shows this. If a run shows it, a runtime sentence is reconsidered (ADR-0050, Residuals).
 - **Open questions.** None.
