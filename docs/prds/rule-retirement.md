@@ -23,7 +23,7 @@ Three linked deliveries.
 - As a maintainer, I want a sanctioned way to drop a rule its reading model no longer needs, so that plugin prose shrinks as models improve instead of only growing.
 - As a maintainer, I want every retirement logged with the fault it risks and how to spot it, so that a regression traces to a cut and the rule is restored.
 - As a maintainer, I want every rule that is not a model-behavior patch excluded by what it does, from safety rails and boundaries to inter-agent contracts, so that an audit can never weaken them.
-- As a maintainer, I want to approve by name, before it lands, every retirement, every change that narrows a rule and every test change, so that no rule or check weakens without my say.
+- As a maintainer, I want to approve by name, before it lands, every retirement, every change that narrows a rule and every test change in a slice that retires rules, so that no rule or check weakens without my say.
 - As a maintainer, I want outcome-affecting retirements proven by paired replay first, so that a cut cannot silently produce wrong results.
 - As a maintainer, I want kept rules to carry a short reason where it changes how an agent applies them, so that agents handle edge cases by judgment instead of rigidly.
 - As a maintainer, I want the specialist roster's per-agent cost measured, repeat lookups included, so that any roster change is decided from data.
@@ -35,7 +35,7 @@ Three linked deliveries.
 - **Retirement Log.** One durable record in the repository, outside runtime-loaded prose, holds one entry per retired rule (ADR-0050 decision 5). Each entry fills every field of the solution design's Retirement Log entry contract.
 - **Every cut is logged.** Every rule this initiative removes has a Retirement Log entry, and no rule is removed without one.
 - **Protected Rules.** A rule is retired only when it is shown to be a model-behavior patch. Every other rule is a Protected Rule and is never removed or weakened. Protection is decided by what a rule does (ADR-0050 decision 4).
-- **Approval.** Every rule removed or narrowed, every reason clause added and every test changed, other than lowering a budget, was named to the maintainer and approved before it landed (ADR-0050 decisions 4 and 6). Each approval of a retirement is recorded in that retirement's Retirement Log entry, so every entry carries its approval evidence.
+- **Approval.** In a slice that retires rules, every rule removed or narrowed, every reason clause added and every test changed, other than lowering a budget, was named to the maintainer and approved before it landed (ADR-0050 decisions 4 and 6). Each approval of a retirement is recorded in that retirement's Retirement Log entry, so every entry carries its approval evidence.
 - **Evidence.** Every entry names the fault the rule prevented and that fault's session-log signature, and a rule whose fault no session log shows is kept. A retirement that could change a result also has paired-replay evidence on the rule's Reader Floor (ADR-0050 decision 3).
 - **Audit coverage.** The audit covers every agent definition, skill, governance doc and workflow script source. Each rule it examines is classed as protected, inter-agent contract, or model-behavior patch, and the result is recorded. A rule not shown to be a patch counts as protected.
 - **Reason clause.** The prose authoring principle allows one reason clause per rule, in the rule's own sentence, saying when the rule applies or what it prevents. A clause explains and never narrows a rule. History, ADR lineage and threat models stay out of rules.
@@ -59,7 +59,7 @@ Three linked deliveries.
 ## Testing Decisions
 
 - **Policy pins:** the retirement rule and the reason-clause rule in the prose authoring principle, and the Retirement Log's entry shape, so none can vanish silently.
-- **Re-pinning:** a kept rule that is reworded is re-pinned to its key terms with bite proof. A test changes only with the maintainer's approval by name, and a pin is deleted only for a retired rule.
+- **Re-pinning:** a kept rule that is reworded is re-pinned to its key terms with bite proof. In a slice that retires rules, a test changes only with the maintainer's approval by name, and a pin is deleted only for a retired rule.
 - **Byte budgets:** the existing budget check proves no file grew past its budget and catches a file left under the floor.
 - **Paired replay:** evidence recorded in the Retirement Log, not a suite in the validation gate.
 - **Model behavior:** no automated test in the validation suite asserts how a model behaves without a rule; the Retirement Log's fault signatures and session logs carry that.
