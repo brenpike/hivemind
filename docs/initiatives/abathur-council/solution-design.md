@@ -1,5 +1,7 @@
 # Solution design: Abathur council
 
+**Status:** delivered
+
 This is the HOW for [docs/prds/abathur-council.md](../../prds/abathur-council.md). Epic #716, seeded from #638, tracks it, and slice #618 moved here from Idea to Ready (#614). The follow-on initiative is #718. It holds the mid-delivery use (#624), whose design source is this design at commit `de1284bf6c96db25702c2cc4488cc432a97544a9`, and every part that moved out in design re-review round 3 (D22), whose source is this design at commit `5e46dc693418ed1fdfa8b6e281a4fda6aca00d44`. The design-stage ADR is [ADR-0047](../../adr/0047-abathur-council.md). It works in a consumer project with only the plugin installed: a second model is optional, detected and given a stated fallback (`docs/engineering-principles.md` P26). Terms are those of [CONTEXT.md](../../../CONTEXT.md): **Council**, **Abathur** and **Overseer**.
 
 Council policy is cited by criterion label, as (PRD, Outcomes), and never copied here; Design-stage consult states which document holds it, and when. Each mechanism below is stated once, at its section, and cited elsewhere.
@@ -214,3 +216,14 @@ None
 ## Amendments
 
 None yet.
+
+## As-built deltas
+
+This section records where the delivered system differs from this design, as of trunk commit f0dd21a0 (plugin 14.11.0, #618 in PR #723); the design is not maintained afterward, and the truth lives in code, ADRs, the glossary and governance.
+
+- **Design-stage consult.** Design-review step 4 (`plugin/skills/design-review/SKILL.md`) judges each decision listed for veto anew, by meaning. A council take passes when it was eligible under the rule step 7 cites and met that rule's take conditions, not because both Overseers agreed or Abathur was strong. The veto listing records no `needs_user_fact` or other eligibility value (`docs/adr/0047-abathur-council.md`, Amendment 2026-12-07).
+- **Prose budget check.** `plugin/governance/decision-autonomy.md` was raised from 8899 to 9966, a user-approved raise in `tests/policy/prose-budget-raises.json`, not by about 703 to about 9602. `plugin/agents/overlord.md` (29992) and `plugin/skills/design-review/references/record-format.md` (8043) fit their budgets with no raise, not the estimated raises of about 11 and 91 (`tests/policy/prose-byte-budget.json`).
+- **Overlord allowlist.** The Allowed agents list in `plugin/governance/definitions.md` also names `overseer` and `abathur`, for the council consult (`hivemind:council`) only. `tests/policy/safety-overlord-council-rail.json` pins that list as a consumer and set-checks the overlord's Agent allowlist to exactly eight members.
+- **Verification strategy.** Besides `tests/policy/safety-council-agent-tools.json` and `tests/policy/safety-overlord-council-rail.json`, a third new fixture, `tests/policy/safety-council-skill.json`, pins the council skill's run-order clauses and the `needs_user_fact` schema field.
+- **Council skill.** On a usage error, `council.sh` exits 2 and prints one stderr line, `council-error: usage`. A run of commas or spaces counts as one separator, and a non-empty setting that holds no entry prints `setting=invalid` (`plugin/skills/council/scripts/council.sh` header).
+- **Brief field.** The `needs_user_fact` description in `plugin/references/decision-brief-schema.json` also states that only an explicit false lets a design decision go to the council, citing Review Calls.
