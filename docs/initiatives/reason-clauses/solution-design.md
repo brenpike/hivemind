@@ -1,5 +1,7 @@
 # Solution design: Reason clauses on kept rules
 
+**Status:** delivered
+
 This is the HOW for [docs/prds/reason-clauses.md](../../prds/reason-clauses.md), seed issue #730. The PRD says `**UI:** no`, so there is no UI prototype. The decision record is [ADR-0050](../../adr/0050-reason-clauses-on-kept-rules.md); this design writes no new ADR and changes neither the PRD nor ADR-0050. It works in a consumer project with only the plugin installed, because nothing under `plugin/` changes (`docs/engineering-principles.md` P26). Terms are those of [CONTEXT.md](../../../CONTEXT.md), chiefly **Reason Clause**.
 
 ## Context and code truth
@@ -141,3 +143,10 @@ None
 ## Amendments
 
 None yet.
+
+## As-built deltas
+
+This section records where the delivered system differs from this design, as of trunk commit a39cba93 (plugin 14.11.2, S1 as #734 in PR #735); the design is not maintained afterward, and the truth lives in code, ADRs, the glossary and governance.
+
+- **Seam order.** Slice S1 was cut as issue #734 at slicing and delivered in PR #735; this design cut no issue.
+- **No other delta.** No other part of the delivered system differs from this design: `docs/engineering-principles.md` P25 lines 119 and 120 hold the two bullets of P25 rewording word for word, and PR #735 changed only `docs/engineering-principles.md`.
