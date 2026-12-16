@@ -116,7 +116,8 @@ These rules hold for new and edited prose under `plugin/`.
 - State each rule once, in its home, and cite it elsewhere.
 - A doc that needs a rule points to the section that owns it and never copies its text, because copies drift.
 - Use no ALL-CAPS emphasis.
-- Keep rationale, history and threat models out of rules. They go in an ADR, or in `docs/` when no ADR holds them.
+- Keep rationale beyond one Reason Clause, history and threat models out of rules. They go in an ADR, or in `docs/` when no ADR holds them.
+- A rule may carry one short Reason Clause, in the rule's own sentence, saying when the rule applies or what it prevents, only where that changes how an agent applies the rule at an edge. A Reason Clause explains and never narrows a rule. The test: with the clause deleted, the rule still requires the same thing of the same actors in every case its text covers. A clause on when the rule applies names a case the rule's text already covers, never a new condition. A rule binds even when its reason seems not to apply. A Reason Clause of this shape is part of the meaning the fewest-words rule keeps.
 - Write no consumer lists and no "single source" or "not restated here" sentences.
 - Write no negation that repeats a positive rule.
 - Keep an obligation word (must, never, only, required) wherever the meaning needs it.
