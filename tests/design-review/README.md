@@ -17,12 +17,12 @@ set, so no user or system git config reaches a case.
 Each library case sources the readiness check library, then the record verify
 library, in a fresh `bash -c` twice, once under `set -euo pipefail` and once
 under `set -u` alone, and both runs must give the same stdout, stderr and exit
-status. In every verify case, each git argv the library runs must start with
+status. In every verify and close-out case, each git argv the library runs must start with
 `--no-replace-objects --literal-pathspecs`.
 
 ## cases.json
 
-One object with five keys.
+One object with six keys.
 
 - `docs`: the shared documents, a map from repository path to content. Every
   commit starts from them: the demo and other PRDs and solution designs, the
@@ -32,6 +32,7 @@ One object with five keys.
 - `stamps`: `design-review.sh stamps` cases.
 - `round`: `design-review.sh round` cases, each run with `--slug demo`.
 - `diff`: `design-review.sh diff` cases.
+- `close_out`: record close-out test cases.
 
 ### Specs
 
@@ -68,6 +69,17 @@ runs `hivemind_record_verify_merge <head> <base> <tip>`. Each `exists` path must
 pass the Document existence test at the head, so a case that fails on it fails
 for its rule, not for a missing file.
 
+### close_out
+
+Each case has a `name`, a `head` spec and an `expect`, plus an optional `base`
+spec (default `{}`). It runs `hivemind_record_close_out <head> <base>`. A string
+`expect` is the slug the call must print, with exit 0; `null` means exit 1 with
+no output. The cases cover the demo design's flip to delivered as the only
+change, with a passing record, a failing record and no record, and the shapes
+that are not a close-out: no change, a design already delivered at the base, a
+design edited but not delivered, a flip alongside a record or PRD edit, an ADR
+edit alone and a design missing at the base.
+
 ### stamps, round, diff
 
 - A `stamps` case runs `stamps --commit <head> <paths>...` and gives either
@@ -87,6 +99,9 @@ Cases that need no documents run from the script itself:
   `commit-unresolvable`, `missing-readiness-lib` and `git-failed` (a deleted
   tree object), each with stdout empty, and the relay of each through the
   script, and the script's own `usage` cases;
+- close-out errors: `usage` (one and three arguments), `commit-malformed` and
+  `missing-readiness-lib` (each with no git call), `commit-unresolvable` and
+  `git-failed` (a deleted tree object), each with stdout empty;
 - the `stamps`, `round` and `diff` argument errors, and `jq-missing`;
 - `head`: `ok`, `dirty` (untracked or modified, checked before `moved`) and
   `moved`, in a scratch repository with a work tree;

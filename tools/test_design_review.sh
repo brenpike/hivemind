@@ -216,7 +216,7 @@ SEED_TREE="$(printf '100644 blob %s\tseed.md\n' "$SEED_BLOB" | rgit mktree)" || 
 SEED_COMMIT="$(rgit commit-tree "$SEED_TREE" -m seed </dev/null)" || setup_fail "seed commit"
 
 DOCS_FILE="$TMPDIR_TEST/docs.json"
-jq -e 'type == "object" and (keys == ["diff", "docs", "round", "stamps", "verify"])
+jq -e 'type == "object" and (keys == ["close_out", "diff", "docs", "round", "stamps", "verify"])
   and (.docs | type == "object" and length > 0 and all(.[]; type == "string"))
   and all(.verify[]; (keys - ["base", "exists", "expect", "head", "name", "tip"] == [])
     and has("name") and has("head") and (.expect | type == "object" and length > 0
@@ -226,7 +226,9 @@ jq -e 'type == "object" and (keys == ["diff", "docs", "round", "stamps", "verify
   and all(.round[]; keys == ["expect", "head", "name"])
   and all(.diff[]; (keys - ["cwd", "empty", "expect", "from", "holds", "lacks", "name", "names", "to"] == [])
     and has("from") and has("to"))
-  and ([.verify[], .stamps[], .round[], .diff[] | .name] | length == (unique | length))' \
+  and all(.close_out[]; (keys - ["base", "expect", "head", "name"] == [])
+    and has("name") and has("head") and has("expect") and (.expect | . == null or type == "string"))
+  and ([.verify[], .stamps[], .round[], .diff[], .close_out[] | .name] | length == (unique | length))' \
   "$CASES" >/dev/null 2>&1 || setup_fail "cases file missing or off its shape: $CASES"
 jq '.docs' "$CASES" >"$DOCS_FILE" || setup_fail "cannot extract the shared documents"
 
@@ -529,6 +531,67 @@ test_verify_errors() {
   done
 }
 
+test_close_out_cases() {
+  local count index name base_spec head_spec slug
+  count="$(jq '.close_out | length' "$CASES")" || setup_fail "cannot count close-out cases"
+  for ((index = 0; index < count; index++)); do
+    {
+      read -r name
+      read -r base_spec
+      read -r head_spec
+      read -r slug
+    } < <(jq -r --argjson i "$index" '.close_out[$i]
+      | .name, (.base // {} | tojson), (.head | tojson), (.expect // "")' "$CASES")
+    build_spec_commit CASE_BASE "$base_spec"
+    build_spec_commit CASE_HEAD "$head_spec"
+    lib_call "close-out:$name" "$REPO" hivemind_record_close_out "$CASE_HEAD" "$CASE_BASE"
+    if [ -n "$slug" ]; then
+      expect_call "close-out:$name" 0 "$slug"$'\n' ""
+    else
+      expect_call "close-out:$name" 1 "" ""
+    fi
+    expect_git_flags "close-out:$name"
+  done
+}
+
+test_close_out_errors() {
+  local unknown gone_tree
+  build_spec_commit CLOSE_HEAD '{"docs": {"docs/initiatives/demo/solution-design.md": "# Demo solution design\n\n**Status:** delivered\n\nThe demo design.\n"}}'
+  unknown="$(printf '%040d' 0)"
+
+  lib_call "close-out-error:usage-one-arg" "$REPO" hivemind_record_close_out "$CLOSE_HEAD"
+  expect_call "close-out-error:usage-one-arg" 2 "" $'record-verify-error: usage\n'
+  expect_no_git "close-out-error:usage-one-arg"
+  lib_call "close-out-error:usage-three-args" "$REPO" hivemind_record_close_out "$CLOSE_HEAD" "$BASE_COMMIT" \
+    "$BASE_COMMIT"
+  expect_call "close-out-error:usage-three-args" 2 "" $'record-verify-error: usage\n'
+  expect_no_git "close-out-error:usage-three-args"
+
+  lib_call "close-out-error:commit-malformed" "$REPO" hivemind_record_close_out HEAD "$BASE_COMMIT"
+  expect_call "close-out-error:commit-malformed" 2 "" $'record-verify-error: commit-malformed\n'
+  expect_no_git "close-out-error:commit-malformed"
+  lib_call "close-out-error:commit-malformed-base" "$REPO" hivemind_record_close_out "$CLOSE_HEAD" main
+  expect_call "close-out-error:commit-malformed-base" 2 "" $'record-verify-error: commit-malformed\n'
+  expect_no_git "close-out-error:commit-malformed-base"
+
+  lib_call "close-out-error:commit-unresolvable" "$REPO" hivemind_record_close_out "$unknown" "$BASE_COMMIT"
+  expect_call "close-out-error:commit-unresolvable" 2 "" $'record-verify-error: commit-unresolvable\n'
+  expect_git_flags "close-out-error:commit-unresolvable"
+
+  LIB_FILES=("$RV_LIB")
+  lib_call "close-out-error:missing-readiness-lib" "$REPO" hivemind_record_close_out "$CLOSE_HEAD" "$BASE_COMMIT"
+  LIB_FILES=("$RC_LIB" "$RV_LIB")
+  expect_call "close-out-error:missing-readiness-lib" 2 "" $'record-verify-error: missing-readiness-lib\n'
+  expect_no_git "close-out-error:missing-readiness-lib"
+
+  build_spec_commit CLOSE_GONE_HEAD '{"docs": {"docs/prds/close-gone.md": "# Close gone\n\nOnly under the deleted tree.\n"}}'
+  gone_tree="$(rgit rev-parse "$CLOSE_GONE_HEAD:docs/prds")" || setup_fail "rev-parse close-out deleted tree"
+  rm -f "$(object_file "$gone_tree")" || setup_fail "cannot delete close-out tree object"
+  lib_call "close-out-error:git-failed" "$REPO" hivemind_record_close_out "$CLOSE_GONE_HEAD" "$BASE_COMMIT"
+  expect_call "close-out-error:git-failed" 2 "" $'record-verify-error: git-failed\n'
+  expect_git_flags "close-out-error:git-failed"
+}
+
 test_stamps_cases() {
   local count index name head_spec paths_json want_json error_token want_out line stamp_line
   local -a paths=()
@@ -743,6 +806,8 @@ test_no_gh() {
 
 test_verify_cases
 test_verify_errors
+test_close_out_cases
+test_close_out_errors
 test_stamps_cases
 test_round_cases
 test_diff_cases

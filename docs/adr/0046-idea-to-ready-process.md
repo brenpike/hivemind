@@ -261,3 +261,13 @@ Option not taken: re-running the review on a new docs pull request with a reset 
 The delivered Idea to Ready design is not edited (decision 9): where it, or this ADR's Consequences, says otherwise, this amendment governs.
 
 This amends this ADR's decisions 3, 6, 7 and 12 and its Residuals at the maintainer's direction (#719, answer of 2026-12-04). Every earlier decision and amendment text is unchanged.
+
+### 2026-12-18: a close-out pull request leaves draft without the pass rule
+
+Decision 7 (Draft until pass) is narrowed for a close-out pull request only. A close-out pull request changes exactly one path, `docs/initiatives/<slug>/solution-design.md`, whose design is not delivered at the merge-base and is delivered at the head (decision 9). For it, `idea-to-ready.sh ready` still runs verify, and skips the pass rule and the veto check. The close-out test is one shared function, `hivemind_record_close_out` in `plugin/skills/_shared/record-verify.sh`, which the record gate of `merge-approved.sh` also uses ([ADR-0044](0044-settled-approval-and-opt-in-auto-merge.md) decision 29).
+
+Reason: the maintainer's merge of the design pull request is the approval (amendment 2026-12-04), and a close-out only marks that design delivered.
+
+The delivered Idea to Ready design is not edited (decision 9): where it says otherwise, this amendment governs.
+
+This amends this ADR's decision 7 at the maintainer's direction (#725).
