@@ -36,10 +36,11 @@
 #   MERGE=skipped:record-unread    the PR touches docs and the record gate could
 #                                  not read the review records: no remote tied
 #                                  to <OWNER>/<REPO>, a bad base name, a failed
-#                                  fetch, a missing commit, no merge-base or a
-#                                  verify error (exit 0)
-#   MERGE=skipped:record-blocked   the PR touches docs and record verify, merge
-#                                  mode, fails a review record (exit 0)
+#                                  fetch, a missing commit, no merge-base, or a
+#                                  close-out test or verify error (exit 0)
+#   MERGE=skipped:record-blocked   the PR touches docs, is not a close-out, and
+#                                  record verify, merge mode, fails a review
+#                                  record (exit 0)
 #   MERGE=wait:head-moved          the plain merge was refused and a re-read
 #                                  shows a PR head other than the commit that
 #                                  was read, or the PR touches docs and the
@@ -188,7 +189,13 @@
 #          headRefOid and baseRefOid must then each name a local commit
 #      (3) `git merge-base <headRefOid> <baseRefOid>` gives a hex commit id;
 #          a failure in (2) or (3)                         skipped:record-unread
-#      (4) hivemind_record_verify_merge <headRefOid> <merge-base> <baseRefOid>
+#      (4) hivemind_record_close_out <headRefOid> <merge-base>
+#          (${CLAUDE_PLUGIN_ROOT}/skills/_shared/record-verify.sh), its stdout
+#          and stderr discarded:
+#            0, a close-out                                (gate holds)
+#            1                                             go to (5)
+#            anything else                                 skipped:record-unread
+#      (5) hivemind_record_verify_merge <headRefOid> <merge-base> <baseRefOid>
 #          (${CLAUDE_PLUGIN_ROOT}/skills/_shared/record-verify.sh), its stdout
 #          and stderr discarded:
 #            0                                             (gate holds)
@@ -613,7 +620,7 @@ fetch_record_commits() {
 # MERGE=skipped:record-unread or MERGE=skipped:record-blocked and fails when
 # the records cannot be read or a record fails; prints nothing when it holds.
 record_gate() {
-  local remote_name="" merge_base="" verify_rc=0
+  local remote_name="" merge_base="" close_out_rc=0 verify_rc=0
   if ! remote_name="$(record_remote)" \
      || ! base_ref_ok "$READ_BASE_NAME" \
      || ! fetch_record_commits "$remote_name" \
@@ -622,6 +629,12 @@ record_gate() {
      || ! hivemind_readiness_commit_ok "$merge_base" 2>/dev/null; then
     echo "MERGE=skipped:record-unread"; return 1
   fi
+  hivemind_record_close_out "$GATED_HEAD" "$merge_base" >/dev/null 2>&1 || close_out_rc=$?
+  case "$close_out_rc" in
+    0) return 0 ;;
+    1) ;;
+    *) echo "MERGE=skipped:record-unread"; return 1 ;;
+  esac
   hivemind_record_verify_merge "$GATED_HEAD" "$merge_base" "$GATED_BASE" >/dev/null 2>&1 || verify_rc=$?
   case "$verify_rc" in
     0) return 0 ;;

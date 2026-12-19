@@ -92,6 +92,13 @@ One object with three keys.
     used `docs/kappa` branch absent from the remote (`lib-refs-kappa-used`).
     `stage` gives docs-pull-request / done / slice with no reason and fetches
     no docs head.
+  - `lambda`: a close-out on a failing record (issue #725). Trunk holds the
+    PRD (`**UI:** no`), the design not delivered, an ADR and a record at
+    verdict fail, rounds 3 and clean_round false. Docs commit 1 only marks the
+    design delivered (`docs/lambda-close-out`); 2, from 1, also edits the PRD
+    (`docs/lambda-mixed`). `ready` marks the close-out ready with no record
+    read and no veto comment read, and refuses the mixed pull request with
+    `record=not-passed`.
 - `cases`: one object per case.
   - `name`, `scenario`, `args` (the script's argv), `routes` (route names from
     `gh-routes.json`).

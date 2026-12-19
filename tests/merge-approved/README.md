@@ -137,12 +137,17 @@ A merge call that exits 0 is followed by the confirm read. A case that expects
   leave it off.
 - **Record gate on.** The record cases run in a case folder that is a git
   repository, against a bare fixture server built with the real git. Its
-  branches are `main`, `trunk-demo` (a demo initiative whose record passes) and
-  `trunk-drift` (`trunk-demo` with the demo PRD edited and not re-stamped). Its
-  PR heads are 11 (record passes), 12 (verdict fail), 13 (verdict pass with an
-  open finding), 14 (PRD and solution design, no record), 15 (`trunk-demo` with
-  the solution design marked delivered) and 16 (`trunk-demo` plus a second
-  initiative whose record passes). PR 18 has no head ref.
+  branches are `main`, `trunk-demo` (a demo initiative whose record passes),
+  `trunk-drift` (`trunk-demo` with the demo PRD edited and not re-stamped),
+  `trunk-fail` (the demo initiative with verdict fail) and `trunk-delivered`
+  (`trunk-demo` with the solution design marked delivered). Its PR heads are 11
+  (record passes), 12 (verdict fail), 13 (verdict pass with an open finding), 14
+  (PRD and solution design, no record), 15 (`trunk-demo` with the solution
+  design marked delivered), 16 (`trunk-demo` plus a second initiative whose
+  record passes), 17 (`trunk-fail` with the solution design marked delivered),
+  19 (`trunk-demo` with the solution design marked delivered and the PRD
+  edited) and 20 (`trunk-delivered` with the delivered solution design's text
+  edited). PR 18 has no head ref.
   - A passing record merges: 3 reads (the first, the fresh read and the confirm
     read) and 1 merge call. The fetch is exactly
     `fetch --quiet --no-tags --no-recurse-submodules --no-prune --refmap= --
@@ -160,9 +165,15 @@ A merge call that exits 0 is followed by the confirm read. A case that expects
     after the fetch, and a verify error (`ls-tree` made to fail).
   - `skipped:record-blocked`, with no merge call: a failing record, the same
     with the admin setting set, an open finding, a changed initiative folder
-    with no record, a delivered flip of a stamped solution design, and base
-    drift of another record's stamp. PR 16 on `trunk-demo`, with no drift,
-    merges.
+    with no record, a delivered flip that also edits the PRD (PR 19, two
+    changed paths), an edit of a design already delivered at the merge-base
+    (PR 20), and base drift of another record's stamp. PR 16 on `trunk-demo`,
+    with no drift, merges.
+  - A close-out, the one changed path
+    `docs/initiatives/demo/solution-design.md` (`MODIFIED`), not delivered at
+    the merge-base and delivered at the head, runs the gate fetch, skips verify
+    and merges (3 reads, 1 merge call): PR 15 over a passing record and PR 17
+    on `trunk-fail` over a failing one.
   - The fresh read: a moved base prints `wait:base-moved`, a moved head
     `wait:head-moved`, and a failed gate its line (`checks-failed`,
     `no-approval`), each with 2 reads and no merge call.

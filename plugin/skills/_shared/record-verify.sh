@@ -3,8 +3,9 @@
 # record-verify.sh — shared review record verify library (ADR-0046 decision 7): the one
 # implementation of verify, which checks each design review record a pull request touches
 # against the solution design's Review record front matter and Review record body rules. Its
-# callers are the guide's script before `gh pr ready`, the design review skill's script and a
-# repository's own validation; each sources it from its own script entry.
+# callers are the guide's script before `gh pr ready`, the design review skill's script, a
+# repository's own validation and merge-approved.sh's record gate; each sources it from its own
+# script entry.
 #
 # THIS FILE IS SOURCED, NOT EXECUTED. No shebang: each caller sources the readiness check library
 # first, then this file, both by absolute path derived from its OWN script_dir
@@ -56,6 +57,12 @@
 #       with no record fails, named by its record path, and none of those records is skipped as
 #       delivered. Every record merge mode checks that is not skipped also fails when a stamp
 #       path's blob at <base-tip> differs from its blob at <merge-base>.
+#   hivemind_record_close_out <head> <merge-base>
+#       Close-out test, the changes read from <merge-base> to <head>: status 0 prints exactly
+#       `<slug>` when the one changed path is `docs/initiatives/<slug>/solution-design.md`, not
+#       delivered at <merge-base> and delivered at <head>. Status 1 prints nothing: any other
+#       shape, such as more than one changed path, a rename, a design missing at either commit
+#       or one already delivered at <merge-base>. Status 2 as the failure contract states.
 #
 # CHECKS: the Findings table is the one table under the record's one `## Findings` section,
 # with the exact header `| ID | Round | Angle | Severity | Disposition | Note |`, a delimiter
@@ -601,4 +608,39 @@ hivemind_record_verify_merge() {
   fi
   _hivemind_rv_preflight "$1" "$2" "$3" || return 2
   _hivemind_rv_run "$1" "$2" "$3"
+}
+
+# hivemind_record_close_out <head> <merge-base>: close-out test (see PUBLIC API).
+hivemind_record_close_out() {
+  local head="" merge_base="" listing="" path="" slug="" before="" after=""
+  local -a changed=()
+  if [ "$#" -ne 2 ]; then
+    _hivemind_rv_error usage
+    return 2
+  fi
+  head="$1"
+  merge_base="$2"
+  _hivemind_rv_preflight "$head" "$merge_base" || return 2
+  if ! listing="$(_hivemind_rv_changed_paths "$merge_base" "$head")"; then
+    _hivemind_rv_error git-failed
+    return 2
+  fi
+  mapfile -t changed < <(printf '%s' "$listing")
+  if [ "${#changed[@]}" -ne 1 ]; then
+    return 1
+  fi
+  path="${changed[0]}"
+  if [ "$(_hivemind_rv_kind "$path")" != solution-design ]; then
+    return 1
+  fi
+  if ! before="$(_hivemind_rv_doc_eval "$merge_base" "$path" rv_delivered)" \
+    || ! after="$(_hivemind_rv_doc_eval "$head" "$path" rv_delivered)"; then
+    _hivemind_rv_error git-failed
+    return 2
+  fi
+  if [ "$before" != not-delivered ] || [ "$after" != delivered ]; then
+    return 1
+  fi
+  slug="${path#docs/initiatives/}"
+  printf '%s\n' "${slug%%/*}"
 }

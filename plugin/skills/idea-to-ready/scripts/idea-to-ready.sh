@@ -187,11 +187,14 @@
 #   redraft  Prints draft=yes then changed=no for a draft, or runs `gh pr ready <n> --undo` and
 #            prints draft=yes then changed=yes. Exit 0.
 #   ready    The pull request must be a draft (not-draft). Runs hivemind_record_verify <head>
-#            <merge-base> and relays each `record-verify-failed: <path>` line, exit 1. Else the
-#            record at the head must meet the pass rule: record=missing, record=malformed or
-#            record=not-passed, exit 1. Else, when the pull request edits the record (merge-base
-#            to head), the latest counting veto comment must name the head: veto=missing or
-#            veto=stale, exit 1. Only then runs `gh pr ready <n>` and prints ready=yes. Exit 0.
+#            <merge-base> and relays each `record-verify-failed: <path>` line, exit 1. Else, when
+#            hivemind_record_close_out <head> <merge-base> prints the slug (a close-out), runs
+#            `gh pr ready <n>` and prints ready=yes, reading no record or veto comment. Exit 0.
+#            Else the record at the head must meet the pass rule: record=missing,
+#            record=malformed or record=not-passed, exit 1. Else, when the pull request edits the
+#            record (merge-base to head), the latest counting veto comment must name the head:
+#            veto=missing or veto=stale, exit 1. Only then runs `gh pr ready <n>` and prints
+#            ready=yes. Exit 0.
 #
 # FAILURE CONTRACT: a failure leaves stdout empty, prints exactly one stderr line
 # `idea-to-ready-error: <token>` and exits 2. Tokens:
@@ -1740,7 +1743,7 @@ run_redraft() {
 # run_ready <arg>...: the ready subcommand.
 run_ready() {
   local verify="" verify_rc=0 edited=""
-  local record_path=""
+  local close_out="" close_out_rc=0 record_path=""
   parse_pr_flags "$@"
   record_path="docs/initiatives/$SLUG/review-record.md"
   require_tools
@@ -1759,6 +1762,16 @@ run_ready() {
       ;;
     *) idea_to_ready_fail git-failed ;;
   esac
+  close_out="$(hivemind_record_close_out "$HEAD_COMMIT" "$MERGE_BASE" 2>/dev/null)" || close_out_rc=$?
+  case "$close_out_rc" in
+    0 | 1) ;;
+    *) idea_to_ready_fail git-failed ;;
+  esac
+  if [ "$close_out_rc" -eq 0 ] && [ "$close_out" = "$SLUG" ]; then
+    gh pr ready "$PR_NUMBER" --repo "$OWNER_REPO" </dev/null >/dev/null 2>&1 || idea_to_ready_fail gh-failed
+    printf 'ready=yes\n'
+    return 0
+  fi
   read_record "$HEAD_COMMIT"
   case "$RECORD" in
     pass) ;;

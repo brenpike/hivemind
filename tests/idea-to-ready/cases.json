@@ -283,6 +283,34 @@
    "docs": [],
    "branches": {}
   },
+  "lambda": {
+   "slug": "lambda",
+   "trunk": {
+    "README.md": "readme",
+    "docs/prds/{{slug}}.md": "prd-no",
+    "docs/initiatives/{{slug}}/solution-design.md": "design",
+    "docs/initiatives/{{slug}}/review-record.md": "record-r3",
+    "docs/adr/0099-{{slug}}-choice.md": "adr"
+   },
+   "docs": [
+    {
+     "parent": 0,
+     "set": {
+      "docs/initiatives/{{slug}}/solution-design.md": "design-delivered"
+     }
+    },
+    {
+     "parent": 1,
+     "set": {
+      "docs/prds/{{slug}}.md": "prd-yes"
+     }
+    }
+   ],
+   "branches": {
+    "docs/lambda-close-out": 1,
+    "docs/lambda-mixed": 2
+   }
+  },
   "long": {
    "slug": "guided-initiative-command-title-from-slug-cut-at-limit-overflow",
    "trunk": {
@@ -3917,6 +3945,60 @@
    ],
    "gh_lacks": [
     "IdeaToReadyComments"
+   ]
+  },
+  {
+   "name": "ready-close-out-on-failing-record",
+   "scenario": "lambda",
+   "args": [
+    "ready",
+    "--slug",
+    "lambda",
+    "--pr",
+    "35"
+   ],
+   "routes": [
+    "repo-view",
+    "trunk",
+    "pr-35",
+    "perm-alice",
+    "ready-35"
+   ],
+   "expect": {
+    "rc": 0,
+    "stdout": "ready=yes\n",
+    "stderr": ""
+   },
+   "gh_has": [
+    "<pr><ready><35><--repo><acme/widgets>"
+   ],
+   "gh_lacks": [
+    "IdeaToReadyComments"
+   ]
+  },
+  {
+   "name": "ready-mixed-close-out-needs-passing-record",
+   "scenario": "lambda",
+   "args": [
+    "ready",
+    "--slug",
+    "lambda",
+    "--pr",
+    "36"
+   ],
+   "routes": [
+    "repo-view",
+    "trunk",
+    "pr-36",
+    "perm-alice"
+   ],
+   "expect": {
+    "rc": 1,
+    "stdout": "record=not-passed\n",
+    "stderr": ""
+   },
+   "gh_lacks": [
+    "<pr><ready>"
    ]
   },
   {

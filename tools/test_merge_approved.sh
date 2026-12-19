@@ -684,14 +684,22 @@ done
 
 # ── Record gate: a PR whose files touch docs ─────────────────────────────────
 # The fixture server is a bare repository built with the real git from an author repository. Its
-# branches: main (a README), trunk-demo (main plus a demo initiative whose record passes) and
-# trunk-drift (trunk-demo with the demo PRD edited and not re-stamped). Its PR heads:
+# branches: main (a README), trunk-demo (main plus a demo initiative whose record passes),
+# trunk-drift (trunk-demo with the demo PRD edited and not re-stamped), trunk-fail (main plus the
+# demo initiative whose record verdict is fail) and trunk-delivered (trunk-demo with the demo
+# solution design marked delivered). Its PR heads:
 #   11  main + the demo initiative, record passes
 #   12  main + the demo initiative, record verdict fail
 #   13  main + the demo initiative, record verdict pass with an open finding
 #   14  main + the demo PRD and solution design, no record
-#   15  trunk-demo + the demo solution design marked delivered
+#   15  trunk-demo + the demo solution design marked delivered: a close-out, merges
 #   16  trunk-demo + a second initiative whose record passes
+#   17  trunk-fail + the demo solution design marked delivered: a close-out, merges over the
+#       failing record
+#   19  trunk-demo + the demo solution design marked delivered and the demo PRD edited: two
+#       changed paths, no close-out, record-blocked
+#   20  trunk-delivered + the delivered demo solution design's text edited: delivered at the
+#       merge-base, no close-out, record-blocked
 # PR 18 has no head ref on the server.
 AUTHOR_DIR="$TMPDIR_TEST/author"
 
@@ -715,6 +723,14 @@ author_commit() {
 author_initiative() {
   author_file "docs/prds/$1.md" "# $1 PRD"$'\n\n'"**UI:** no"$'\n' \
     && author_file "docs/initiatives/$1/solution-design.md" "# $1 design"$'\n\n'"**Status:** draft"$'\n'
+}
+
+# author_delivered <slug> [<text>]: writes the slug's solution design marked delivered, with an
+# optional line of text after the status.
+author_delivered() {
+  local design_text="# $1 design"$'\n\n'"**Status:** delivered"$'\n'
+  [ -z "${2:-}" ] || design_text+=$'\n'"$2"$'\n'
+  author_file "docs/initiatives/$1/solution-design.md" "$design_text"
 }
 
 # author_record <slug> <verdict> <medium-open> <rounds> <clean-round> <disposition>: writes the
@@ -764,24 +780,33 @@ build_fixture_server() {
   author_from "$MAIN_OID" && author_initiative demo && author_record demo pass 1 2 true open \
     && author_commit OPEN_OID open || return 1
   author_from "$MAIN_OID" && author_initiative demo && author_commit NORECORD_OID norecord || return 1
-  author_from "$PASS_OID" \
-    && author_file docs/initiatives/demo/solution-design.md "# demo design"$'\n\n'"**Status:** delivered"$'\n' \
-    && author_commit DELIVERED_OID delivered || return 1
+  author_from "$PASS_OID" && author_delivered demo && author_commit DELIVERED_OID delivered || return 1
   author_from "$PASS_OID" \
     && author_file docs/prds/demo.md "# demo PRD"$'\n\n'"**UI:** no"$'\n\n'"Edited on trunk."$'\n' \
     && author_commit DRIFT_OID drift || return 1
   author_from "$PASS_OID" && author_initiative second && author_record second pass 0 2 true fixed \
     && author_commit SECOND_OID second || return 1
+  author_from "$FAIL_OID" && author_delivered demo && author_commit FAIL_DELIVERED_OID fail-delivered || return 1
+  author_from "$PASS_OID" && author_delivered demo \
+    && author_file docs/prds/demo.md "# demo PRD"$'\n\n'"**UI:** no"$'\n\n'"Edited at close-out."$'\n' \
+    && author_commit DELIVERED_PRD_OID delivered-prd || return 1
+  author_from "$DELIVERED_OID" && author_delivered demo "Edited after delivery." \
+    && author_commit DELIVERED_EDIT_OID delivered-edit || return 1
   author_git push -q "$GIT_SERVER" "$MAIN_OID:refs/heads/main" "$PASS_OID:refs/heads/trunk-demo" \
-    "$DRIFT_OID:refs/heads/trunk-drift" "$PASS_OID:refs/pull/11/head" "$FAIL_OID:refs/pull/12/head" \
+    "$DRIFT_OID:refs/heads/trunk-drift" "$FAIL_OID:refs/heads/trunk-fail" \
+    "$DELIVERED_OID:refs/heads/trunk-delivered" "$PASS_OID:refs/pull/11/head" "$FAIL_OID:refs/pull/12/head" \
     "$OPEN_OID:refs/pull/13/head" "$NORECORD_OID:refs/pull/14/head" \
-    "$DELIVERED_OID:refs/pull/15/head" "$SECOND_OID:refs/pull/16/head" >/dev/null 2>&1
+    "$DELIVERED_OID:refs/pull/15/head" "$SECOND_OID:refs/pull/16/head" \
+    "$FAIL_DELIVERED_OID:refs/pull/17/head" "$DELIVERED_PRD_OID:refs/pull/19/head" \
+    "$DELIVERED_EDIT_OID:refs/pull/20/head" >/dev/null 2>&1
 }
 build_fixture_server || { echo "FAIL: fixture server failed to build" >&2; exit 2; }
 
 ORIGIN_REMOTE="origin https://github.com/o/r.git"
 DOCS_FILES='[{path: "docs/initiatives/demo/review-record.md", changeType: "ADDED"}]'
 README_FILES='[{path: "README.md", changeType: "MODIFIED"}]'
+DESIGN_FILES='[{path: "docs/initiatives/demo/solution-design.md", changeType: "MODIFIED"}]'
+DESIGN_PRD_FILES='[{path: "docs/initiatives/demo/solution-design.md", changeType: "MODIFIED"}, {path: "docs/prds/demo.md", changeType: "MODIFIED"}]'
 
 # record_edit <head> <base-name> <base-oid> <files-json>: prints a jq edit of the base body for a PR
 # on that head and base whose changed files are <files-json>.
@@ -923,12 +948,24 @@ record_case "record:blocked-open-finding" "$ORIGIN_REMOTE" 13 \
   "$(record_edit "$OPEN_OID" main "$MAIN_OID" "$DOCS_FILES")" "MERGE=skipped:record-blocked" 1 0
 record_case "record:blocked-folder-without-record" "$ORIGIN_REMOTE" 14 \
   "$(record_edit "$NORECORD_OID" main "$MAIN_OID" "$DOCS_FILES")" "MERGE=skipped:record-blocked" 1 0
-record_case "record:blocked-delivered-flip" "$ORIGIN_REMOTE" 15 \
-  "$(record_edit "$DELIVERED_OID" trunk-demo "$PASS_OID" "$DOCS_FILES")" "MERGE=skipped:record-blocked" 1 0
 record_case "record:blocked-base-drift" "$ORIGIN_REMOTE" 16 \
   "$(record_edit "$SECOND_OID" trunk-drift "$DRIFT_OID" "$DOCS_FILES")" "MERGE=skipped:record-blocked" 1 0
 record_case "record:second-without-drift-merges" "$ORIGIN_REMOTE" 16 \
   "$(record_edit "$SECOND_OID" trunk-demo "$PASS_OID" "$DOCS_FILES")" "MERGE=merged" 3 1
+
+# A close-out, the one changed path a solution design flipped to delivered, holds the gate with no
+# verify: it merges over a passing record and over a failing one. Any other shape is verified.
+record_case "record:close-out-passing-record-merges" "$ORIGIN_REMOTE" 15 \
+  "$(record_edit "$DELIVERED_OID" trunk-demo "$PASS_OID" "$DESIGN_FILES")" "MERGE=merged" 3 1
+expect_git "record:close-out-passing-record-ran-gate" "$RECORD_CASE_DIR" 1
+record_case "record:close-out-failing-record-merges" "$ORIGIN_REMOTE" 17 \
+  "$(record_edit "$FAIL_DELIVERED_OID" trunk-fail "$FAIL_OID" "$DESIGN_FILES")" "MERGE=merged" 3 1
+expect_git "record:close-out-failing-record-ran-gate" "$RECORD_CASE_DIR" 1
+record_case "record:blocked-delivered-flip-with-prd-edit" "$ORIGIN_REMOTE" 19 \
+  "$(record_edit "$DELIVERED_PRD_OID" trunk-demo "$PASS_OID" "$DESIGN_PRD_FILES")" "MERGE=skipped:record-blocked" 1 0
+record_case "record:blocked-delivered-design-edit" "$ORIGIN_REMOTE" 20 \
+  "$(record_edit "$DELIVERED_EDIT_OID" trunk-delivered "$DELIVERED_OID" "$DESIGN_FILES")" \
+  "MERGE=skipped:record-blocked" 1 0
 
 # The fresh read right before the merge call.
 # fresh_case <name> <read-2 jq-edit> <line>: the record gate holds and read 2, the fresh read, is

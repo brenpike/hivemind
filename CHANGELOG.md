@@ -13,6 +13,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [14.11.3] - 2026-12-18
+
+### Fixed
+
+- `hivemind:idea-to-ready` `ready` marks a close-out pull request ready without the review record's pass rule or a veto comment.
+- `merge-approved.sh` skips record verify on a close-out, so an approved, green close-out auto-merges instead of printing `MERGE=skipped:record-blocked`.
+- One shared close-out test, `hivemind_record_close_out` in `record-verify.sh`: a close-out changes only one solution design, flipping it to delivered.
+- Design docs pull requests are still fully checked.
+- ADR-0044 decision 25 and ADR-0046 decision 7 are amended.
+
+No prose budget raised.
+
+Issues: #725.
+
 ## [14.11.2] - 2026-12-09
 
 ### Changed
